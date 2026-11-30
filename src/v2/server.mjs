@@ -1,0 +1,60 @@
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {openDb,snapshot,audit} from './db.mjs';
+import {createAuth,initialize,fail} from './auth.mjs';
+import {saveObject,saveAgent,createUser,remove} from './registry.mjs';
+import {createWorkforce} from './workforce.mjs';
+import {createProviders} from '../providers.mjs';
+const root=fileURLToPath(new URL('../../',import.meta.url));
+const staticFiles={
+ '/':['public/v2/index.html','text/html'], '/login':['public/v2/index.html','text/html'], '/office':['public/v2/index.html','text/html'], '/admin':['public/v2/index.html','text/html'],
+ '/v2/app.js':['public/v2/app.js','text/javascript'], '/v2/scene.js':['public/v2/scene.js','text/javascript'], '/v2/style.css':['public/v2/style.css','text/css'],
+ '/vendor/three.module.js':['node_modules/three/build/three.module.js','text/javascript'], '/vendor/three.core.js':['node_modules/three/build/three.core.js','text/javascript']
+};
+export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,providers=createProviders(env),delay=1000}={}){
+ const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const auth=createAuth(db),workforce=createWorkforce(db,providers,{delay});
+ const server=createServer(async(req,res)=>{
+  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+  const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));};
+  try{
+   const port=server.address().port,hosts=['127.0.0.1:'+port,'localhost:'+port];
+   if(!hosts.includes(req.headers.host)||req.headers.origin&&!hosts.map(h=>'http://'+h).includes(req.headers.origin))throw fail(403,'Yerel kaynak gerekli.');
+   const path=new URL(req.url,'http://localhost').pathname,method=req.method;
+   if(method==='GET'&&path==='/health')return send(200,{ok:true});
+   if(method==='GET'&&Object.hasOwn(staticFiles,path)){const [f,type]=staticFiles[path];res.writeHead(200,{'Content-Type':type+'; charset=utf-8'});return res.end(await readFile(resolve(root,f)));}
+   if(!path.startsWith('/api/'))throw fail(404,'Bulunamadı.');
+   let body={};if(['POST','PUT','DELETE'].includes(method)){
+    if(!req.headers['content-type']?.startsWith('application/json')||req.headers['x-syntagma-request']!=='1')throw fail(403,'JSON ve CSRF başlığı gerekli.');
+    const chunks=[];let size=0;for await(const c of req){size+=c.length;if(size>65536)throw fail(413,'İstek çok büyük.');chunks.push(c);}
+    try{body=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!body||typeof body!=='object'||Array.isArray(body))throw Error();}catch{throw fail(400,'Geçersiz JSON.');}
+   }
+   if(path==='/api/login'&&method==='POST'){const user=auth.login(req,res,body);audit(db,user.id,'login');return send(200,user);}
+   const user=auth.current(req);if(!user)throw fail(401,'Oturum gerekli.');
+   if(path==='/api/me'&&method==='GET')return send(200,user);
+   if(path==='/api/logout'&&method==='POST'){auth.logout(req,res);audit(db,user.id,'logout');return send(200,{ok:true});}
+   if(path==='/api/state'&&method==='GET')return send(200,{...snapshot(db),active:workforce.active,providers:providers.list()});
+   if(path==='/api/jobs'&&method==='POST'){
+    if(user.role==='VIEWER')throw fail(403,'Yazma yetkisi yok.');const {id,done}=workforce.submit(body,user);done.catch(()=>console.error('Workflow persistence error'));audit(db,user.id,'job:'+id);return send(202,{id});
+   }
+   if(!path.startsWith('/api/admin/'))throw fail(404,'Bulunamadı.');
+   if(user.role!=='ADMIN')throw fail(403,'Admin yetkisi gerekli.');
+   if(path==='/api/admin/users'&&method==='GET')return send(200,db.prepare('SELECT id,name,role FROM users').all());
+   if(path==='/api/admin/audit'&&method==='GET')return send(200,db.prepare('SELECT * FROM audit ORDER BY seq DESC LIMIT 100').all());
+   if(workforce.active)throw fail(409,'Aktif görev sırasında yapı değiştirilemez.');
+   const match=/^\/api\/admin\/(agents|objects|users)(?:\/([a-zA-Z0-9-]+))?$/.exec(path);if(!match)throw fail(404,'Bulunamadı.');
+   const [,type,id]=match;let result;
+   if(method==='DELETE'&&id){remove(db,type,id,user.id);result=id;}
+   else if((method==='POST'&&!id||method==='PUT'&&id)&&type==='objects')result=saveObject(db,body,id);
+   else if((method==='POST'&&!id||method==='PUT'&&id)&&type==='agents')result=saveAgent(db,body,id,providers);
+   else if(method==='POST'&&!id&&type==='users')result=createUser(db,body);
+   else throw fail(405,'İşlem desteklenmiyor.');
+   audit(db,user.id,method+':'+type+':'+result);return send(200,{id:result});
+  }catch(e){if(!res.headersSent)return send(e.status||500,{error:e.status?e.message:'Sunucu hatası.'});res.destroy();}
+ });
+ server.on('close',()=>{if(!workforce.active)db.close();});
+ return server;
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){const port=Number(process.env.V2_PORT||4180);buildV2().listen(port,'127.0.0.1',()=>console.log('SYNTAGMA v0.2 http://127.0.0.1:'+port));}
