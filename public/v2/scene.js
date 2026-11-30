@@ -39,9 +39,10 @@ export function createScene(container,labels,onSelect){
   if(e.kind==='task.assigned'&&a&&a.status!=='Toplantı')move(a,home(a.a),'Görev alındı');
   if(e.kind==='agent.working'&&a)a.status='Çalışıyor';
   if(e.kind==='agent.output'&&a)a.status='Çıktı hazır';
-  if(e.kind==='handoff.requested'&&a&&b){const dest=home(b.a);move(a,{x:dest.x+1.1,z:dest.z},'Görev aktarıyor');b.status='Görev alıyor';}
-  if(e.kind==='message.sent'&&a){a.status='Mesaj gönderdi';a.bubble=e.text.slice(0,65);a.bubbleUntil=performance.now()+3500;}
+  if(['handoff.requested','consult.requested'].includes(e.kind)&&a&&b){const dest=home(b.a);move(a,{x:dest.x+1.1,z:dest.z},e.kind==='consult.requested'?'Destek istiyor':'Görev aktarıyor');b.status='Görev alıyor';}
+  if(['message.sent','consult.response'].includes(e.kind)&&a){a.status='Mesaj gönderdi';a.bubble=e.text.slice(0,65);a.bubbleUntil=performance.now()+3500;}
   if(e.kind==='message.received'&&a)a.status='Mesaj aldı';
+  if(e.kind==='consult.resumed'&&a)move(a,home(a.a),'Görevine dönüyor');
   if(e.kind==='meeting.started'){const m=objects.find(o=>o.type==='meeting');if(m){if(a)move(a,{x:m.x-1,z:m.z-2},'Toplantı');if(b)move(b,{x:m.x+1,z:m.z-2},'Toplantı');}}
   if(e.kind==='meeting.ended'){if(a)move(a,home(a.a),'Hazır');if(b)move(b,home(b.a),'Denetlendi');}
   if(['task.completed','task.failed'].includes(e.kind))for(const a of actors.values())move(a,home(a.a),e.kind==='task.completed'?'Tamamlandı':'Durdu');
