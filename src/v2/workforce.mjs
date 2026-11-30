@@ -28,7 +28,7 @@ export function createWorkforce(db,providers,{delay=1000,operations}={}){
   if(user.role!=='ADMIN'&&job.owner!==user.id)throw fail(403,'Bu görevi iptal etme yetkisi yok.');
   if(!['queued','running'].includes(job.status))throw fail(409,'Görev artık aktif değil.');
   const i=queue.findIndex(j=>j.id===id);
-  if(i>=0){const [q]=queue.splice(i,1);db.prepare("UPDATE jobs SET status='cancelled' WHERE id=?").run(id);event(id,'task.cancelled',null,null,'Kuyruktaki görev iptal edildi.');q.resolveDone();return 'cancelled';}
+  if(i>=0){const [q]=queue.splice(i,1);db.prepare("UPDATE jobs SET status='cancelled' WHERE id=?").run(id);event(id,'task.queue.cancelled',null,null,'Kuyruktaki görev iptal edildi.');q.resolveDone();return 'cancelled';}
   if(id!==active)throw fail(409,'Görev çalışma belleğinde yok.');
   if(!cancelled.has(id)){cancelled.add(id);event(id,'task.cancel.requested',null,null,'Mevcut model çağrısı sonlanınca yeni çağrı yapılmayacak.');}
   return 'cancelling';
