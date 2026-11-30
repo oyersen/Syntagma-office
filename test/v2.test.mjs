@@ -6,9 +6,9 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 const adminPassword='local-test-only-1234';
 async function setup(t,opts={}){
- const dir=mkdtempSync(join(tmpdir(),'syntagma-v2-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const dir=mkdtempSync(join(tmpdir(),'syntagma-v2-'));
  const server=buildV2({file:join(dir,'office.sqlite'),env:{SYNTAGMA_ADMIN_PASSWORD:adminPassword},delay:1,...opts});
- await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await new Promise(r=>server.close(r));rmSync(dir,{recursive:true,force:true});});
  const url='http://127.0.0.1:'+server.address().port;
  const req=(path,method='GET',body={},cookie='',extra={})=>fetch(url+'/api/'+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(method==='GET'?{}:{'Content-Type':'application/json','X-Syntagma-Request':'1'}),...extra},...(method==='GET'?{}:{body:JSON.stringify(body)})});
  const login=async(name='admin',password=adminPassword)=>{const r=await req('login','POST',{name,password});assert.equal(r.status,200);assert.match(r.headers.get('set-cookie'),/HttpOnly; SameSite=Strict/);return r.headers.get('set-cookie').split(';')[0];};
@@ -40,10 +40,10 @@ test('office editing, collision, agents and persisted communication events',asyn
  const a=await post('admin/agents',{name:'Orion',role:'maker',provider:'demo',desk,department:'Ar-Ge'});assert.equal(a.status,200);const agent=(await a.json()).id;
  assert.equal((await req('admin/objects/'+desk,'DELETE',{},cookie)).status,409);
  assert.equal((await req('admin/objects/'+desk,'PUT',{name:'Yeni masa',type:'desk',x:-6,z:4,rotation:90},cookie)).status,200);
- const job=await post('jobs',{title:'Türkçe görev',agents:['atlas',agent,'iris']});assert.equal(job.status,202);
+ const job=await post('jobs',{title:'Türkçe görev',agents:['atlas',agent,'iris'],allowConsult:true});assert.equal(job.status,202);
  let state;for(let i=0;i<100;i++){state=await (await req('state','GET',{},cookie)).json();if(!state.active)break;await new Promise(r=>setTimeout(r,15));}
  assert.equal(state.jobs[0].status,'completed');assert.equal(state.agents.length,4);assert.equal(state.objects.find(o=>o.id===desk).rotation,90);
- for(const kind of ['handoff.requested','message.sent','message.received','meeting.started','meeting.ended','task.completed'])assert.ok(state.events.some(e=>e.kind===kind),kind);
+ for(const kind of ['handoff.requested','message.sent','message.received','meeting.started','meeting.ended','consult.requested','consult.response','consult.resumed','task.completed'])assert.ok(state.events.some(e=>e.kind===kind),kind);
  assert.ok(state.events.filter(e=>e.kind==='message.sent').every(e=>e.text.includes('SİMÜLASYON')));
  assert.equal((await req('admin/audit','GET',{},cookie)).status,200);
 });
