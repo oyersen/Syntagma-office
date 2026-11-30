@@ -5,7 +5,7 @@ test('desktop and mobile: task workflow, reload, no unsafe markup',async({page})
  await page.goto('/');
  await expect(page.locator('#provider-planner')).toBeVisible();
  const old=Number(await page.locator('#complete').innerText());
- await expect(page.locator('#provider-planner option[value=codex]')).toBeDisabled();
+ expect(await page.locator('#provider-planner option[value=codex]').evaluate(option=>option.disabled)).toBe(true);
  await page.locator('#task').fill('Türkçe lansman planı <img src=x onerror=alert(1)>');
  await page.locator('#submit').click();
  await expect(page.locator('#complete')).toHaveText(String(old+1).padStart(2,'0'));
