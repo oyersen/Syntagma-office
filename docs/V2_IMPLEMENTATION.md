@@ -1,4 +1,21 @@
-# v0.2 implementation status
-Independent WebGL office (Three.js 0.183.2, MIT; npm package license included), procedural avatars; not a fork of Claw3D. Run v0.1 with npm start as before, or v0.2 with Node 22.13+, npm install and npm run start:v2. First run requires SYNTAGMA_ADMIN_PASSWORD (12–128 chars), local env only. Username admin. No hardcoded credential. Open http://127.0.0.1:4180. SQLite data/v2.sqlite; v1 JSON remains separate. Do not expose to LAN/Internet. Use the existing .env provider variables for optional live calls; never commit credentials. 
-Features implemented on branch: login/logout, eight-hour hashed cookie sessions, scrypt password hash, ADMIN/OPERATOR/VIEWER server-side permissions, admin views, SQLite registry, editable desk/furniture positions/types/rotations, agent CRUD and user create/delete, provider status, audit, ordered 1–8 agent workflow, event-driven 3D handoff/meeting animations, actual output handoff and task history, idle wandering. No automatic paid fallback.
-Limits: independent scene rather than full Claw3D; procedural stylized human models; coordinate editor (not drag/drop or full floorplan/room builder); simple corridor movement (not full pathfinding), meetings represent review handoff not open-ended group chat, operator selects workflow; autonomous agent-to-agent branching, actual provider logins, live Claw3D gateway acceptance, cost accounting, task cancellation, role editing, multi-tenant and security audit remain pending. Polling 500ms; no WebSocket. Local HTTP cookie intentionally not Secure (loopback only); no production deployment. SQLite v2 does not migrate v1 history. Tests in CI must pass before merging.
+# v0.2 — Immersive Workforce
+## Start
+Node.js 22.13+ (22 LTS latest or 24 recommended), npm install, npm run start:v2. First run requires SYNTAGMA_ADMIN_PASSWORD (12–128 characters), local env only. Username admin. No default password. http://127.0.0.1:4180. SQLite data/v2.sqlite; v1 JSON remains separate. v1 remains available via npm start.
+PowerShell:
+```powershell
+git pull
+npm install
+$env:SYNTAGMA_ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Admin parolası' -AsSecureString)).Password
+npm run start:v2
+```
+After initial setup, the variable can be removed from the shell with Remove-Item Env:SYNTAGMA_ADMIN_PASSWORD. Do not commit credentials. For real providers use existing .env configuration and SETUP.md.
+## Implemented on branch
+- Local login/logout; eight-hour hashed session cookies; scrypt passwords, no default credential; CSRF header/host/origin checks; server-side ADMIN/OPERATOR/VIEWER; rate limit.
+- Admin views: agents, departments as agent attributes, users with edit/reset/revocation, furniture, provider configuration status, tasks and audit.
+- SQLite persistence; independent WebGL office using Three.js 0.183.2 (MIT, npm package license). Stylized procedural humanoids, animated limbs, orbit/zoom, raycast selection, message labels, idle walking.
+- Drag/drop map editor and numeric coordinate/rotation controls; desk, meeting table, sofa, shelf, plant; collision and corridor validation. Half-unit static-obstacle pathfinding; no dynamic avatar collision.
+- Ordered 1–8 agent workflow, actual model output handoffs, meeting review event, persistent messages; optional consultation with allowlisted selected peers and max two extra calls; real output marker only, demo synthetic explicitly. No automatic paid fallback or retry.
+## Limits
+Not a Claw3D fork or native integration; real accounts and upstream gateway still unverified. Fixed office footprint with configurable furniture, not arbitrary floor/room geometry. Provider mapping uses server .env; no secret editor. Consultation limited to one per workflow, no unrestricted autonomous chat or tool execution. Review meeting is a bounded workflow representation, not open-ended group conversation. No token cost metering, queue cancellation, multi-tenant, public deployment or penetration test. Polling 500ms, no WebSocket. Local HTTP cookie intentionally not Secure; loopback only. No v1 automatic history migration. Do not expose to LAN/Internet.
+## Acceptance
+See CI pull request #2. Browser tests exercise login, WebGL, drag/drop, agent creation, handoff and consultation, reload, mobile and logout. Backend tests verify role enforcement, password and session revocation, layout constraints, navigation and bounded model routing with mocks. No real paid inference in tests.
