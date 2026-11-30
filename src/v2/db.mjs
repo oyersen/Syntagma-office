@@ -1,0 +1,39 @@
+import {DatabaseSync} from 'node:sqlite';
+import {mkdirSync} from 'node:fs';
+import {dirname} from 'node:path';
+export function openDb(path){
+ if(path!==':memory:')mkdirSync(dirname(path),{recursive:true,mode:0o700});
+ const db=new DatabaseSync(path);
+ db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;
+ CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, name TEXT UNIQUE NOT NULL COLLATE NOCASE, password TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('ADMIN','OPERATOR','VIEWER')));
+ CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS agents(id TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, provider TEXT NOT NULL, desk TEXT NOT NULL UNIQUE, department TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS objects(id TEXT PRIMARY KEY, type TEXT NOT NULL, name TEXT NOT NULL, x INTEGER NOT NULL,z INTEGER NOT NULL,rotation INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, title TEXT NOT NULL,status TEXT NOT NULL,created INTEGER NOT NULL,owner TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY AUTOINCREMENT, job TEXT NOT NULL, kind TEXT NOT NULL, actor TEXT, target TEXT, text TEXT NOT NULL, created INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL, action TEXT NOT NULL, created INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS usage_log(id TEXT PRIMARY KEY, job TEXT NOT NULL, agent TEXT NOT NULL, provider TEXT NOT NULL, live INTEGER NOT NULL, status TEXT NOT NULL, input_tokens INTEGER, output_tokens INTEGER, created INTEGER NOT NULL, finished INTEGER);
+ CREATE INDEX IF NOT EXISTS usage_date ON usage_log(created,live);
+ CREATE INDEX IF NOT EXISTS events_job ON events(job,seq);
+ CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);`);
+ if(!db.prepare("SELECT 1 FROM meta WHERE key='seeded'").get()){
+  db.exec('BEGIN');
+  try{
+   const object=db.prepare('INSERT INTO objects VALUES(?,?,?,?,?,?)');
+   for(const row of [['d1','desk','Atlas',-6,-3,0],['d2','desk','Nova',0,-3,0],['d3','desk','Iris',6,-3,0],['m1','meeting','Toplantı',0,6,0],['p1','plant','Bitki',-8,6,0]])object.run(...row);
+   const agent=db.prepare('INSERT INTO agents VALUES(?,?,?,?,?,?)');
+   for(const row of [['atlas','Atlas','planner','demo','d1','Strateji'],['nova','Nova','maker','demo','d2','Üretim'],['iris','Iris','reviewer','demo','d3','Kalite']])agent.run(...row);
+   db.prepare("INSERT INTO meta VALUES('seeded','1')").run();db.exec('COMMIT');
+  }catch(e){db.exec('ROLLBACK');throw e;}
+ }
+ db.prepare("UPDATE jobs SET status='interrupted' WHERE status IN ('running','queued')").run();
+ db.prepare("UPDATE usage_log SET status='interrupted' WHERE status='started'").run();
+ return db;
+}
+export function snapshot(db){return {
+ agents:db.prepare('SELECT * FROM agents ORDER BY rowid').all(),
+ objects:db.prepare('SELECT * FROM objects ORDER BY rowid').all(),
+ jobs:db.prepare('SELECT * FROM jobs ORDER BY created DESC LIMIT 50').all(),
+ events:db.prepare('SELECT * FROM (SELECT * FROM events ORDER BY seq DESC LIMIT 300) ORDER BY seq').all()
+};}
+export function audit(db,user,action){db.prepare('INSERT INTO audit(actor,action,created) VALUES(?,?,?)').run(user,action,Date.now());}
