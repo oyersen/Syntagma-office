@@ -1,0 +1,14 @@
+# Mimari karar kaydı
+## Kesinleşen
+- ADR-001: Local-first; kişisel abonelikler üzerinden mümkün olan en düşük ek maliyet.
+- ADR-002: Modelden bağımsız, sağlayıcı başına değiştirilebilir adaptör.
+- ADR-003: Demo varsayılan; gerçek çağrı için ENABLE_LIVE=1 ve görev başına açık onay.
+- ADR-004: Abonelik tokenlarını SYNTAGMA toplamaz; yerel resmi login/OpenClaw yönetir. Ticari çok kullanıcılı Claude için resmi API yolu; abonelik paylaşımı yok.
+- ADR-005: GitHub merkezi; docs/ altında teknik kararlar ve doğrulama durumu.
+## MVP için geliştirici kararı
+- ADR-006: Ağ erişimi ve bağımlılık yükleme kısıtı nedeniyle Node yerleşik modülleri ve özgün CSS 2.5D UI. React/AntD ve Claw3D gerçek 3D entegrasyonu ertelendi.
+- ADR-007: Tek operatör, tek süreç, atomik JSON; SQLite geçişi daha sonra.
+- ADR-008: Sabit 3 aşama, sınırlı görev uzunluğu/depoda 200 kayıt; otomatik fallback yok. Kullanıcı ücret riskini görebilmeli.
+- ADR-009: Gateway için ayrı sandbox ajanları ve loopback HTTP. Agent araçları bu MVP'de kullanılmamalı.
+## Açık
+3D runtime sözleşmesi ve upstream sürüm sabitleme, ayrı agent tool sandbox, çoklu kullanıcı, SQLite/Postgres, maliyet ölçümleme, kullanıcıya göre kota/abonelik, bağımlılık ve asset lisans envanteri.
