@@ -24,9 +24,9 @@ export function buildServer({file=resolve(root,'data/tasks.json'),providers=crea
       if(req.method==='GET'&&path==='/health') return send(200,{ok:true});
       if(req.method==='POST'&&path==='/api/tasks'){
         if(!req.headers['content-type']?.startsWith('application/json')) return send(415,{error:'JSON gerekli.'});
-        let size=0,body='';
-        for await(const chunk of req){size+=chunk.length;if(size>32768){return send(413,{error:'İstek çok büyük.'});}body+=chunk.toString('utf8');}
-        let input;try{input=JSON.parse(body);}catch{return send(400,{error:'Geçersiz JSON.'});}
+        let size=0;const chunks=[];
+        for await(const chunk of req){size+=chunk.length;if(size>32768){return send(413,{error:'İstek çok büyük.'});}chunks.push(chunk);}
+        let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return send(400,{error:'Geçersiz JSON.'});}
         const {job,done}=office.submit(input);done.catch(()=>console.error('Görev durumu diske yazılamadı.'));
         return send(202,{id:job.id});
       }

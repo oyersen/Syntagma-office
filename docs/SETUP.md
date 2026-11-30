@@ -18,3 +18,11 @@ http://127.0.0.1:4173 aç. Üç sağlayıcı Demo seçiliyken görev gir. Çıkt
 7. npm start ile yeniden başlat. Etkin sağlayıcıların her biri için üç aşamalı kısa test yap; gerçek kullanım onayını işaretle. Üç adım = en az üç model isteği; gateway araç/ajan ayarları ek çağrı yaratabilir. Abonelik/ücretsiz kota garanti değildir; ücretli fallback otomatik yoktur. OpenClaw auth profilinde ücretli anahtara otomatik geçişi kapat.
 ## Veri ve güvenlik
 data/tasks.json yerel açık metin; görev ve çıktı hassas olabilir. Yedekle, tek süreç çalıştır; silmek için sunucuyu durdur, yedeğini al, dosyayı sil. Varsayılan port 4173; ağ erişimine açma. Gerçek sağlayıcı doğrulanmış değil; configured sadece env kontrolüdür, canlı auth testi değildir. CLI ve upstream bağımlılık kurulumu bu repo tarafından otomatik yapılmaz.
+
+## Bağlantı tanılama
+- `npm run doctor` yerel konfigürasyonu kontrol eder; model isteği yapmaz.
+- `npm run doctor:gateway` loopback Gateway /v1/models listesine bakar. Gateway erişimini ve tanımlı ajan ID'lerini kontrol eder; abonelik/kota veya inference çalışmasını kanıtlamaz.
+- OpenClaw ajan oluşturma: `openclaw agents add <id>` (interaktif) veya resmi [CLI automation](https://docs.openclaw.ai/start/wizard-cli-automation) kılavuzuna göre --workspace / --model. Örnek ID'ler: syntagma-codex, syntagma-claude, syntagma-gemini. Model referansını kendi katalogundan al.
+- Kısıtlı ajan ayarları için [sandbox ve tool policy](https://docs.openclaw.ai/tools/multi-agent-sandbox-tools). Boş allowlist bazı OpenClaw sürümlerinde inference'ı engeller; dar kapsamlı güvenli araç politikası ve ayrı workspace tercih et. Gateway policy kontrolü geçmeden canlı kullanım yapma.
+## Opsiyonel gerçek 3D: Claw3D
+Claw3D bağımsız bir uygulama olarak [resmi repo](https://github.com/iamlukethedev/Claw3D) kurulumuyla açılabilir. SYNTAGMA'nın kullandığı **aynı yerel OpenClaw Gateway** bağlantısı Claw3D'ye tanımlanabilir. Bu yol gerçek OpenClaw ajanlarını kendi 3D sahnesinde izlemeyi hedefler; SYNTAGMA demo ve doğrudan API adımları orada görünmez. Bu ortak Gateway topolojisi henüz canlı ortamda test edilmedi. SYNTAGMA kendi 2.5D panelini kullanmaya devam eder. Claw3D'nin özel HTTP runtime protokolü ayrı fazdır.
