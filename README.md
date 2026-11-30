@@ -7,3 +7,5 @@ Node.js 22+ ile `npm start`, ardından http://127.0.0.1:4173 . Harici paket gere
 [Kurulum](docs/SETUP.md) · [Mimari](docs/ARCHITECTURE.md) · [Gereksinimler](docs/REQUIREMENTS.md) · [Kararlar](docs/DECISIONS.md) · [Yol haritası](docs/ROADMAP.md) · [Upstream incelemesi](docs/UPSTREAM.md)
 
 Tek kullanıcı, yerel çalışma; internete açmayın. API anahtarlarını veya görev verilerini commit etmeyin.
+
+[QA raporu](docs/QA.md) · `npm run doctor` ile konfigürasyon kontrolü.
