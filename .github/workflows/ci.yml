@@ -1,7 +1,11 @@
 name: SYNTAGMA CI
 on:
   push:
+    branches: [main]
   pull_request:
+concurrency:
+  group: syntagma-ci-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
