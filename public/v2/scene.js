@@ -1,4 +1,5 @@
 import * as T from '/vendor/three.module.js';
+import {findPath} from './navigation.js';
 export function createScene(container,labels,onSelect){
  const scene=new T.Scene();scene.background=new T.Color(0x111b2b);
  const camera=new T.PerspectiveCamera(42,1,.1,150);
@@ -30,7 +31,7 @@ export function createScene(container,labels,onSelect){
   g.position.set(pos.x,0,pos.z);const actor={a,g,limbs,label,route:[],status:'Hazır',idle:performance.now()+6000+i*1700};actors.set(a.id,actor);return actor;
  }
  function home(a){const d=objects.find(o=>o.id===a.desk);if(!d)return {x:0,z:0};const r=d.rotation*Math.PI/180;return {x:d.x+Math.sin(r)*1.35,z:d.z+Math.cos(r)*1.35};}
- function move(actor,dest,status){if(!actor)return;const p=actor.g.position;actor.status=status;actor.route=[new T.Vector3(p.x,0,0),new T.Vector3(dest.x,0,0),new T.Vector3(dest.x,0,dest.z)].filter(v=>v.distanceTo(p)>.04);actor.idle=performance.now()+10000;}
+ function move(actor,dest,status){if(!actor)return;const p=actor.g.position;actor.status=status;actor.route=findPath(p,dest,objects).map(v=>new T.Vector3(v.x,0,v.z));actor.idle=performance.now()+10000;}
  function sync(state){objects=state.objects;const sig=JSON.stringify(objects);if(sig!==signature){while(root.children.length)dispose(root.children[0]);objects.forEach(furniture);signature=sig;}
   const aSig=JSON.stringify(state.agents);if(aSig!==agentSignature){for(const [id,a] of actors){if(!state.agents.some(x=>x.id===id)){dispose(a.g);a.label.remove();actors.delete(id);}}state.agents.forEach((a,i)=>{const existing=actors.get(a.id);if(existing){existing.a=a;if(!state.active)move(existing,home(a),'Hazır');}else human(a,i);});agentSignature=aSig;}
  }
@@ -51,7 +52,7 @@ export function createScene(container,labels,onSelect){
  canvas.addEventListener('pointerup',e=>{if(!down)return;const click=Math.hypot(e.clientX-down.startX,e.clientY-down.startY)<5;down=null;if(click){const r=canvas.getBoundingClientRect();v.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(v,camera);for(const hit of ray.intersectObjects(people.children,true)){let g=hit.object;while(g&&!g.userData.agent)g=g.parent;if(g){selected=g.userData.agent;onSelect(selected);break;}}}});
  canvas.addEventListener('pointercancel',()=>down=null);
  canvas.addEventListener('wheel',e=>{e.preventDefault();distance=T.MathUtils.clamp(distance+e.deltaY*.025,12,45);cameraPos();},{passive:false});
- const resize=()=>{const w=container.clientWidth,h=container.clientHeight;if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}};new ResizeObserver(resize).observe(container);resize();
+ const resize=()=>{const w=container.clientWidth,h=container.clientHeight;if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}};const observer=new ResizeObserver(resize);observer.observe(container);resize();
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');let last=performance.now(),running=true,active=false;function frame(now){if(!running)return;requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
   for(const actor of actors.values()){const {g,limbs}=actor;if(!active&&!reduced.matches&&!actor.route.length&&now>actor.idle){move(actor,{x:(Math.random()-.5)*16,z:0},'Ofiste dolaşıyor');actor.idle=now+9000;}
    const target=actor.route[0];let walking=false;if(target){const dx=target.x-g.position.x,dz=target.z-g.position.z,len=Math.hypot(dx,dz);if(len<.06||reduced.matches){g.position.copy(target);actor.route.shift();}else{walking=true;g.rotation.y=Math.atan2(dx,dz);const speed=Math.min(len,dt*7);g.position.x+=dx/len*speed;g.position.z+=dz/len*speed;}}
@@ -59,5 +60,5 @@ export function createScene(container,labels,onSelect){
    const p=g.position.clone();p.y=1.95;p.project(camera);actor.label.style.left=((p.x+1)*.5*container.clientWidth)+'px';actor.label.style.top=((1-p.y)*.5*container.clientHeight)+'px';actor.label.hidden=p.z>1||p.z<-1;actor.label.textContent=actor.a.name+' · '+actor.status+(actor.bubbleUntil>now?' — '+actor.bubble:'');actor.label.classList.toggle('active',actor.a.id===selected||actor.status==='Çalışıyor');
   }renderer.render(scene,camera);
  }requestAnimationFrame(frame);
- return {sync,event,setActive:v=>{active=Boolean(v);},reset:()=>{angle=.72;elevation=.75;distance=30;cameraPos();},destroy:()=>{running=false;renderer.dispose();canvas.remove();labels.replaceChildren();}};
+ return {sync,event,setActive:v=>{active=Boolean(v);},reset:()=>{angle=.72;elevation=.75;distance=30;cameraPos();},destroy:()=>{running=false;observer.disconnect();scene.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});renderer.dispose();canvas.remove();labels.replaceChildren();}};
 }
