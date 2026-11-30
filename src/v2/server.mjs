@@ -4,7 +4,7 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {openDb,snapshot,audit} from './db.mjs';
 import {createAuth,initialize,fail} from './auth.mjs';
-import {saveObject,saveAgent,createUser,remove} from './registry.mjs';
+import {saveObject,saveAgent,createUser,updateUser,remove} from './registry.mjs';
 import {createWorkforce} from './workforce.mjs';
 import {createProviders} from '../providers.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
@@ -37,6 +37,7 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(path==='/api/me'&&method==='GET')return send(200,user);
    if(path==='/api/logout'&&method==='POST'){auth.logout(req,res);audit(db,user.id,'logout');return send(200,{ok:true});}
    if(path==='/api/state'&&method==='GET')return send(200,{...snapshot(db),active:workforce.active,providers:providers.list()});
+   if(method==='GET'&&/^\/api\/jobs\/[a-zA-Z0-9-]+$/.test(path)){const id=path.split('/').at(-1),job=db.prepare('SELECT * FROM jobs WHERE id=?').get(id);if(!job)throw fail(404,'Görev yok.');return send(200,{job,events:db.prepare('SELECT * FROM events WHERE job=? ORDER BY seq').all(id)});}
    if(path==='/api/jobs'&&method==='POST'){
     if(user.role==='VIEWER')throw fail(403,'Yazma yetkisi yok.');const {id,done}=workforce.submit(body,user);done.catch(()=>console.error('Workflow persistence error'));audit(db,user.id,'job:'+id);return send(202,{id});
    }
@@ -51,6 +52,7 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    else if((method==='POST'&&!id||method==='PUT'&&id)&&type==='objects')result=saveObject(db,body,id);
    else if((method==='POST'&&!id||method==='PUT'&&id)&&type==='agents')result=saveAgent(db,body,id,providers);
    else if(method==='POST'&&!id&&type==='users')result=createUser(db,body);
+   else if(method==='PUT'&&id&&type==='users')result=updateUser(db,body,id,user.id);
    else throw fail(405,'İşlem desteklenmiyor.');
    audit(db,user.id,method+':'+type+':'+result);return send(200,{id:result});
   }catch(e){if(!res.headersSent)return send(e.status||500,{error:e.status?e.message:'Sunucu hatası.'});res.destroy();}
