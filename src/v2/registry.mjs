@@ -27,6 +27,15 @@ export function createUser(db,b){
  if(db.prepare('SELECT 1 FROM users WHERE name=?').get(name))throw fail(409,'Kullanıcı mevcut.');
  const id=randomUUID();db.prepare('INSERT INTO users VALUES(?,?,?,?)').run(id,name,passwordHash(b.password),role);return id;
 }
+export function updateUser(db,b,id,actor){
+ const user=db.prepare('SELECT * FROM users WHERE id=?').get(id);if(!user)throw fail(404,'Kullanıcı yok.');
+ const name=clean(b.name,60),role=clean(b.role);if(!['ADMIN','OPERATOR','VIEWER'].includes(role))throw fail(400,'Geçersiz rol.');
+ if(id===actor&&role!=='ADMIN')throw fail(409,'Kendi yönetici yetkinizi kaldıramazsınız.');
+ if(db.prepare('SELECT 1 FROM users WHERE name=? AND id<>?').get(name,id))throw fail(409,'Kullanıcı adı mevcut.');
+ const password=b.password?passwordHash(b.password):user.password;
+ db.exec('BEGIN');try{db.prepare('UPDATE users SET name=?,role=?,password=? WHERE id=?').run(name,role,password,id);if(password!==user.password||role!==user.role)db.prepare('DELETE FROM sessions WHERE user_id=?').run(id);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}
+ return id;
+}
 export function remove(db,type,id,actor){
  if(type==='objects'&&db.prepare('SELECT 1 FROM agents WHERE desk=?').get(id))throw fail(409,'Masa kullanımda.');
  if(type==='users'&&id===actor)throw fail(409,'Kendi hesabınızı silemezsiniz.');
