@@ -31,7 +31,7 @@ export function createScene(container,labels,onSelect){
   const color=palette[i%palette.length];const sphere=(r,c,x,y,z)=>{const m=new T.Mesh(new T.SphereGeometry(r,12,10),mat(c));m.position.set(x,y,z);m.castShadow=true;g.add(m);return m;};
   sphere(.23,0xd7a88a,0,1.48,0);const hair=sphere(.235,0x332d2e,0,1.58,-.045);hair.scale.set(1,.55,1);box(.42,.55,.25,color,0,.99,0,g);
   const limbs=[];for(const side of [-1,1]){const arm=new T.Group();arm.position.set(side*.27,1.2,0);g.add(arm);box(.13,.43,.14,color,0,-.2,0,arm);box(.12,.13,.13,0xd7a88a,0,-.46,0,arm);const leg=new T.Group();leg.position.set(side*.12,.73,0);g.add(leg);box(.16,.56,.17,0x30394b,0,-.28,0,leg);box(.18,.12,.29,0x242b36,0,-.6,.065,leg);limbs.push({arm,leg,side});}
-  const label=document.createElement('div');label.className='avatar-label';labels.append(label);const pos=home(a);
+  const label=document.createElement('div');label.className='avatar-label';label.dataset.agentId=a.id;labels.append(label);const pos=home(a);
   g.position.set(pos.x,0,pos.z);g.scale.setScalar(1.13);const actor={a,g,limbs,label,route:[],status:'Hazır',idle:performance.now()+6000+i*1700};actors.set(a.id,actor);return actor;
  }
  function home(a){const d=objects.find(o=>o.id===a.desk);if(!d)return {x:0,z:0};const r=d.rotation*Math.PI/180;return {x:d.x+Math.sin(r)*1.35,z:d.z+Math.cos(r)*1.35};}
@@ -61,7 +61,7 @@ export function createScene(container,labels,onSelect){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');let last=performance.now(),running=true,active=false;function frame(now){if(!running)return;requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;const labelsPlaced=[];
   for(const actor of actors.values()){const {g,limbs}=actor;if(!active&&!reduced.matches&&!actor.route.length&&now>actor.idle){move(actor,{x:(Math.random()-.5)*16,z:0},'Ofiste dolaşıyor');actor.idle=now+9000;}
    const target=actor.route[0];let walking=false;if(target){const dx=target.x-g.position.x,dz=target.z-g.position.z,len=Math.hypot(dx,dz);if(len<.06||reduced.matches){g.position.copy(target);actor.route.shift();}else{walking=true;g.rotation.y=Math.atan2(dx,dz);const speed=Math.min(len,dt*7);g.position.x+=dx/len*speed;g.position.z+=dz/len*speed;}}
-   for(const l of limbs){const swing=walking?Math.sin(now*.012)*.6*l.side:0;l.arm.rotation.x=-swing;l.leg.rotation.x=swing;}
+   actor.label.dataset.moving=String(walking);for(const l of limbs){const swing=walking?Math.sin(now*.012)*.6*l.side:0;l.arm.rotation.x=-swing;l.leg.rotation.x=swing;}
    const p=g.position.clone();p.y=2.18;p.project(camera);const lx=(p.x+1)*.5*container.clientWidth;let ly=(1-p.y)*.5*container.clientHeight;
    for(let j=0;j<actors.size;j++){if(!labelsPlaced.some(v=>Math.abs(v.x-lx)<110&&Math.abs(v.y-ly)<21))break;ly-=22;}labelsPlaced.push({x:lx,y:ly});actor.label.style.left=lx+'px';actor.label.style.top=ly+'px';actor.label.hidden=p.z>1||p.z<-1;actor.label.textContent=actor.a.name+' · '+actor.status+(actor.bubbleUntil>now?' — '+actor.bubble:'');actor.label.classList.toggle('active',actor.a.id===selected||actor.status==='Çalışıyor');
   }renderer.render(scene,camera);
