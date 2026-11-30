@@ -1,33 +1,57 @@
 import {randomUUID} from 'node:crypto';
 import {fail} from './auth.mjs';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-export function createWorkforce(db,providers,{delay=1000}={}){
- let active=null;
+export function createWorkforce(db,providers,{delay=1000,operations}={}){
+ let active=null;const queue=[];const cancelled=new Set();
+ const check=id=>{if(cancelled.has(id))throw fail(409,'Görev iptal edildi.');};
+ const pause=async id=>{await sleep(delay);check(id);};
  function event(job,kind,actor,target,text=''){db.prepare('INSERT INTO events(job,kind,actor,target,text,created) VALUES(?,?,?,?,?,?)').run(job,kind,actor,target,text,Date.now());}
  function submit(body,user){
-  if(active)throw fail(409,'Aktif görev var.');
+  if(queue.length>=10)throw fail(409,'Görev kuyruğu dolu.');
   const title=typeof body?.title==='string'?body.title.trim():'';
   if(!title||title.length>4000||!Array.isArray(body.agents)||body.agents.length<1||body.agents.length>8||new Set(body.agents).size!==body.agents.length||body.agents.some(id=>typeof id!=='string'))throw fail(400,'Görev ve 1–8 farklı ajan seçin.');
   const agents=body.agents.map(id=>db.prepare('SELECT * FROM agents WHERE id=?').get(id));
   if(agents.some(a=>!a||!providers.ready(a.provider)))throw fail(400,'Ajan veya model hazır değil.');
   if(agents.some(a=>a.provider==='demo')&&agents.some(a=>a.provider!=='demo'))throw fail(400,'Demo ve canlı modeller karıştırılamaz.');
   if(agents.some(a=>a.provider!=='demo')&&body.confirmLive!==true)throw fail(400,'Gerçek model onayı gerekli.');
-  const id=randomUUID();db.prepare('INSERT INTO jobs VALUES(?,?,?,?,?)').run(id,title,'running',Date.now(),user.id);active=id;event(id,'task.created',null,agents[0].id,title);
-  const done=run(id,title,agents,body.allowConsult===true).finally(()=>{active=null;});return {id,done};
+  const id=randomUUID();db.prepare('INSERT INTO jobs VALUES(?,?,?,?,?)').run(id,title,'queued',Date.now(),user.id);event(id,'task.created',null,agents[0].id,title);
+  let resolveDone;const done=new Promise(r=>resolveDone=r);queue.push({id,title,agents,allowConsult:body.allowConsult===true,resolveDone});pump();return {id,done};
+ }
+ function pump(){
+  if(active||!queue.length)return;
+  const job=queue.shift();active=job.id;
+  db.prepare("UPDATE jobs SET status='running' WHERE id=?").run(job.id);
+  run(job.id,job.title,job.agents,job.allowConsult).catch(()=>console.error('Workflow persistence error')).finally(()=>{cancelled.delete(job.id);active=null;job.resolveDone();pump();});
+ }
+ function cancel(id,user){
+  const job=db.prepare('SELECT * FROM jobs WHERE id=?').get(id);if(!job)throw fail(404,'Görev yok.');
+  if(user.role!=='ADMIN'&&job.owner!==user.id)throw fail(403,'Bu görevi iptal etme yetkisi yok.');
+  if(!['queued','running'].includes(job.status))throw fail(409,'Görev artık aktif değil.');
+  const i=queue.findIndex(j=>j.id===id);
+  if(i>=0){const [q]=queue.splice(i,1);db.prepare("UPDATE jobs SET status='cancelled' WHERE id=?").run(id);event(id,'task.cancelled',null,null,'Kuyruktaki görev iptal edildi.');q.resolveDone();return 'cancelled';}
+  if(id!==active)throw fail(409,'Görev çalışma belleğinde yok.');
+  if(!cancelled.has(id)){cancelled.add(id);event(id,'task.cancel.requested',null,null,'Mevcut model çağrısı sonlanınca yeni çağrı yapılmayacak.');}
+  return 'cancelling';
  }
  async function run(id,title,agents,allowConsult){
   const context=[];const demo=agents[0].provider==='demo';let consulted=false,calls=0;
-  async function invoke(a,task,ctx,suffix){if(++calls>agents.length+2)throw Error('Call budget exceeded');return providers.run(a.provider,{role:a.role,task,context:ctx.map(({role,output})=>({role,output})),session:id+'-'+a.id+'-'+suffix});}
+  async function invoke(a,task,ctx,suffix){
+   check(id);if(++calls>agents.length+2)throw Error('Call budget exceeded');
+   const entry=operations?.begin(id,a.id,a.provider);let usage,output;
+   try{output=await providers.run(a.provider,{role:a.role,task,context:ctx.map(({role,output})=>({role,output})),session:id+'-'+a.id+'-'+suffix,onUsage:u=>usage=u});}
+   catch(e){if(entry)operations.finish(entry,'failed',usage);throw e;}
+   if(entry)operations.finish(entry,'completed',usage);check(id);return output;
+  }
   try{
    for(let i=0;i<agents.length;i++){
     const a=agents[i],prev=agents[i-1];
     if(prev){
-      event(id,'handoff.requested',prev.id,a.id,'Önceki ajan çıktısı aktarılıyor.');await sleep(delay);
-      event(id,'message.sent',prev.id,a.id,context.at(-1).output);await sleep(delay);
+      event(id,'handoff.requested',prev.id,a.id,'Önceki ajan çıktısı aktarılıyor.');await pause(id);
+      event(id,'message.sent',prev.id,a.id,context.at(-1).output);await pause(id);
       event(id,'message.received',a.id,prev.id,'Bağlam alındı.');
-      if(a.role==='reviewer'&&db.prepare("SELECT 1 FROM objects WHERE type='meeting' LIMIT 1").get()){event(id,'meeting.started',prev.id,a.id,'Denetim görüşmesi: önceki çıktı değerlendirilir.');await sleep(delay);}
+      if(a.role==='reviewer'&&db.prepare("SELECT 1 FROM objects WHERE type='meeting' LIMIT 1").get()){event(id,'meeting.started',prev.id,a.id,'Denetim görüşmesi: önceki çıktı değerlendirilir.');await pause(id);}
     }
-    event(id,'task.assigned',a.id,null,'Görev atandı.');await sleep(delay);
+    event(id,'task.assigned',a.id,null,'Görev atandı.');await pause(id);
     event(id,'agent.working',a.id,null,'Model çalışıyor.');
     const peers=agents.filter(p=>p.id!==a.id);
     const canConsult=allowConsult&&!consulted&&peers.length>0;
@@ -37,20 +61,23 @@ export function createWorkforce(db,providers,{delay=1000}={}){
     const target=canConsult?(demo&&a.role==='maker'?peers[0]:peers.find(p=>p.id===marker?.[1])):null;
     if(target){
       consulted=true;const question=demo?'[SİMÜLASYON] Bu taslak için hangi riskleri kontrol etmeliyim?':output.replace(marker[0],'').trim().slice(0,4000);
-      event(id,'consult.requested',a.id,target.id,question);await sleep(delay);
-      event(id,'message.sent',a.id,target.id,question);await sleep(delay);
+      event(id,'consult.requested',a.id,target.id,question);await pause(id);
+      event(id,'message.sent',a.id,target.id,question);await pause(id);
       event(id,'agent.working',target.id,null,'Destek isteği değerlendiriliyor.');
       const answer=await invoke(target,'Destek isteği: '+question,context,'consult');
-      event(id,'consult.response',target.id,a.id,answer);await sleep(delay);
+      event(id,'consult.response',target.id,a.id,answer);await pause(id);
       event(id,'message.received',a.id,target.id,'Destek yanıtı alındı.');
-      event(id,'consult.resumed',a.id,target.id,'Ajan görevine devam ediyor.');await sleep(delay);
+      event(id,'consult.resumed',a.id,target.id,'Ajan görevine devam ediyor.');await pause(id);
       output=await invoke(a,title,[...context,{role:a.role,output:question},{role:target.role,output:answer}],'resume');
     }
-    context.push({role:a.role,output});event(id,'agent.output',a.id,null,output);await sleep(delay);
+    context.push({role:a.role,output});event(id,'agent.output',a.id,null,output);await pause(id);
     if(prev&&a.role==='reviewer'&&db.prepare("SELECT 1 FROM objects WHERE type='meeting' LIMIT 1").get())event(id,'meeting.ended',prev.id,a.id,'Denetim çıktısı hazır.');
    }
-   db.prepare("UPDATE jobs SET status='completed' WHERE id=?").run(id);event(id,'task.completed',agents.at(-1).id,null,demo?'Simülasyon tamamlandı.':'İş akışı tamamlandı.');
-  }catch(e){db.prepare("UPDATE jobs SET status='failed' WHERE id=?").run(id);event(id,'task.failed',null,null,e.message?.startsWith('Sağlayıcı')?e.message:'Model veya bağlantı hatası; tekrar yapılmadı.');}
+   check(id);db.prepare("UPDATE jobs SET status='completed' WHERE id=?").run(id);event(id,'task.completed',agents.at(-1).id,null,demo?'Simülasyon tamamlandı.':'İş akışı tamamlandı.');
+  }catch(e){
+   if(cancelled.has(id)){db.prepare("UPDATE jobs SET status='cancelled' WHERE id=?").run(id);event(id,'task.cancelled',null,null,'Görev iptal edildi; yeni model çağrısı yapılmadı.');}
+   else{db.prepare("UPDATE jobs SET status='failed' WHERE id=?").run(id);event(id,'task.failed',null,null,e.status===429||e.message?.startsWith('Sağlayıcı')?e.message:'Model veya bağlantı hatası; tekrar yapılmadı.');}
+  }
  }
- return {submit,get active(){return active;}};
+ return {submit,cancel,get active(){return active;},get queued(){return queue.length;},get cancelling(){return active&&cancelled.has(active)?active:null;}};
 }

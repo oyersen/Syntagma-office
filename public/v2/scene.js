@@ -49,7 +49,7 @@ export function createScene(container,labels,onSelect){
   if(e.kind==='consult.resumed'&&a)move(a,home(a.a),'Görevine dönüyor');
   if(e.kind==='meeting.started'){const m=objects.find(o=>o.type==='meeting');if(m){if(a)move(a,{x:m.x-1,z:m.z-2},'Toplantı');if(b)move(b,{x:m.x+1,z:m.z-2},'Toplantı');}}
   if(e.kind==='meeting.ended'){if(a)move(a,home(a.a),'Hazır');if(b)move(b,home(b.a),'Denetlendi');}
-  if(['task.completed','task.failed'].includes(e.kind))for(const a of actors.values())move(a,home(a.a),e.kind==='task.completed'?'Tamamlandı':'Durdu');
+  if(['task.completed','task.failed','task.cancelled'].includes(e.kind))for(const a of actors.values())move(a,home(a.a),e.kind==='task.completed'?'Tamamlandı':'Durdu');
  }
  let down=null;const ray=new T.Raycaster(),v=new T.Vector2();const canvas=renderer.domElement;
  canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY};canvas.setPointerCapture(e.pointerId);});

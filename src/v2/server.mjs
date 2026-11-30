@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {openDb,snapshot,audit} from './db.mjs';
 import {createAuth,initialize,fail} from './auth.mjs';
 import {saveObject,saveAgent,createUser,updateUser,remove} from './registry.mjs';
+import {createOperations} from './operations.mjs';
 import {createWorkforce} from './workforce.mjs';
 import {createProviders} from '../providers.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
@@ -15,7 +16,7 @@ const staticFiles={
  '/vendor/three.module.js':['node_modules/three/build/three.module.js','text/javascript'], '/vendor/three.core.js':['node_modules/three/build/three.core.js','text/javascript']
 };
 export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,providers=createProviders(env),delay=1000}={}){
- const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const auth=createAuth(db),workforce=createWorkforce(db,providers,{delay});
+ const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const auth=createAuth(db),operations=createOperations(db),workforce=createWorkforce(db,providers,{delay,operations});
  const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
@@ -36,8 +37,11 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    const user=auth.current(req);if(!user)throw fail(401,'Oturum gerekli.');
    if(path==='/api/me'&&method==='GET')return send(200,user);
    if(path==='/api/logout'&&method==='POST'){auth.logout(req,res);audit(db,user.id,'logout');return send(200,{ok:true});}
-   if(path==='/api/state'&&method==='GET')return send(200,{...snapshot(db),active:workforce.active,providers:providers.list()});
+   if(path==='/api/state'&&method==='GET')return send(200,{...snapshot(db),active:workforce.active,queued:workforce.queued,cancelling:workforce.cancelling,providers:providers.list()});
    if(method==='GET'&&/^\/api\/jobs\/[a-zA-Z0-9-]+$/.test(path)){const id=path.split('/').at(-1),job=db.prepare('SELECT * FROM jobs WHERE id=?').get(id);if(!job)throw fail(404,'Görev yok.');return send(200,{job,events:db.prepare('SELECT * FROM events WHERE job=? ORDER BY seq').all(id)});}
+   if(method==='POST'&&/^\/api\/jobs\/[a-zA-Z0-9-]+\/cancel$/.test(path)){
+    if(user.role==='VIEWER')throw fail(403,'Yazma yetkisi yok.');const id=path.split('/')[3],status=workforce.cancel(id,user);audit(db,user.id,'cancel:'+id);return send(200,{status});
+   }
    if(path==='/api/jobs'&&method==='POST'){
     if(user.role==='VIEWER')throw fail(403,'Yazma yetkisi yok.');const {id,done}=workforce.submit(body,user);done.catch(()=>console.error('Workflow persistence error'));audit(db,user.id,'job:'+id);return send(202,{id});
    }
@@ -45,7 +49,9 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(user.role!=='ADMIN')throw fail(403,'Admin yetkisi gerekli.');
    if(path==='/api/admin/users'&&method==='GET')return send(200,db.prepare('SELECT id,name,role FROM users').all());
    if(path==='/api/admin/audit'&&method==='GET')return send(200,db.prepare('SELECT * FROM audit ORDER BY seq DESC LIMIT 100').all());
-   if(workforce.active)throw fail(409,'Aktif görev sırasında yapı değiştirilemez.');
+   if(path==='/api/admin/usage'&&method==='GET')return send(200,operations.summary());
+   if(path==='/api/admin/usage'&&method==='PUT'){operations.setLimit(body.dailyLiveLimit);audit(db,user.id,'usage-limit:'+body.dailyLiveLimit);return send(200,operations.summary());}
+   if(workforce.active||workforce.queued)throw fail(409,'Aktif görev sırasında yapı değiştirilemez.');
    const match=/^\/api\/admin\/(agents|objects|users)(?:\/([a-zA-Z0-9-]+))?$/.exec(path);if(!match)throw fail(404,'Bulunamadı.');
    const [,type,id]=match;let result;
    if(method==='DELETE'&&id){remove(db,type,id,user.id);result=id;}

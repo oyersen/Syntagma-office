@@ -12,6 +12,9 @@ export function openDb(path){
  CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, title TEXT NOT NULL,status TEXT NOT NULL,created INTEGER NOT NULL,owner TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY AUTOINCREMENT, job TEXT NOT NULL, kind TEXT NOT NULL, actor TEXT, target TEXT, text TEXT NOT NULL, created INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL, action TEXT NOT NULL, created INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS usage_log(id TEXT PRIMARY KEY, job TEXT NOT NULL, agent TEXT NOT NULL, provider TEXT NOT NULL, live INTEGER NOT NULL, status TEXT NOT NULL, input_tokens INTEGER, output_tokens INTEGER, created INTEGER NOT NULL, finished INTEGER);
+ CREATE INDEX IF NOT EXISTS usage_date ON usage_log(created,live);
+ CREATE INDEX IF NOT EXISTS events_job ON events(job,seq);
  CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);`);
  if(!db.prepare("SELECT 1 FROM meta WHERE key='seeded'").get()){
   db.exec('BEGIN');
@@ -24,6 +27,7 @@ export function openDb(path){
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
  db.prepare("UPDATE jobs SET status='interrupted' WHERE status IN ('running','queued')").run();
+ db.prepare("UPDATE usage_log SET status='interrupted' WHERE status='started'").run();
  return db;
 }
 export function snapshot(db){return {
