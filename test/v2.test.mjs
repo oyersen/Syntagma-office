@@ -28,6 +28,11 @@ test('auth, CSRF, user roles, credential redaction and logout revocation',async 
  assert.equal((await req('admin/users','GET',{},operator)).status,403);
  const list=await (await req('admin/users','GET',{},cookie)).json();
  assert.equal(list.length,3);assert.ok(list.every(u=>!('password'in u)));
+ const viewerUser=list.find(u=>u.role==='VIEWER');assert.equal((await req('admin/users/'+viewerUser.id,'PUT',{name:'viewer2',role:'OPERATOR',password:'new-test-password-1234'},cookie)).status,200);
+ assert.equal((await req('state','GET',{},viewer)).status,401);
+ const updated=await login('viewer2','new-test-password-1234');assert.equal((await req('jobs','POST',{title:'x',agents:['atlas']},updated)).status,202);
+ let done;for(let i=0;i<50;i++){done=await (await req('state','GET',{},updated)).json();if(!done.active)break;await new Promise(r=>setTimeout(r,10));}
+ assert.equal(done.jobs[0].status,'completed');
  assert.equal((await req('logout','POST',{},cookie)).status,200);
  assert.equal((await req('state','GET',{},cookie)).status,401);
 });
@@ -48,3 +53,20 @@ test('office editing, collision, agents and persisted communication events',asyn
  assert.equal((await req('admin/audit','GET',{},cookie)).status,200);
 });
 test('startup has no default credential',()=>assert.throws(()=>buildV2({file:':memory:',env:{}}),/SYNTAGMA_ADMIN_PASSWORD/));
+
+test('model-initiated consultation uses allowlisted agent and bounded calls',async t=>{
+ const calls=[];
+ const providers={list:()=>[{id:'codex',label:'Mock',configured:true}],ready:id=>id==='codex',run:async(id,request)=>{calls.push(request);if(request.session.endsWith('-main')&&request.role==='planner')return 'Hangi riskler var?\\n[[CONSULT:nova]]';if(request.session.endsWith('-consult'))return 'Risk yanıtı';return 'Sonuç';}};
+ const {req,login}=await setup(t,{providers});const cookie=await login();
+ const state=await (await req('state','GET',{},cookie)).json();
+ for(const a of state.agents)assert.equal((await req('admin/agents/'+a.id,'PUT',{...a,provider:'codex'},cookie)).status,200);
+ const body={title:'Danışma testi',agents:['atlas','nova','iris'],allowConsult:true};
+ assert.equal((await req('jobs','POST',body,cookie)).status,400);
+ assert.equal(calls.length,0);
+ const response=await req('jobs','POST',{...body,confirmLive:true},cookie);assert.equal(response.status,202);
+ const {id}=await response.json();let final;
+ for(let i=0;i<100;i++){final=await (await req('state','GET',{},cookie)).json();if(!final.active)break;await new Promise(r=>setTimeout(r,15));}
+ assert.equal(final.jobs[0].status,'completed');assert.equal(calls.length,5);
+ assert.equal(calls[1].role,'maker');assert.ok(calls[2].context.some(c=>c.output==='Risk yanıtı'));
+ const detail=await (await req('jobs/'+id,'GET',{},cookie)).json();assert.ok(detail.events.some(e=>e.kind==='consult.response'&&e.actor==='nova'&&e.target==='atlas'));
+});
