@@ -35,11 +35,11 @@ export function createScene(container,labels,onSelect){
   const aSig=JSON.stringify(state.agents);if(aSig!==agentSignature){for(const [id,a] of actors){if(!state.agents.some(x=>x.id===id)){dispose(a.g);a.label.remove();actors.delete(id);}}state.agents.forEach((a,i)=>{const existing=actors.get(a.id);if(existing){existing.a=a;if(!state.active)move(existing,home(a),'Hazır');}else human(a,i);});agentSignature=aSig;}
  }
  function event(e){const a=actors.get(e.actor),b=actors.get(e.target);
-  if(e.kind==='task.assigned')move(a,home(a.a),'Görev alındı');
+  if(e.kind==='task.assigned'&&a&&a.status!=='Toplantı')move(a,home(a.a),'Görev alındı');
   if(e.kind==='agent.working'&&a)a.status='Çalışıyor';
   if(e.kind==='agent.output'&&a)a.status='Çıktı hazır';
   if(e.kind==='handoff.requested'&&a&&b){const dest=home(b.a);move(a,{x:dest.x+1.1,z:dest.z},'Görev aktarıyor');b.status='Görev alıyor';}
-  if(e.kind==='message.sent'&&a)a.status='Mesaj gönderdi';
+  if(e.kind==='message.sent'&&a){a.status='Mesaj gönderdi';a.bubble=e.text.slice(0,65);a.bubbleUntil=performance.now()+3500;}
   if(e.kind==='message.received'&&a)a.status='Mesaj aldı';
   if(e.kind==='meeting.started'){const m=objects.find(o=>o.type==='meeting');if(m){if(a)move(a,{x:m.x-1,z:m.z-2},'Toplantı');if(b)move(b,{x:m.x+1,z:m.z-2},'Toplantı');}}
   if(e.kind==='meeting.ended'){if(a)move(a,home(a.a),'Hazır');if(b)move(b,home(b.a),'Denetlendi');}
@@ -54,9 +54,9 @@ export function createScene(container,labels,onSelect){
  const resize=()=>{const w=container.clientWidth,h=container.clientHeight;if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}};new ResizeObserver(resize).observe(container);resize();
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');let last=performance.now(),running=true,active=false;function frame(now){if(!running)return;requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
   for(const actor of actors.values()){const {g,limbs}=actor;if(!active&&!reduced.matches&&!actor.route.length&&now>actor.idle){move(actor,{x:(Math.random()-.5)*16,z:0},'Ofiste dolaşıyor');actor.idle=now+9000;}
-   const target=actor.route[0];let walking=false;if(target){const dx=target.x-g.position.x,dz=target.z-g.position.z,len=Math.hypot(dx,dz);if(len<.06||reduced.matches){g.position.copy(target);actor.route.shift();}else{walking=true;g.rotation.y=Math.atan2(dx,dz);const speed=Math.min(len,dt*4);g.position.x+=dx/len*speed;g.position.z+=dz/len*speed;}}
+   const target=actor.route[0];let walking=false;if(target){const dx=target.x-g.position.x,dz=target.z-g.position.z,len=Math.hypot(dx,dz);if(len<.06||reduced.matches){g.position.copy(target);actor.route.shift();}else{walking=true;g.rotation.y=Math.atan2(dx,dz);const speed=Math.min(len,dt*7);g.position.x+=dx/len*speed;g.position.z+=dz/len*speed;}}
    for(const l of limbs){const swing=walking?Math.sin(now*.012)*.6*l.side:0;l.arm.rotation.x=-swing;l.leg.rotation.x=swing;}
-   const p=g.position.clone();p.y=1.95;p.project(camera);actor.label.style.left=((p.x+1)*.5*container.clientWidth)+'px';actor.label.style.top=((1-p.y)*.5*container.clientHeight)+'px';actor.label.hidden=p.z>1||p.z<-1;actor.label.textContent=actor.a.name+' · '+actor.status;actor.label.classList.toggle('active',actor.a.id===selected||actor.status==='Çalışıyor');
+   const p=g.position.clone();p.y=1.95;p.project(camera);actor.label.style.left=((p.x+1)*.5*container.clientWidth)+'px';actor.label.style.top=((1-p.y)*.5*container.clientHeight)+'px';actor.label.hidden=p.z>1||p.z<-1;actor.label.textContent=actor.a.name+' · '+actor.status+(actor.bubbleUntil>now?' — '+actor.bubble:'');actor.label.classList.toggle('active',actor.a.id===selected||actor.status==='Çalışıyor');
   }renderer.render(scene,camera);
  }requestAnimationFrame(frame);
  return {sync,event,setActive:v=>{active=Boolean(v);},reset:()=>{angle=.72;elevation=.75;distance=30;cameraPos();},destroy:()=>{running=false;renderer.dispose();canvas.remove();labels.replaceChildren();}};
