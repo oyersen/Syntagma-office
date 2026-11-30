@@ -1,0 +1,24 @@
+const {test,expect}=require('@playwright/test');
+test('desktop and mobile: task workflow, reload, no unsafe markup',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.setViewportSize({width:1440,height:1000});
+ await page.goto('/');
+ await expect(page.locator('#provider-planner')).toBeVisible();
+ const old=Number(await page.locator('#complete').innerText());
+ await expect(page.locator('#provider-planner option[value=codex]')).toBeDisabled();
+ await page.locator('#task').fill('Türkçe lansman planı <img src=x onerror=alert(1)>');
+ await page.locator('#submit').click();
+ await expect(page.locator('#complete')).toHaveText(String(old+1).padStart(2,'0'));
+ await expect(page.locator('.desk.completed')).toHaveCount(3);
+ await expect(page.locator('#jobs')).toContainText('SİMÜLASYON');
+ await expect(page.locator('#jobs img')).toHaveCount(0);
+ await page.reload();
+ await expect(page.locator('#complete')).toHaveText(String(old+1).padStart(2,'0'));
+ await expect(page.locator('#jobs')).toContainText('Türkçe lansman planı');
+ await page.screenshot({path:'test-results/syntagma-desktop.png',fullPage:true});
+ await page.setViewportSize({width:390,height:844});
+ await expect(page.locator('#task')).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.screenshot({path:'test-results/syntagma-mobile.png',fullPage:true});
+ expect(errors).toEqual([]);
+});
