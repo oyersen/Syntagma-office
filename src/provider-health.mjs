@@ -9,7 +9,7 @@ export function createProviderHealth(providers,{now=Date.now,cooldown=30000}={})
   const p=catalog().find(x=>x.id===body.provider);if(!p||typeof providers.probe!=='function')throw error(400,'Sağlayıcı metadata kontrolünü desteklemiyor veya kapalı.');
   if(busy)throw error(409,'Başka bağlantı kontrolü sürüyor.');
   const previous=last.get(p.id),started=now();if(previous&&started-previous.checkedAt<cooldown)throw error(429,'Bağlantı kontrolü için 30 saniye bekleyin.');
-  busy=true;let status='failed';try{const r=await providers.probe(p.id);if(r?.provider===p.id&&r.model===p.model&&['key-reachable','model-listed'].includes(r.status)&&r.inferenceVerified===false)status=r.status;}catch{/* Never expose upstream errors or credentials. */}finally{busy=false;}
+  busy=true;let status='failed';try{const r=await providers.probe(p.id);if(r?.provider===p.id&&r.model===p.model&&['key-reachable','model-listed','worker-reachable'].includes(r.status)&&r.inferenceVerified===false)status=r.status;}catch{/* Never expose upstream errors or credentials. */}finally{busy=false;}
   const result={status,checkedAt:now(),inferenceVerified:false};last.set(p.id,result);return {id:p.id,model:p.model,...result};
  }
  return {list,probe};
