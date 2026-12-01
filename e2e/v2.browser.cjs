@@ -6,6 +6,11 @@ test('v2 login, actual WebGL scene, admin editing, handoff and logout',async({pa
  await expect(page.locator('#world canvas')).toBeVisible({timeout:15000});
  await expect(page.locator('#labels .avatar-label')).toHaveCount(3);
  expect(await page.locator('#world canvas').evaluate(c=>!!(c.getContext('webgl2')))).toBe(true);
+ await page.locator('[data-view=rooms]').click();
+ await page.locator('#adminbody [name=name]').fill('Studio');
+ await page.locator('#adminbody form button').click();
+ await expect(page.locator('[data-room]')).toHaveCount(1);
+ await page.screenshot({path:'test-results-v2/room-editor.png',fullPage:true});
  await page.locator('[data-view=layout]').click();await page.locator('[name=name]').fill('Yeni masa');
  await page.locator('[name=x]').fill('-5');await page.locator('[name=z]').fill('4');await page.locator('#adminbody form button').click();
  await expect(page.locator('#adminbody')).toContainText('Yeni masa');
@@ -26,6 +31,7 @@ test('v2 login, actual WebGL scene, admin editing, handoff and logout',async({pa
  await expect(page.locator('#labels .avatar-label')).toHaveCount(4);
  await page.screenshot({path:'test-results-v2/office-desktop.png',fullPage:true});
  await page.reload();await expect(page.locator('#labels .avatar-label')).toHaveCount(4,{timeout:15000});
+ await expect.poll(async()=>page.evaluate(async()=> (await (await fetch('/api/state')).json()).rooms.length)).toBe(1);
  await page.setViewportSize({width:390,height:844});await expect(page.locator('#world canvas')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:'test-results-v2/office-mobile.png',fullPage:true});
