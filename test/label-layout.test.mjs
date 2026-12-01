@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {placeLabels} from '../public/v2/label-layout.js';
+const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+const items=Array.from({length:12},(_,i)=>({id:String(i),x:210+(i%3)*3,y:160+(i%4)*4,priority:i===11?10:0}));
+test('desktop crowded labels are bounded and do not overlap',()=>{const p=placeLabels(items,720,490),visible=[...p.values()].filter(Boolean);assert.ok(visible.length>=8);for(const r of visible){assert.ok(r.x>=5&&r.y>=5&&r.x+r.w<=715&&r.y+r.h<=485);assert.equal(visible.filter(o=>o!==r&&overlap(r,o)).length,0);}});
+test('selected label wins when only one fits',()=>{const p=placeLabels(items.map(i=>({...i,x:55,y:24})),110,43);assert.ok(p.get('11'));assert.equal([...p.values()].filter(Boolean).length,1);});
+test('offscreen and invalid anchors remain hidden',()=>{const p=placeLabels([{id:'a',x:-1,y:10},{id:'b',x:5,y:NaN},{id:'c',x:50,y:99}],100,100);assert.equal(p.get('a'),null);assert.equal(p.get('b'),null);assert.ok(p.get('c'));});
+test('mobile placement stays bounded at viewport edges',()=>{const p=placeLabels([{id:'a',x:1,y:1},{id:'b',x:319,y:349},{id:'c',x:160,y:160}],320,350,{labelWidth:100,labelHeight:30});for(const r of p.values()){assert.ok(r);assert.ok(r.x>=5&&r.y>=5&&r.x+r.w<=315&&r.y+r.h<=345);}});
+test('layout deterministic despite shuffled input',()=>{const a=placeLabels(items,720,490),b=placeLabels([...items].reverse(),720,490);for(const i of items)assert.deepEqual(a.get(i.id),b.get(i.id));});
+test('zero-sized or tiny viewport fails closed',()=>{assert.equal(placeLabels(items,0,0).get('11'),null);assert.equal(placeLabels(items,25,30).get('11'),null);});

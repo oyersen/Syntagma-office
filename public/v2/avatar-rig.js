@@ -8,16 +8,16 @@ export function makeRig(id,root){
  let seed=0;for(const c of id)seed=(seed*31+c.charCodeAt(0))>>>0;const i=seed%6;
  const body=new T.Group();root.add(body);
  const material=c=>new T.MeshStandardMaterial({color:c,roughness:.88});
- const shirt=material(shirts[i]),skin=material(skins[i]),hair=material(hairs[i]),pants=material(0x354052),shoe=material(0x232936),eye=material(0x222b33),white=material(0xe8e7db);
+ const shirt=material(shirts[i]),collar=material(0xe4e8e9),skin=material(skins[i]),hair=material(hairs[i]),pants=material(0x354052),shoe=material(0x232936),eye=material(0x222b33),white=material(0xe8e7db);
  const mesh=(geo,mat,parent,x,y,z)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;};
  const oval=(parent,mat,x,y,z,sx,sy,sz)=>{const m=mesh(new T.SphereGeometry(1,12,10),mat,parent,x,y,z);m.scale.set(sx,sy,sz);return m;};
  const tube=(parent,mat,y,r,length)=>mesh(new T.CapsuleGeometry(r,length,4,8),mat,parent,0,y,0);
  const joint=(parent,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g;};
- oval(body,shirt,0,1.00,0,.24,.29,.15);oval(body,pants,0,.74,0,.21,.12,.14);tube(body,skin,1.30,.075,.08);
+ oval(body,shirt,0,1.00,0,.24,.29,.15);oval(body,collar,0,1.19,.105,.095,.11,.042);oval(body,pants,0,1.12,.153,.025,.075,.015);oval(body,pants,0,.74,0,.21,.12,.14);tube(body,skin,1.30,.075,.08);
  const head=joint(body,0,1.49,0);oval(head,skin,0,0,0,.20,.235,.18);
  oval(head,hair,0,.115,-.055,.206,.15,.184);oval(head,hair,0,.035,-.125,.19,.18,.10);
  for(const side of [-1,1]){oval(head,skin,side*.20,-.018,0,.037,.065,.041);oval(head,white,side*.07,.025,.162,.038,.027,.018);oval(head,eye,side*.07,.025,.177,.015,.019,.009);}
- oval(head,skin,0,-.045,.18,.04,.045,.035);const mouth=oval(head,hair,0,-.116,.164,.047,.012,.01);
+ for(const side of [-1,1]){const brow=oval(head,hair,side*.07,.076,.162,.044,.009,.013);brow.rotation.z=side*.12;}oval(head,skin,0,-.045,.18,.04,.045,.035);const mouth=oval(head,hair,0,-.116,.164,.047,.012,.01);
  const limbs=[];
  for(const side of [-1,1]){
   const arm=joint(body,side*.25,1.18,0);tube(arm,shirt,-.13,.082,.14);
