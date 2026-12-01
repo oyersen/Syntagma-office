@@ -7,3 +7,6 @@ First increment: a real deterministic tool, workspace.export, stores UTF-8 TXT d
 - Owner or admin can list/download; other users receive 404. Existing shared task transcript visibility unchanged; not tenant isolation. Attachment octet-stream, nosniff, no inline HTML rendering. TXT is data, never executed.
 - Persist UTF-8 bytes, size, SHA-256 and audit entry. Failure to export emits artifact.failed without discarding completed workflow outputs. Export and policy writes transactional; crash before export can leave a completed job without a file, no automatic replay. Model output may be truncated by upstream existing limits.
 - Next steps: safe read-only external connectors, scoped action approvals and isolated terminal execution, independent of this tool. Actual live accounts and full platform CI pending.
+
+## Verification
+Node 22.16.0: 27/27 local tests (7 workspace unit/workflow tests, 1 actual loopback HTTP and SQLite restart test, 19 previous company/autonomous/geometry tests). Download byte integrity, role access, policy revocation, incomplete/cancelled jobs, size guard, manual compatibility and no extra demo inference verified. Full Chromium and platform CI added but pending. No live models called; mock-provider cases are not live acceptance.

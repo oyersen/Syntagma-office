@@ -17,6 +17,13 @@ test('autonomous approved export, demo marker, no extra inference',async t=>{
 test('revoking policy during job prevents export; completed work preserved',async t=>{
  let release,entered;const hold=new Promise(r=>release=r),started=new Promise(r=>entered=r);const {db,wf,integrations}=setup(t,async()=>{entered();await hold;return 'done';});integrations.setEnabled(true,admin);const j=wf.submit(body,owner);await started;integrations.setEnabled(false,admin);release();await j.done;assert.equal(db.prepare('SELECT status FROM jobs WHERE id=?').get(j.id).status,'completed');assert.equal(integrations.list(owner).length,0);assert.ok(db.prepare("SELECT 1 FROM events WHERE job=? AND kind='artifact.failed'").get(j.id));
 });
-test('failed or cancelled jobs never publish',async t=>{
+test('failed jobs never publish',async t=>{
  const {db,wf,integrations}=setup(t,async()=>{throw Error('network');});integrations.setEnabled(true,admin);const j=wf.submit(body,owner);await j.done;assert.equal(integrations.list(owner).length,0);assert.throws(()=>integrations.publish(j.id,{demo:true}),{status:409});assert.equal(db.prepare('SELECT status FROM jobs WHERE id=?').get(j.id).status,'failed');
+});
+test('cancelled jobs and unresolved reviews do not publish',async t=>{
+ let release,entered;const hold=new Promise(r=>release=r),started=new Promise(r=>entered=r);const h=setup(t,async()=>{entered();await hold;return 'done';});h.integrations.setEnabled(true,admin);const j=h.wf.submit(body,owner);await started;h.wf.cancel(j.id,owner);release();await j.done;assert.equal(h.db.prepare('SELECT status FROM jobs WHERE id=?').get(j.id).status,'cancelled');assert.equal(h.integrations.list(owner).length,0);
+ const k=setup(t,async(id,r)=>r.session.endsWith('ceo-plan')?JSON.stringify({steps:[{agentId:'nova',task:'Taslak'}]}):r.session.includes('-review-')?JSON.stringify({decision:'revise',feedback:'Eksik',agentId:'nova'}):'Taslak');k.db.exec("UPDATE agents SET provider='codex'");k.integrations.setEnabled(true,admin);const review=k.wf.submit({...body,mode:'autonomous',confirmLive:true},owner);await review.done;assert.equal(k.db.prepare('SELECT status FROM jobs WHERE id=?').get(review.id).status,'needs_review');assert.equal(k.integrations.list(owner).length,0);
+});
+test('oversized artifact is rejected without failing the underlying workflow',async t=>{
+ const {db,wf,integrations}=setup(t,async()=> 'ğ'.repeat(70000));integrations.setEnabled(true,admin);const j=wf.submit({...body,agents:['atlas']},owner);await j.done;assert.equal(db.prepare('SELECT status FROM jobs WHERE id=?').get(j.id).status,'completed');assert.equal(integrations.list(owner).length,0);assert.match(db.prepare("SELECT text FROM events WHERE job=? AND kind='artifact.failed'").get(j.id).text,/boyutu/);
 });
