@@ -21,3 +21,7 @@ http://127.0.0.1:4180 — kullanıcı adı `admin`. İlk parola yerel `.env` dos
 [Bütünleşik kabul durumu](docs/INTEGRATED_ACCEPTANCE.md) · [Beta kurulum ve kabul ölçütleri](docs/BETA_RELEASE.md) · [Mimari](docs/ARCHITECTURE.md) · [Gereksinimler](docs/REQUIREMENTS.md) · [Kararlar](docs/DECISIONS.md) · [Yol haritası](docs/ROADMAP.md)
 
 Eski 2.5D MVP `npm start` (4173); deneysel canlı 3D mod `npm run start:v2` (4180). Canlı kurulum henüz doğrulanmadı. Yerel çalışma alanını internete açmayın; sırları veya verileri commit etmeyin.
+
+## Yedekleme ve kurtarma
+
+Node.js 22.16+ ile yerel SQLite yedeği oluşturma, doğrulama ve yeni dizine kurtarma: [Yedekleme ve kurtarma kılavuzu](docs/BACKUP_RECOVERY.md). Uygulamayı durdurun, yedekleri özel yerel dizinde tutun. Mevcut veritabanı otomatik değiştirilmez.
