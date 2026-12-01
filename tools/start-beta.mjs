@@ -1,0 +1,10 @@
+import {fileURLToPath} from 'node:url';
+import {checkRuntime,betaEnv,betaPort,denyNetwork} from './release-config.mjs';
+import {buildV2} from '../src/v2/server.mjs';
+import {createProviders} from '../src/providers.mjs';
+checkRuntime();
+const env=betaEnv(process.env),port=betaPort(env.V2_PORT);
+const file=fileURLToPath(new URL('../data/beta.sqlite',import.meta.url));
+const server=buildV2({file,env,providers:createProviders(env,denyNetwork),researchRequest:denyNetwork,mcpRequest:denyNetwork,executionRunner:denyNetwork});
+server.on('error',e=>{console.error('Beta başlatılamadı: '+(e.code||'SERVER_ERROR'));process.exitCode=1;});
+server.listen(port,'127.0.0.1',()=>console.log('SYNTAGMA v1.0 Beta candidate · demo · http://127.0.0.1:'+port));

@@ -1,11 +1,23 @@
 # SYNTAGMA — Intelligence in Formation
 
-Yerel çalışan, model-bağımsız yapay zekâ ajan ofisi. MVP: görev planlama, üretim, denetim, iş akışı takibi ve kalıcı geçmiş.
+**v1.0.0-beta.1 sürüm adayı — doğrulama bekliyor.** Yerel 3D yapay zekâ ajan ofisi, şirket ve proje yönetimi. Henüz yayımlanmış veya CI onaylı bir sürüm değildir.
 
-Node.js 22+ ile `npm start`, ardından http://127.0.0.1:4173 . Harici paket gerektirmez. `npm test` ile testler. Varsayılan Demo modu gerçek model çağrısı yapmaz.
+## Yerel, dış servisleri kapalı demo
 
-[Kurulum](docs/SETUP.md) · [Mimari](docs/ARCHITECTURE.md) · [Gereksinimler](docs/REQUIREMENTS.md) · [Kararlar](docs/DECISIONS.md) · [Yol haritası](docs/ROADMAP.md) · [Upstream incelemesi](docs/UPSTREAM.md)
+Node.js 22.13+ (22/24 LTS önerilir), Git ve npm gerekir. Sürüm adayı dalında:
 
-Tek kullanıcı, yerel çalışma; internete açmayın. API anahtarlarını veya görev verilerini commit etmeyin.
+```powershell
+git clone --branch release/v1-beta-candidate https://github.com/oyersen/Syntagma-office.git
+cd Syntagma-office
+npm.cmd install --ignore-scripts --no-package-lock
+npm.cmd run setup:local
+npm.cmd run check
+npm.cmd test
+npm.cmd run start:beta
+```
 
-[QA raporu](docs/QA.md) · `npm run doctor` ile konfigürasyon kontrolü.
+http://127.0.0.1:4180 — kullanıcı adı `admin`. İlk parola yerel `.env` dosyasında. Mevcut .env değişmez; ilk kurulumda parola yoksa benzersiz bir parola ekleyin. macOS/Linux'ta npm.cmd yerine npm kullanın. Demo gerçek model üretimi değildir. Beta ayrı `data/beta.sqlite` kullanır; canlı sağlayıcı, MCP, GitHub kaynak fetch ve Docker çağrısı kapalıdır. İlk bağımlılık kurulumu npm ağı gerektirir.
+
+[Beta kurulum ve kabul ölçütleri](docs/BETA_RELEASE.md) · [Mimari](docs/ARCHITECTURE.md) · [Gereksinimler](docs/REQUIREMENTS.md) · [Kararlar](docs/DECISIONS.md) · [Yol haritası](docs/ROADMAP.md)
+
+Eski 2.5D MVP `npm start` (4173); deneysel canlı 3D mod `npm run start:v2` (4180). Canlı kurulum henüz doğrulanmadı. Yerel çalışma alanını internete açmayın; sırları veya verileri commit etmeyin.

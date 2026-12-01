@@ -10,3 +10,6 @@
 .memory-content{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto}#memoryitems{min-height:100px}
 
 .project-panel{display:grid;gap:14px}.project-board{display:grid;grid-template-columns:repeat(6,minmax(170px,1fr));gap:10px;overflow-x:auto;align-items:start;padding-bottom:12px}.project-column{border:1px solid #405569;background:#172536;padding:10px;border-radius:10px;min-height:100px}.project-column h3{font-size:13px;color:#bcd5e0;margin:4px 0 10px}.project-task{display:grid;gap:7px;border:1px solid #405569;background:#233549;padding:10px;border-radius:8px;margin-bottom:8px;overflow-wrap:anywhere}.project-task p{font-size:12px;margin:0}.project-task small{color:#a4b9c6}.project-task button{font-size:12px}.project-task pre:empty{display:none}
+
+/* Keep the growing module navigation usable on small desktop viewports. */
+@media(min-width:651px){aside{min-height:0;overflow:hidden}aside nav{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:3px;align-content:start}aside .identity{flex-shrink:0}}
