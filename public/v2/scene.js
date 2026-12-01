@@ -2,6 +2,7 @@ import * as T from '/vendor/three.module.js';
 import {findPath,blocked,nearestWalkable} from './navigation.js';
 import {roomWalls,doorCenter,DOOR,deskApproach} from './room-geometry.js';
 import {initialMotion,applyMotion,poseMode} from './avatar-motion.js';
+import {departmentTone} from './department-tone.js';
 import {placeLabels} from './label-layout.js';
 import {cameraPreset,cameraStep,cameraPosition,orbitView,zoomView,turnYaw,damping,actorPhase,lightingPreset} from './office-view.js';
 import {makeRig,animateRig} from './avatar-rig.js';
@@ -43,13 +44,13 @@ export function createScene(container,labels,onSelect,onCameraMode=()=>{}){
  }
  function human(a,i){const g=new T.Group();people.add(g);g.userData.agent=a.id;
   const rig=makeRig(a.id,g);
-  const label=document.createElement('button');label.type='button';label.className='avatar-label';label.dataset.agentId=a.id;const name=document.createElement('strong'),status=document.createElement('small');label.append(name,status);label.onclick=()=>selectAgent(a.id);labels.append(label);const pos=nearestWalkable(home(a),objects,rooms)||{x:0,z:0};
+  const label=document.createElement('button');label.type='button';label.className='avatar-label';label.dataset.agentId=a.id;label.dataset.departmentTone=departmentTone(a.department);const name=document.createElement('strong'),status=document.createElement('small');label.append(name,status);label.onclick=()=>selectAgent(a.id);labels.append(label);const pos=nearestWalkable(home(a),objects,rooms)||{x:0,z:0};
   g.position.set(pos.x,0,pos.z);g.scale.setScalar(1.13);const actor={a,g,rig,motion:initialMotion(),label,name,statusLabel:status,phase:actorPhase(a.id),route:[],status:'Hazır',idle:performance.now()+6000+i*1700};actors.set(a.id,actor);return actor;
  }
  function home(a){const d=objects.find(o=>o.id===a.desk);if(!d)return {x:0,z:0};return deskApproach(d);}
  function move(actor,dest,status){if(!actor)return;const p=actor.g.position;actor.status=status;actor.route=findPath(p,dest,objects,rooms).map(v=>new T.Vector3(v.x,0,v.z));actor.idle=performance.now()+10000;}
  function sync(state){objects=state.objects;rooms=state.rooms||[];const sig=JSON.stringify([objects,rooms]);const layoutChanged=sig!==signature;if(layoutChanged){while(root.children.length)dispose(root.children[0]);rooms.forEach(roomModel);objects.forEach(furniture);signature=sig;for(const actor of actors.values()){const p=actor.g.position;if(blocked(p.x,p.z,objects,rooms)){const safe=nearestWalkable(p,objects,rooms);if(safe)p.set(safe.x,0,safe.z);}actor.route=[];}}
-  const aSig=JSON.stringify(state.agents);if(aSig!==agentSignature||layoutChanged){for(const [id,a] of actors){if(!state.agents.some(x=>x.id===id)){dispose(a.g);a.label.remove();actors.delete(id);}}state.agents.forEach((a,i)=>{const existing=actors.get(a.id);if(existing){existing.a=a;if(!state.active)move(existing,home(a),'Hazır');}else human(a,i);});agentSignature=aSig;}
+  const aSig=JSON.stringify(state.agents);if(aSig!==agentSignature||layoutChanged){for(const [id,a] of actors){if(!state.agents.some(x=>x.id===id)){dispose(a.g);a.label.remove();actors.delete(id);}}state.agents.forEach((a,i)=>{const existing=actors.get(a.id);if(existing){existing.a=a;existing.label.dataset.departmentTone=departmentTone(a.department);if(!state.active)move(existing,home(a),'Hazır');}else human(a,i);});agentSignature=aSig;}
  }
  function event(e){const a=actors.get(e.actor),b=actors.get(e.target),now=performance.now(),eventTime=Number.isFinite(e.created)?now-Math.max(0,Date.now()-e.created):now;
   for(const actor of actors.values())actor.motion=applyMotion(actor.motion,e,actor.a.id,eventTime);
