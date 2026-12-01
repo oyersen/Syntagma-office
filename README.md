@@ -28,3 +28,7 @@ Node.js 22.16+ ile yerel SQLite yedeği oluşturma, doğrulama ve yeni dizine ku
 ## Sıfır ek ücret politikası
 
 GitHub yalnızca kaynak kod deposudur. Bu dalda aktif GitHub Actions workflow yoktur. Otomatik bulut testi, ücretli API/model, ücretli servis veya abonelik kullanılmaz. Gerçek sağlayıcılar varsayılan kapalı; demo başlangıcı için `npm run start:beta` kullanın. Claude üyeliği gerekmez. Yerel kabul raporu için [ücretsiz geliştirme ve test politikası](docs/ZERO_COST_DEVELOPMENT.md). Eski dallardaki Actions ve önceden kuyruklanmış işler için depo sahibinin ayrıca ayarları kontrol etmesi gerekir.
+
+## Kullanıcı kabulü
+
+Yerel otomatik başlangıç kabulü artık demo görev, TXT teslim bütünlüğü, dashboard ve oturum kontrollerini de kapsar. Kullanıcı verilerine dokunmayan test kopyası ve ilk manuel kabul sırası: [Kullanıcı kabul kılavuzu](docs/USER_ACCEPTANCE.md). Tam kabul henüz bekliyor.
