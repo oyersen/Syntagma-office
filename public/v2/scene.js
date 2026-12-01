@@ -6,6 +6,7 @@ import {departmentTone} from './department-tone.js';
 import {placeLabels} from './label-layout.js';
 import {cameraPreset,cameraStep,cameraPosition,orbitView,zoomView,turnYaw,damping,actorPhase,lightingPreset} from './office-view.js';
 import {makeRig,animateRig} from './avatar-rig.js';
+import {createRenderLoop,targetFps,writeLabelPlacement} from './render-budget.js';
 export function createScene(container,labels,onSelect,onCameraMode=()=>{}){
  const scene=new T.Scene();scene.background=new T.Color(0x172332);
  const camera=new T.PerspectiveCamera(42,1,.1,150);
@@ -24,8 +25,8 @@ export function createScene(container,labels,onSelect,onCameraMode=()=>{}){
  box(19.9,.04,.07,0xd6b78a,0,.05,-1,scene);box(19.9,.04,.07,0xd6b78a,0,.05,1,scene);
  box(19.9,.025,2,0x52706d,0,.025,0,scene);
  let cameraMode='overview',goal=cameraPreset('overview'),view={...goal};function cameraPos(){const p=cameraPosition(view);camera.position.set(p.x,p.y,p.z);camera.lookAt(view.x,view.y,view.z);camera.updateMatrixWorld();}
- container.dataset.cameraMode=cameraMode;cameraPos();const actors=new Map();let objects=[],rooms=[],signature='',agentSignature='',selected=null;
- function setView(mode){if(!['overview','top','focus'].includes(mode))return false;const actor=actors.get(selected);if(mode==='focus'&&!actor)return false;cameraMode=mode;goal=cameraPreset(mode,actor?.g.position);container.dataset.cameraMode=mode;onCameraMode(mode);return true;}
+ container.dataset.cameraMode=cameraMode;cameraPos();const actors=new Map();let objects=[],rooms=[],objectById=new Map(),signature='',agentSignature='',selected=null,interactionUntil=0;
+ function setView(mode){if(!['overview','top','focus'].includes(mode))return false;const actor=actors.get(selected);if(mode==='focus'&&!actor)return false;cameraMode=mode;interactionUntil=performance.now()+700;goal=cameraPreset(mode,actor?.g.position);container.dataset.cameraMode=mode;onCameraMode(mode);return true;}
  function dispose(g){const materials=new Set();g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)materials.add(o.material);});for(const m of materials)m.dispose();g.removeFromParent();}
  function roomModel(r){
   const g=new T.Group();root.add(g);
@@ -47,9 +48,9 @@ export function createScene(container,labels,onSelect,onCameraMode=()=>{}){
   const label=document.createElement('button');label.type='button';label.className='avatar-label';label.dataset.agentId=a.id;label.dataset.departmentTone=departmentTone(a.department);const name=document.createElement('strong'),status=document.createElement('small');label.append(name,status);label.onclick=()=>selectAgent(a.id);labels.append(label);const pos=nearestWalkable(home(a),objects,rooms)||{x:0,z:0};
   g.position.set(pos.x,0,pos.z);g.scale.setScalar(1.13);const actor={a,g,rig,motion:initialMotion(),label,name,statusLabel:status,phase:actorPhase(a.id),route:[],status:'Hazır',idle:performance.now()+6000+i*1700};actors.set(a.id,actor);return actor;
  }
- function home(a){const d=objects.find(o=>o.id===a.desk);if(!d)return {x:0,z:0};return deskApproach(d);}
+ function home(a){const d=objectById.get(a.desk);if(!d)return {x:0,z:0};return deskApproach(d);}
  function move(actor,dest,status){if(!actor)return;const p=actor.g.position;actor.status=status;actor.route=findPath(p,dest,objects,rooms).map(v=>new T.Vector3(v.x,0,v.z));actor.idle=performance.now()+10000;}
- function sync(state){objects=state.objects;rooms=state.rooms||[];const sig=JSON.stringify([objects,rooms]);const layoutChanged=sig!==signature;if(layoutChanged){while(root.children.length)dispose(root.children[0]);rooms.forEach(roomModel);objects.forEach(furniture);signature=sig;for(const actor of actors.values()){const p=actor.g.position;if(blocked(p.x,p.z,objects,rooms)){const safe=nearestWalkable(p,objects,rooms);if(safe)p.set(safe.x,0,safe.z);}actor.route=[];}}
+ function sync(state){objects=state.objects;rooms=state.rooms||[];const sig=JSON.stringify([objects,rooms]);const layoutChanged=sig!==signature;if(layoutChanged){objectById=new Map(objects.map(o=>[o.id,o]));while(root.children.length)dispose(root.children[0]);rooms.forEach(roomModel);objects.forEach(furniture);signature=sig;for(const actor of actors.values()){const p=actor.g.position;if(blocked(p.x,p.z,objects,rooms)){const safe=nearestWalkable(p,objects,rooms);if(safe)p.set(safe.x,0,safe.z);}actor.route=[];}}
   const aSig=JSON.stringify(state.agents);if(aSig!==agentSignature||layoutChanged){for(const [id,a] of actors){if(!state.agents.some(x=>x.id===id)){dispose(a.g);a.label.remove();actors.delete(id);}}state.agents.forEach((a,i)=>{const existing=actors.get(a.id);if(existing){existing.a=a;existing.label.dataset.departmentTone=departmentTone(a.department);if(!state.active)move(existing,home(a),'Hazır');}else human(a,i);});agentSignature=aSig;}
  }
  function event(e){const a=actors.get(e.actor),b=actors.get(e.target),now=performance.now(),eventTime=Number.isFinite(e.created)?now-Math.max(0,Date.now()-e.created):now;
@@ -67,16 +68,16 @@ export function createScene(container,labels,onSelect,onCameraMode=()=>{}){
  }
  function selectAgent(id){if(!actors.has(id))return;selected=id;onSelect(id);}
  let down=null;const ray=new T.Raycaster(),v=new T.Vector2();const canvas=renderer.domElement;
- canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY};canvas.setPointerCapture(e.pointerId);});
- canvas.addEventListener('pointermove',e=>{if(!down)return;goal=orbitView(goal,e.clientX-down.x,e.clientY-down.y);down.x=e.clientX;down.y=e.clientY;});
+ canvas.addEventListener('pointerdown',e=>{interactionUntil=performance.now()+700;down={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY};canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener('pointermove',e=>{if(!down)return;interactionUntil=performance.now()+700;goal=orbitView(goal,e.clientX-down.x,e.clientY-down.y);down.x=e.clientX;down.y=e.clientY;});
  canvas.addEventListener('pointerup',e=>{if(!down)return;const click=Math.hypot(e.clientX-down.startX,e.clientY-down.startY)<5;down=null;if(click){const r=canvas.getBoundingClientRect();v.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(v,camera);for(const hit of ray.intersectObjects(people.children,true)){let g=hit.object;while(g&&!g.userData.agent)g=g.parent;if(g){selectAgent(g.userData.agent);break;}}}});
  canvas.addEventListener('pointercancel',()=>down=null);
- canvas.addEventListener('wheel',e=>{e.preventDefault();goal=zoomView(goal,e.deltaY,cameraMode==='focus');},{passive:false});
- const resize=()=>{const w=container.clientWidth,h=container.clientHeight;if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1.1?56:42;camera.updateProjectionMatrix();}};const observer=new ResizeObserver(resize);observer.observe(container);resize();
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');let last=performance.now(),running=true,active=false;function frame(now){if(!running)return;requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;const anchors=[],w=container.clientWidth,h=container.clientHeight;if(cameraMode==='focus'){const focus=actors.get(selected);if(focus){goal={...goal,x:focus.g.position.x,z:focus.g.position.z};}else setView('overview');}view=cameraStep(view,goal,dt,reduced.matches);cameraPos();
+ canvas.addEventListener('wheel',e=>{e.preventDefault();interactionUntil=performance.now()+700;goal=zoomView(goal,e.deltaY,cameraMode==='focus');},{passive:false});
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');let active=false,viewVisible=true,disposed=false,lastWidth=0,lastHeight=0;const projected=new T.Vector3();
+ function frame(now,dt){const anchors=[],w=container.clientWidth,h=container.clientHeight;if(cameraMode==='focus'){const focus=actors.get(selected);if(focus){goal={...goal,x:focus.g.position.x,z:focus.g.position.z};}else setView('overview');}view=cameraStep(view,goal,dt,reduced.matches);cameraPos();
   for(const actor of actors.values()){const {g,rig}=actor;if(!active&&!reduced.matches&&!actor.route.length&&now>actor.idle){const h=home(actor.a),atHome=Math.hypot(h.x-g.position.x,h.z-g.position.z)<.4;actor.motion=initialMotion();move(actor,atHome?{x:(Math.random()-.5)*16,z:0}:h,atHome?'Ofiste dolaşıyor':'Hazır');actor.idle=now+9000;}
    const target=actor.route[0];let walking=false;if(target){const dx=target.x-g.position.x,dz=target.z-g.position.z,len=Math.hypot(dx,dz);if(len<.06||reduced.matches){g.position.copy(target);actor.route.shift();}else{walking=true;g.rotation.y=turnYaw(g.rotation.y,Math.atan2(dx,dz),dt,reduced.matches);const speed=Math.min(len,dt*7);g.position.x+=dx/len*speed;g.position.z+=dz/len*speed;}}
-   const desk=objects.find(o=>o.id===actor.a.desk),h=home(actor.a),atDesk=!!desk&&Math.hypot(h.x-g.position.x,h.z-g.position.z)<.4&&!actor.route.length;
+   const desk=objectById.get(actor.a.desk),h=home(actor.a),atDesk=!!desk&&Math.hypot(h.x-g.position.x,h.z-g.position.z)<.4&&!actor.route.length;
    const mode=poseMode(actor.motion,{walking:walking||actor.route.length>0,atDesk,now});const seated=mode==='sit'||mode==='type';const blend=damping(dt,10,reduced.matches);let offset={x:0,z:0};
    if(seated&&desk){
     const r=desk.rotation*Math.PI/180,yaw=r+Math.PI;g.rotation.y=yaw;
@@ -86,11 +87,17 @@ export function createScene(container,labels,onSelect,onCameraMode=()=>{}){
     const peer=actors.get(actor.motion.partner);if(peer){const p=peer.g.position;if(Math.hypot(p.x-g.position.x,p.z-g.position.z)>.1)g.rotation.y=turnYaw(g.rotation.y,Math.atan2(p.x-g.position.x,p.z-g.position.z),dt,reduced.matches);}
    }
    animateRig(rig,mode,now/1000+actor.phase,blend,reduced.matches,offset);
-   actor.label.dataset.moving=String(walking);actor.label.dataset.pose=mode;
-   const p=rig.head.getWorldPosition(new T.Vector3());p.y+=.38;p.project(camera);if(p.z>=-1&&p.z<=1)anchors.push({id:actor.a.id,x:(p.x+1)*.5*w,y:(1-p.y)*.5*h,priority:actor.a.id===selected?10:actor.status==='Çalışıyor'?5:walking?3:0});
+   const moving=String(walking);if(actor.label.dataset.moving!==moving)actor.label.dataset.moving=moving;if(actor.label.dataset.pose!==mode)actor.label.dataset.pose=mode;
+   const p=rig.head.getWorldPosition(projected);p.y+=.38;p.project(camera);if(p.z>=-1&&p.z<=1)anchors.push({id:actor.a.id,x:(p.x+1)*.5*w,y:(1-p.y)*.5*h,priority:actor.a.id===selected?10:actor.status==='Çalışıyor'?5:walking?3:0});
    if(actor.name.textContent!==actor.a.name)actor.name.textContent=actor.a.name;if(actor.statusLabel.textContent!==actor.status)actor.statusLabel.textContent=actor.status;const description=actor.a.name+' · '+actor.status;if(actor.label.getAttribute('aria-label')!==description)actor.label.setAttribute('aria-label',description);const pressed=String(actor.a.id===selected);if(actor.label.getAttribute('aria-pressed')!==pressed)actor.label.setAttribute('aria-pressed',pressed);actor.label.classList.toggle('active',actor.a.id===selected||actor.status==='Çalışıyor');
   }
-  const placement=placeLabels(anchors,w,h,{labelWidth:w<480?104:124});for(const actor of actors.values()){const r=placement.get(actor.a.id);actor.label.hidden=!r;if(r){actor.label.style.left=r.x+'px';actor.label.style.top=r.y+'px';actor.label.style.width=r.w+'px';actor.label.style.height=r.h+'px';}}renderer.render(scene,camera);
- }requestAnimationFrame(frame);
- return {sync,event,select:id=>{selected=actors.has(id)?id:null;if(!selected&&cameraMode==='focus')setView('overview');},setView,setLighting,setActive:v=>{active=Boolean(v);},reset:()=>setView('overview'),destroy:()=>{running=false;observer.disconnect();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});renderer.dispose();canvas.remove();labels.replaceChildren();}};
+  const placement=placeLabels(anchors,w,h,{labelWidth:w<480?104:124});for(const actor of actors.values())writeLabelPlacement(actor.label,placement.get(actor.a.id));renderer.render(scene,camera);
+ }
+ const loop=createRenderLoop({request:cb=>requestAnimationFrame(cb),cancel:id=>cancelAnimationFrame(id),render:frame,rate:now=>{const fps=targetFps({active,interacting:!!down||now<interactionUntil,reduced:reduced.matches});const value=String(fps);if(container.dataset.renderFps!==value)container.dataset.renderFps=value;return fps;}});
+ const resize=()=>{if(disposed)return;const w=container.clientWidth,h=container.clientHeight,visible=viewVisible&&!document.hidden&&w>0&&h>0;
+  if(visible&&(w!==lastWidth||h!==lastHeight)){lastWidth=w;lastHeight=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1.1?56:42;camera.updateProjectionMatrix();}
+  loop.setVisible(visible);const state=visible?'running':'paused';if(container.dataset.renderState!==state)container.dataset.renderState=state;if(!visible)container.dataset.renderFps='0';
+ };
+ const observer=new ResizeObserver(resize);observer.observe(container);document.addEventListener('visibilitychange',resize);resize();
+ return {sync,event,select:id=>{selected=actors.has(id)?id:null;if(!selected&&cameraMode==='focus')setView('overview');},setView,setLighting,setVisible:v=>{viewVisible=Boolean(v);resize();},setActive:v=>{active=Boolean(v);},reset:()=>setView('overview'),destroy:()=>{if(disposed)return;disposed=true;loop.destroy();document.removeEventListener('visibilitychange',resize);observer.disconnect();container.dataset.renderState='paused';container.dataset.renderFps='0';scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});renderer.dispose();canvas.remove();labels.replaceChildren();}};
 }
