@@ -7,6 +7,7 @@ test('v2 login, actual WebGL scene, admin editing, handoff and logout',async({pa
  await expect(page.locator('#labels .avatar-label')).toHaveCount(3);
  expect(await page.locator('#world canvas').evaluate(c=>!!(c.getContext('webgl2')))).toBe(true);
  await expect(page.locator('#labels [data-pose=sit]')).toHaveCount(3);
+ await page.locator('#agentroster [data-agent=atlas]').click();await expect(page.locator('#agentname')).toHaveText('Atlas');await expect(page.locator('#agentroster [data-agent=atlas]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#labels [data-agent-id=atlas]')).toHaveAttribute('aria-pressed','true');
  await page.screenshot({path:'test-results-v2/avatar-seated.png',fullPage:true});
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.locator('[data-view=rooms]').click();
@@ -37,6 +38,8 @@ test('v2 login, actual WebGL scene, admin editing, handoff and logout',async({pa
  await expect.poll(async()=>page.evaluate(async()=> (await (await fetch('/api/state')).json()).rooms.length)).toBe(1);
  await page.setViewportSize({width:390,height:844});await expect(page.locator('#world canvas')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ const labels=await page.locator('#labels .avatar-label:visible').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),p=n.parentElement.getBoundingClientRect();return {x:r.left-p.left,y:r.top-p.top,w:r.width,h:r.height,pw:p.width,ph:p.height};}));expect(labels.length).toBeGreaterThan(0);for(const r of labels){expect(r.x).toBeGreaterThanOrEqual(-1);expect(r.y).toBeGreaterThanOrEqual(-1);expect(r.x+r.w).toBeLessThanOrEqual(r.pw+1);expect(r.y+r.h).toBeLessThanOrEqual(r.ph+1);}for(let i=0;i<labels.length;i++)for(let j=i+1;j<labels.length;j++){const a=labels[i],b=labels[j];expect(a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y).toBe(false);}
+ await expect(page.locator('#agentroster button')).toHaveCount(4);
  await page.screenshot({path:'test-results-v2/office-mobile.png',fullPage:true});
  await page.locator('#logout').click();await expect(page.locator('#loginform')).toBeVisible();
  expect(await page.evaluate(async()=> (await fetch('/api/state')).status)).toBe(401);

@@ -13,3 +13,9 @@
 
 /* Keep the growing module navigation usable on small desktop viewports. */
 @media(min-width:651px){aside{min-height:0;overflow:hidden}aside nav{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:3px;align-content:start}aside .identity{flex-shrink:0}}
+
+/* Visual Excellence / Phase 1: screen-space labels and accessible roster. */
+.avatar-label{pointer-events:auto;transform:none;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:0;padding:2px 6px;border:1px solid #79958e;border-radius:7px;background:#182a37f5;box-shadow:0 2px 6px #0005;color:#effff9;font-size:10px;line-height:12px;overflow:hidden;font-weight:600}
+.avatar-label strong,.avatar-label small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.avatar-label small{color:#b6c8cc;font-size:9px;font-weight:400}.avatar-label[aria-pressed=true]{outline:2px solid #d5f9e9;outline-offset:-2px}.avatar-label:focus-visible,.agent-roster-item:focus-visible{outline:2px solid #fff;outline-offset:2px}.avatar-label.active small{color:#dbf3e9}
+.agent-roster{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 15px;padding-bottom:12px;border-bottom:1px solid #34465a}.agent-roster-item{background:#26394a;border:1px solid #40566b;color:#d8e5ee;font-size:12px;padding:6px 9px;max-width:100%;overflow-wrap:anywhere}.agent-roster-item[aria-pressed=true]{background:#315e55;color:#ecfff4;border-color:#92dfcd}
+@media(max-width:650px){.stage .panel-head{flex-wrap:wrap}.agent-roster-item{min-height:36px}aside nav{scroll-snap-type:x proximity;scrollbar-width:thin;padding-bottom:5px}aside nav button{scroll-snap-align:start;flex-shrink:0}#world{height:clamp(310px,60vh,420px)}}
