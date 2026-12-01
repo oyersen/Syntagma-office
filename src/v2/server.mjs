@@ -6,6 +6,7 @@ import {openDb,snapshot,audit} from './db.mjs';
 import {createAuth,initialize,fail} from './auth.mjs';
 import {saveObject,saveRoom,saveAgent,createUser,updateUser,remove} from './registry.mjs';
 import {templates,previewCompany,installCompany,companySnapshot} from './company.mjs';
+import {createProjects} from './projects.mjs';
 import {createExecution} from './execution.mjs';
 import {createMcp} from './mcp.mjs';
 import {createMemory} from './memory.mjs';
@@ -17,6 +18,7 @@ import {createProviders} from '../providers.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const staticFiles={
  '/':['public/v2/index.html','text/html'], '/login':['public/v2/index.html','text/html'], '/office':['public/v2/index.html','text/html'], '/admin':['public/v2/index.html','text/html'],
+ '/v2/project-panel.js':['public/v2/project-panel.js','text/javascript'],
  '/v2/execution-panel.js':['public/v2/execution-panel.js','text/javascript'],
  '/v2/mcp-panel.js':['public/v2/mcp-panel.js','text/javascript'],
  '/v2/memory-panel.js':['public/v2/memory-panel.js','text/javascript'],
@@ -29,7 +31,7 @@ const staticFiles={
  '/vendor/three.module.js':['node_modules/three/build/three.module.js','text/javascript'], '/vendor/three.core.js':['node_modules/three/build/three.core.js','text/javascript']
 };
 export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,providers=createProviders(env),delay=1000,researchRequest=fetch,mcpRequest=fetch,executionRunner}={}){
- const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const auth=createAuth(db),operations=createOperations(db),integrations=createIntegrations(db),research=createResearch(db,researchRequest),memory=createMemory(db),mcp=createMcp(db,env,mcpRequest),execution=createExecution(db,env,executionRunner),workforce=createWorkforce(db,providers,{delay,operations,integrations,research,memory,mcp,execution});
+ const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const auth=createAuth(db),operations=createOperations(db),integrations=createIntegrations(db),research=createResearch(db,researchRequest),memory=createMemory(db),mcp=createMcp(db,env,mcpRequest),execution=createExecution(db,env,executionRunner),projects=createProjects(db),workforce=createWorkforce(db,providers,{delay,operations,integrations,research,memory,mcp,execution});
  const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
@@ -51,6 +53,14 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(path==='/api/me'&&method==='GET')return send(200,user);
    if(path==='/api/logout'&&method==='POST'){auth.logout(req,res);audit(db,user.id,'logout');return send(200,{ok:true});}
    if(path==='/api/state'&&method==='GET')return send(200,{...snapshot(db),companies:companySnapshot(db),active:workforce.active,queued:workforce.queued,cancelling:workforce.cancelling,providers:providers.list(),tools:integrations.catalog(),researchGrants:research.list(),memories:memory.metadata(),mcpChoices:mcp.choices(),executionChoices:execution.choices()});
+   if(path==='/api/projects'&&method==='GET')return send(200,projects.list());
+   if(path==='/api/projects'&&method==='POST')return send(201,projects.create(body,user));
+   const projectRoute=/^\/api\/projects\/([a-f0-9-]{36})\/(tasks|documents)$/.exec(path);
+   if(projectRoute&&method==='POST')return send(201,projectRoute[2]==='tasks'?projects.addTask(projectRoute[1],body,user):projects.document(projectRoute[1],body,user));
+   const taskRoute=/^\/api\/project-tasks\/([a-f0-9-]{36})\/(run|accept)$/.exec(path);
+   if(taskRoute&&method==='POST'){if(taskRoute[2]==='accept')return send(200,projects.accept(taskRoute[1],body,user));const plan=projects.prepare(taskRoute[1],body,user);const {id,done}=workforce.submit(plan.body,user,plan);done.catch(()=>console.error('Workflow persistence error'));return send(202,{id});}
+   const docRoute=/^\/api\/project-documents\/([a-f0-9-]{36})$/.exec(path);
+   if(docRoute&&method==='GET')return send(200,projects.readDoc(docRoute[1]));
    if(method==='GET'&&path==='/api/artifacts')return send(200,integrations.list(user));
    if(method==='GET'&&/^\/api\/artifacts\/[a-f0-9-]{36}$/.test(path)){
     const file=integrations.download(path.split('/').at(-1),user);
