@@ -39,6 +39,7 @@ jobs:
       - run: npx playwright test --config=playwright.research.config.cjs
       - run: npx playwright test --config=playwright.memory.config.cjs
       - run: npx playwright test --config=playwright.mcp.config.cjs
+      - run: npx playwright test --config=playwright.project.config.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -51,3 +52,4 @@ jobs:
             test-results-research/
             test-results-memory/
             test-results-mcp/
+            test-results-project/

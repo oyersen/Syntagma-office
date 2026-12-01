@@ -7,7 +7,7 @@ export function createWorkforce(db,providers,{delay=1000,operations,integrations
  const check=id=>{if(cancelled.has(id))throw fail(409,'Görev iptal edildi.');};
  const pause=async id=>{await sleep(delay);check(id);};
  function event(job,kind,actor,target,text=''){db.prepare('INSERT INTO events(job,kind,actor,target,text,created) VALUES(?,?,?,?,?,?)').run(job,kind,actor,target,text,Date.now());}
- function submit(body,user){
+ function submit(body,user,projectRun=null){
   if(queue.length>=10)throw fail(409,'Görev kuyruğu dolu.');
   const title=typeof body?.title==='string'?body.title.trim():'';
   if(!title||title.length>4000||!Array.isArray(body.agents)||body.agents.length<1||body.agents.length>8||new Set(body.agents).size!==body.agents.length||body.agents.some(id=>typeof id!=='string'))throw fail(400,'Görev ve 1–8 farklı ajan seçin.');
@@ -21,7 +21,7 @@ export function createWorkforce(db,providers,{delay=1000,operations,integrations
   if(body.memory!=null&&!memory)throw fail(400,'Hafıza aracı mevcut değil.');const notes=memory?.validateChoice(body.memory,agents)||[];
   if(body.mcp!=null&&!mcp)throw fail(400,'MCP aracı mevcut değil.');const mcpChoice=mcp?.validateChoice(body.mcp,agents)||null;
   if(body.execution!=null&&!execution)throw fail(400,'Execution mevcut değil.');const execChoice=execution?.validateChoice(body.execution,agents)||null;
-  const id=randomUUID();db.prepare('INSERT INTO jobs VALUES(?,?,?,?,?)').run(id,title,'queued',Date.now(),user.id);event(id,'task.created',null,agents[0].id,title);
+  const id=randomUUID();if(projectRun)db.exec('BEGIN IMMEDIATE');try{db.prepare('INSERT INTO jobs VALUES(?,?,?,?,?)').run(id,title,'queued',Date.now(),user.id);event(id,'task.created',null,agents[0].id,title);if(projectRun){projectRun.link(id);db.exec('COMMIT');}}catch(e){if(projectRun)db.exec('ROLLBACK');throw e;}
   let resolveDone;const done=new Promise(r=>resolveDone=r);queue.push({id,title,agents,autonomous,source,notes,mcpChoice,execChoice,exportFile:body.exportFile===true,allowConsult:body.allowConsult===true,resolveDone});pump();return {id,done};
  }
  function pump(){
