@@ -1,13 +1,13 @@
 # SYNTAGMA — Intelligence in Formation
 
-**v1.0.0-beta.1 sürüm adayı — doğrulama bekliyor.** Yerel 3D yapay zekâ ajan ofisi, şirket ve proje yönetimi. Henüz yayımlanmış veya CI onaylı bir sürüm değildir.
+**v1.0.0-beta.1 — bütünleşik sürüm adayı (RC2), doğrulama bekliyor.** Yerel 3D yapay zekâ ajan ofisi, şirket ve proje yönetimi. Henüz yayımlanmış veya CI onaylı bir sürüm değildir.
 
 ## Yerel, dış servisleri kapalı demo
 
 Node.js 22.13+ (22/24 LTS önerilir), Git ve npm gerekir. Sürüm adayı dalında:
 
 ```powershell
-git clone --branch release/v1-beta-candidate https://github.com/oyersen/Syntagma-office.git
+git clone --branch release/v1-beta-integrated https://github.com/oyersen/Syntagma-office.git
 cd Syntagma-office
 npm.cmd install --ignore-scripts --no-package-lock
 npm.cmd run setup:local
@@ -18,6 +18,6 @@ npm.cmd run start:beta
 
 http://127.0.0.1:4180 — kullanıcı adı `admin`. İlk parola yerel `.env` dosyasında. Mevcut .env değişmez; ilk kurulumda parola yoksa benzersiz bir parola ekleyin. macOS/Linux'ta npm.cmd yerine npm kullanın. Demo gerçek model üretimi değildir. Beta ayrı `data/beta.sqlite` kullanır; canlı sağlayıcı, MCP, GitHub kaynak fetch ve Docker çağrısı kapalıdır. İlk bağımlılık kurulumu npm ağı gerektirir.
 
-[Beta kurulum ve kabul ölçütleri](docs/BETA_RELEASE.md) · [Mimari](docs/ARCHITECTURE.md) · [Gereksinimler](docs/REQUIREMENTS.md) · [Kararlar](docs/DECISIONS.md) · [Yol haritası](docs/ROADMAP.md)
+[Bütünleşik kabul durumu](docs/INTEGRATED_ACCEPTANCE.md) · [Beta kurulum ve kabul ölçütleri](docs/BETA_RELEASE.md) · [Mimari](docs/ARCHITECTURE.md) · [Gereksinimler](docs/REQUIREMENTS.md) · [Kararlar](docs/DECISIONS.md) · [Yol haritası](docs/ROADMAP.md)
 
 Eski 2.5D MVP `npm start` (4173); deneysel canlı 3D mod `npm run start:v2` (4180). Canlı kurulum henüz doğrulanmadı. Yerel çalışma alanını internete açmayın; sırları veya verileri commit etmeyin.
