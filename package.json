@@ -17,7 +17,8 @@
     "start:beta": "node --env-file-if-exists=.env tools/start-beta.mjs",
     "qa:local": "node tools/local-qa.mjs",
     "beta:prepare": "node tools/beta-launch.mjs --prepare",
-    "beta:launch": "node tools/beta-launch.mjs"
+    "beta:launch": "node tools/beta-launch.mjs",
+    "beta:portable": "node tools/portable.mjs build"
   },
   "dependencies": {
     "three": "0.183.2"

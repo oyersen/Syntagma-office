@@ -33,3 +33,7 @@ Yerel otomatik başlangıç kabulü artık demo görev, TXT teslim bütünlüğ�
 ## Tek komutlu beta hazırlığı
 
 Temiz Git kopyasında `npm.cmd run beta:prepare` bağımlılık kontrolü/eksik Three.js kurulumu, çekirdek yerel kabul ve ilk `.env` hazırlığını yapar; uygulamayı başlatmaz. `npm.cmd run beta:launch` aynı kontrollerden sonra demo uygulamayı başlatır. Mevcut `.env` korunur; veri varken eksik `.env` otomatik yeniden oluşturulmaz. Varsayılan yerel adres http://127.0.0.1:4180. Başarısız testte başlatma durur. İlk npm kurulumu ücretsiz paket deposuna normal internet erişimi gerektirir. Çekirdek test tarayıcı ve tam kullanıcı kabulünün yerine geçmez. Ayrıntılar: [Yerel beta başlatıcı](docs/LOCAL_BETA_LAUNCH.md).
+
+## Taşınabilir Windows paketi (yerel aday)
+
+Önceki temiz Git kopyasından, Windows x64/ARM64 üzerinde çekirdek kabulü geçtikten sonra yerel Node çalıştırıcısı ve Three.js dosyalarını içeren bir klasör üretmek için [Portable Windows kılavuzuna](docs/PORTABLE_WINDOWS.md) bakın. Hedeflenen kullanım `start-syntagma.cmd` ile çevrimdışı demo başlangıcıdır. Gerçek Windows paketi henüz üretilmedi/test edilmedi; imzalı veya dağıtıma onaylı sürüm değildir.

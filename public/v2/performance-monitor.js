@@ -7,7 +7,8 @@ export function createPerformanceMonitor({interval=1000,publish=()=>{}}={}){
  function setVisible(value){value=Boolean(value);if(value===visible)return;visible=value;reset();}
  function record(now,cpuMs,readStats){
   if(!enabled||!visible||!Number.isFinite(now)||!Number.isFinite(cpuMs)||cpuMs<0)return;
-  if(start===null||now<start||now-start>interval*3){start=now;frames=total=peak=0;return;}
+  if(start===null){start=now;return;}
+  if(now<start||now-start>interval*3){reset();start=now;return;}
   frames++;total+=cpuMs;peak=Math.max(peak,cpuMs);
   const elapsed=now-start;if(elapsed<interval)return;
   const stats=readStats();publish({status:'sample',fps:frames*1000/elapsed,cpuMeanMs:total/frames,cpuPeakMs:peak,...stats});start=now;frames=total=peak=0;
