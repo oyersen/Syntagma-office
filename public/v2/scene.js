@@ -8,8 +8,10 @@ import {cameraPreset,cameraStep,cameraPosition,orbitView,zoomView,turnYaw,dampin
 import {makeRig,animateRig} from './avatar-rig.js';
 import {createRenderLoop,writeLabelPlacement} from './render-budget.js';
 import {qualityPreset,pixelRatioFor,qualityFps,applyQuality} from './graphics-quality.js';
+import {createPerformanceMonitor,rendererStats} from './performance-monitor.js';
 import {createResourceCache,disposeTree} from './render-resources.js';
-export function createScene(container,labels,onSelect,onCameraMode=()=>{}){
+export function createScene(container,labels,onSelect,onCameraMode=()=>{},onPerformance=()=>{}){
+ const monitor=createPerformanceMonitor({publish:onPerformance});
  const scene=new T.Scene();scene.background=new T.Color(0x172332);
  const camera=new T.PerspectiveCamera(42,1,.1,150);
  let quality=qualityPreset('balanced');
@@ -78,7 +80,7 @@ export function createScene(container,labels,onSelect,onCameraMode=()=>{}){
  canvas.addEventListener('pointercancel',()=>down=null);
  canvas.addEventListener('wheel',e=>{e.preventDefault();interactionUntil=performance.now()+700;goal=zoomView(goal,e.deltaY,cameraMode==='focus');},{passive:false});
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');let active=false,viewVisible=true,disposed=false,lastWidth=0,lastHeight=0;const projected=new T.Vector3();
- function frame(now,dt){const anchors=[],w=container.clientWidth,h=container.clientHeight;if(cameraMode==='focus'){const focus=actors.get(selected);if(focus){goal={...goal,x:focus.g.position.x,z:focus.g.position.z};}else setView('overview');}view=cameraStep(view,goal,dt,reduced.matches);cameraPos();
+ function frame(now,dt){const started=monitor.measuring?performance.now():null;const anchors=[],w=container.clientWidth,h=container.clientHeight;if(cameraMode==='focus'){const focus=actors.get(selected);if(focus){goal={...goal,x:focus.g.position.x,z:focus.g.position.z};}else setView('overview');}view=cameraStep(view,goal,dt,reduced.matches);cameraPos();
   for(const actor of actors.values()){const {g,rig}=actor;if(!active&&!reduced.matches&&!actor.route.length&&now>actor.idle){const h=home(actor.a),atHome=Math.hypot(h.x-g.position.x,h.z-g.position.z)<.4;actor.motion=initialMotion();move(actor,atHome?{x:(Math.random()-.5)*16,z:0}:h,atHome?'Ofiste dolaşıyor':'Hazır');actor.idle=now+9000;}
    const target=actor.route[0];let walking=false;if(target){const dx=target.x-g.position.x,dz=target.z-g.position.z,len=Math.hypot(dx,dz);if(len<.06||reduced.matches){g.position.copy(target);actor.route.shift();}else{walking=true;g.rotation.y=turnYaw(g.rotation.y,Math.atan2(dx,dz),dt,reduced.matches);const speed=Math.min(len,dt*7);g.position.x+=dx/len*speed;g.position.z+=dz/len*speed;}}
    const desk=objectById.get(actor.a.desk),h=home(actor.a),atDesk=!!desk&&Math.hypot(h.x-g.position.x,h.z-g.position.z)<.4&&!actor.route.length;
@@ -95,17 +97,17 @@ export function createScene(container,labels,onSelect,onCameraMode=()=>{}){
    const p=rig.head.getWorldPosition(projected);p.y+=.38;p.project(camera);if(p.z>=-1&&p.z<=1)anchors.push({id:actor.a.id,x:(p.x+1)*.5*w,y:(1-p.y)*.5*h,priority:actor.a.id===selected?10:actor.status==='Çalışıyor'?5:walking?3:0});
    if(actor.name.textContent!==actor.a.name)actor.name.textContent=actor.a.name;if(actor.statusLabel.textContent!==actor.status)actor.statusLabel.textContent=actor.status;const description=actor.a.name+' · '+actor.status;if(actor.label.getAttribute('aria-label')!==description)actor.label.setAttribute('aria-label',description);const pressed=String(actor.a.id===selected);if(actor.label.getAttribute('aria-pressed')!==pressed)actor.label.setAttribute('aria-pressed',pressed);actor.label.classList.toggle('active',actor.a.id===selected||actor.status==='Çalışıyor');
   }
-  const placement=placeLabels(anchors,w,h,{labelWidth:w<480?104:124});for(const actor of actors.values())writeLabelPlacement(actor.label,placement.get(actor.a.id));renderer.render(scene,camera);
+  const placement=placeLabels(anchors,w,h,{labelWidth:w<480?104:124});for(const actor of actors.values())writeLabelPlacement(actor.label,placement.get(actor.a.id));renderer.render(scene,camera);if(started!==null){const finished=performance.now();monitor.record(finished,finished-started,()=>({...rendererStats(renderer.info),targetFps:Number(container.dataset.renderFps)}));}
  }
  const loop=createRenderLoop({request:cb=>requestAnimationFrame(cb),cancel:id=>cancelAnimationFrame(id),render:frame,rate:now=>{const fps=qualityFps(quality,{active,interacting:!!down||now<interactionUntil,reduced:reduced.matches});const value=String(fps);if(container.dataset.renderFps!==value)container.dataset.renderFps=value;return fps;}});
  function refreshQuality(){const ratio=applyQuality(renderer,scene,quality,globalThis.devicePixelRatio);container.dataset.renderPixelRatio=String(ratio);container.dataset.renderShadows=String(renderer.shadowMap.enabled);}
- function setQuality(mode){if(disposed)return false;const next=qualityPreset(mode);if(!next)return false;quality=next;container.dataset.graphicsQuality=mode;refreshQuality();return true;}
+ function setQuality(mode){if(disposed)return false;const next=qualityPreset(mode);if(!next)return false;quality=next;container.dataset.graphicsQuality=mode;refreshQuality();monitor.reset();return true;}
  setQuality('balanced');
  const resize=()=>{if(disposed)return;const w=container.clientWidth,h=container.clientHeight,visible=viewVisible&&!document.hidden&&w>0&&h>0;
   if(visible)refreshQuality();
   if(visible&&(w!==lastWidth||h!==lastHeight)){lastWidth=w;lastHeight=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1.1?56:42;camera.updateProjectionMatrix();}
-  loop.setVisible(visible);const state=visible?'running':'paused';if(container.dataset.renderState!==state)container.dataset.renderState=state;if(!visible)container.dataset.renderFps='0';
+  loop.setVisible(visible);monitor.setVisible(visible);const state=visible?'running':'paused';if(container.dataset.renderState!==state)container.dataset.renderState=state;if(!visible)container.dataset.renderFps='0';
  };
  const observer=new ResizeObserver(resize);observer.observe(container);document.addEventListener('visibilitychange',resize);resize();
- return {sync,event,select:id=>{selected=actors.has(id)?id:null;if(!selected&&cameraMode==='focus')setView('overview');},setView,setLighting,setQuality,setVisible:v=>{viewVisible=Boolean(v);resize();},setActive:v=>{active=Boolean(v);},reset:()=>setView('overview'),destroy:()=>{if(disposed)return;disposed=true;loop.destroy();document.removeEventListener('visibilitychange',resize);observer.disconnect();container.dataset.renderState='paused';container.dataset.renderFps='0';root.clear();layoutResources.dispose();disposeTree(scene,r=>fixedResources.owns(r));fixedResources.dispose();actors.clear();people.clear();sun.shadow.dispose();renderer.dispose();canvas.remove();labels.replaceChildren();}};
+ return {sync,event,select:id=>{selected=actors.has(id)?id:null;if(!selected&&cameraMode==='focus')setView('overview');},setView,setLighting,setQuality,setPerformance:v=>{if(!disposed)monitor.setEnabled(v);},setVisible:v=>{viewVisible=Boolean(v);resize();},setActive:v=>{active=Boolean(v);},reset:()=>setView('overview'),destroy:()=>{if(disposed)return;disposed=true;monitor.setEnabled(false);loop.destroy();document.removeEventListener('visibilitychange',resize);observer.disconnect();container.dataset.renderState='paused';container.dataset.renderFps='0';root.clear();layoutResources.dispose();disposeTree(scene,r=>fixedResources.owns(r));fixedResources.dispose();actors.clear();people.clear();sun.shadow.dispose();renderer.dispose();canvas.remove();labels.replaceChildren();}};
 }

@@ -23,6 +23,7 @@ const staticFiles={
  '/v2/provider-panel.js':['public/v2/provider-panel.js','text/javascript'],
  '/v2/dashboard-panel.js':['public/v2/dashboard-panel.js','text/javascript'],
  '/v2/department-tone.js':['public/v2/department-tone.js','text/javascript'],
+ '/v2/performance-monitor.js':['public/v2/performance-monitor.js','text/javascript'],
  '/v2/graphics-quality.js':['public/v2/graphics-quality.js','text/javascript'],
  '/v2/render-resources.js':['public/v2/render-resources.js','text/javascript'],
  '/v2/render-budget.js':['public/v2/render-budget.js','text/javascript'],
