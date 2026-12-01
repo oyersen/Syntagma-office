@@ -15,7 +15,9 @@
     "start:v2": "node --env-file-if-exists=.env src/v2/server.mjs",
     "setup:local": "node tools/setup-local.mjs",
     "start:beta": "node --env-file-if-exists=.env tools/start-beta.mjs",
-    "qa:local": "node tools/local-qa.mjs"
+    "qa:local": "node tools/local-qa.mjs",
+    "beta:prepare": "node tools/beta-launch.mjs --prepare",
+    "beta:launch": "node tools/beta-launch.mjs"
   },
   "dependencies": {
     "three": "0.183.2"

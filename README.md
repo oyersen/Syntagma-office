@@ -4,15 +4,12 @@
 
 ## Yerel, dış servisleri kapalı demo
 
-Node.js 22.16+ (22/24 LTS önerilir), Git ve npm gerekir. Sürüm adayı dalında:
+Node.js 22.16+ (22.x) veya 24 LTS, Git ve npm gerekir. Sürüm adayı dalında:
 
 ```powershell
 git clone --branch release/v1-beta-local-only https://github.com/oyersen/Syntagma-office.git
 cd Syntagma-office
-npm.cmd install --ignore-scripts --no-package-lock
-npm.cmd run setup:local
-npm.cmd run qa:local -- --core
-npm.cmd run start:beta
+npm.cmd run beta:launch
 ```
 
 http://127.0.0.1:4180 — kullanıcı adı `admin`. İlk parola yerel `.env` dosyasında. Mevcut .env değişmez; ilk kurulumda parola yoksa benzersiz bir parola ekleyin. macOS/Linux'ta npm.cmd yerine npm kullanın. Demo gerçek model üretimi değildir. Beta ayrı `data/beta.sqlite` kullanır; canlı sağlayıcı, MCP, GitHub kaynak fetch ve Docker çağrısı kapalıdır. İlk bağımlılık kurulumu npm ağı gerektirir.
@@ -32,3 +29,7 @@ GitHub yalnızca kaynak kod deposudur. Bu dalda aktif GitHub Actions workflow yo
 ## Kullanıcı kabulü
 
 Yerel otomatik başlangıç kabulü artık demo görev, TXT teslim bütünlüğü, dashboard ve oturum kontrollerini de kapsar. Kullanıcı verilerine dokunmayan test kopyası ve ilk manuel kabul sırası: [Kullanıcı kabul kılavuzu](docs/USER_ACCEPTANCE.md). Tam kabul henüz bekliyor.
+
+## Tek komutlu beta hazırlığı
+
+Temiz Git kopyasında `npm.cmd run beta:prepare` bağımlılık kontrolü/eksik Three.js kurulumu, çekirdek yerel kabul ve ilk `.env` hazırlığını yapar; uygulamayı başlatmaz. `npm.cmd run beta:launch` aynı kontrollerden sonra demo uygulamayı başlatır. Mevcut `.env` korunur; veri varken eksik `.env` otomatik yeniden oluşturulmaz. Varsayılan yerel adres http://127.0.0.1:4180. Başarısız testte başlatma durur. İlk npm kurulumu ücretsiz paket deposuna normal internet erişimi gerektirir. Çekirdek test tarayıcı ve tam kullanıcı kabulünün yerine geçmez. Ayrıntılar: [Yerel beta başlatıcı](docs/LOCAL_BETA_LAUNCH.md).
