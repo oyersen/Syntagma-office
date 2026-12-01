@@ -6,6 +6,7 @@ import {openDb,snapshot,audit} from './db.mjs';
 import {createAuth,initialize,fail} from './auth.mjs';
 import {saveObject,saveRoom,saveAgent,createUser,updateUser,remove} from './registry.mjs';
 import {templates,previewCompany,installCompany,companySnapshot} from './company.mjs';
+import {createResearch} from './github-research.mjs';
 import {createIntegrations} from './integrations.mjs';
 import {createOperations} from './operations.mjs';
 import {createWorkforce} from './workforce.mjs';
@@ -21,8 +22,8 @@ const staticFiles={
  '/v2/app.js':['public/v2/app.js','text/javascript'], '/v2/scene.js':['public/v2/scene.js','text/javascript'], '/v2/style.css':['public/v2/style.css','text/css'],
  '/vendor/three.module.js':['node_modules/three/build/three.module.js','text/javascript'], '/vendor/three.core.js':['node_modules/three/build/three.core.js','text/javascript']
 };
-export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,providers=createProviders(env),delay=1000}={}){
- const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const auth=createAuth(db),operations=createOperations(db),integrations=createIntegrations(db),workforce=createWorkforce(db,providers,{delay,operations,integrations});
+export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,providers=createProviders(env),delay=1000,researchRequest=fetch}={}){
+ const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const auth=createAuth(db),operations=createOperations(db),integrations=createIntegrations(db),research=createResearch(db,researchRequest),workforce=createWorkforce(db,providers,{delay,operations,integrations,research});
  const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
@@ -43,7 +44,7 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    const user=auth.current(req);if(!user)throw fail(401,'Oturum gerekli.');
    if(path==='/api/me'&&method==='GET')return send(200,user);
    if(path==='/api/logout'&&method==='POST'){auth.logout(req,res);audit(db,user.id,'logout');return send(200,{ok:true});}
-   if(path==='/api/state'&&method==='GET')return send(200,{...snapshot(db),companies:companySnapshot(db),active:workforce.active,queued:workforce.queued,cancelling:workforce.cancelling,providers:providers.list(),tools:integrations.catalog()});
+   if(path==='/api/state'&&method==='GET')return send(200,{...snapshot(db),companies:companySnapshot(db),active:workforce.active,queued:workforce.queued,cancelling:workforce.cancelling,providers:providers.list(),tools:integrations.catalog(),researchGrants:research.list()});
    if(method==='GET'&&path==='/api/artifacts')return send(200,integrations.list(user));
    if(method==='GET'&&/^\/api\/artifacts\/[a-f0-9-]{36}$/.test(path)){
     const file=integrations.download(path.split('/').at(-1),user);
@@ -60,6 +61,7 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(user.role!=='ADMIN')throw fail(403,'Admin yetkisi gerekli.');
    if(path==='/api/admin/users'&&method==='GET')return send(200,db.prepare('SELECT id,name,role FROM users').all());
    if(path==='/api/admin/audit'&&method==='GET')return send(200,db.prepare('SELECT * FROM audit ORDER BY seq DESC LIMIT 100').all());
+   if(path==='/api/admin/research'&&method==='PUT')return send(200,research.setGrant(body,user));
    if(path==='/api/admin/integrations'&&method==='PUT'){integrations.setEnabled(body.enabled,user);return send(200,integrations.catalog());}
    if(path==='/api/admin/usage'&&method==='GET')return send(200,operations.summary());
    if(path==='/api/admin/usage'&&method==='PUT'){operations.setLimit(body.dailyLiveLimit);audit(db,user.id,'usage-limit:'+body.dailyLiveLimit);return send(200,operations.summary());}
