@@ -9,6 +9,7 @@ import {makeRig,animateRig} from './avatar-rig.js';
 import {createRenderLoop,writeLabelPlacement} from './render-budget.js';
 import {qualityPreset,pixelRatioFor,qualityFps,applyQuality} from './graphics-quality.js';
 import {createPerformanceMonitor,rendererStats} from './performance-monitor.js';
+import {bindContextLifecycle,canRender} from './context-lifecycle.js';
 import {createResourceCache,disposeTree} from './render-resources.js';
 export function createScene(container,labels,onSelect,onCameraMode=()=>{},onPerformance=()=>{}){
  const monitor=createPerformanceMonitor({publish:onPerformance});
@@ -80,6 +81,7 @@ export function createScene(container,labels,onSelect,onCameraMode=()=>{},onPerf
  canvas.addEventListener('pointercancel',()=>down=null);
  canvas.addEventListener('wheel',e=>{e.preventDefault();interactionUntil=performance.now()+700;goal=zoomView(goal,e.deltaY,cameraMode==='focus');},{passive:false});
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');let active=false,viewVisible=true,disposed=false,lastWidth=0,lastHeight=0;const projected=new T.Vector3();
+ let contextState='ready';const contextNotice=container.querySelector('#worldcontext');container.dataset.contextState=contextState;if(contextNotice)contextNotice.hidden=true;labels.hidden=false;
  function frame(now,dt){const started=monitor.measuring?performance.now():null;const anchors=[],w=container.clientWidth,h=container.clientHeight;if(cameraMode==='focus'){const focus=actors.get(selected);if(focus){goal={...goal,x:focus.g.position.x,z:focus.g.position.z};}else setView('overview');}view=cameraStep(view,goal,dt,reduced.matches);cameraPos();
   for(const actor of actors.values()){const {g,rig}=actor;if(!active&&!reduced.matches&&!actor.route.length&&now>actor.idle){const h=home(actor.a),atHome=Math.hypot(h.x-g.position.x,h.z-g.position.z)<.4;actor.motion=initialMotion();move(actor,atHome?{x:(Math.random()-.5)*16,z:0}:h,atHome?'Ofiste dolaşıyor':'Hazır');actor.idle=now+9000;}
    const target=actor.route[0];let walking=false;if(target){const dx=target.x-g.position.x,dz=target.z-g.position.z,len=Math.hypot(dx,dz);if(len<.06||reduced.matches){g.position.copy(target);actor.route.shift();}else{walking=true;g.rotation.y=turnYaw(g.rotation.y,Math.atan2(dx,dz),dt,reduced.matches);const speed=Math.min(len,dt*7);g.position.x+=dx/len*speed;g.position.z+=dz/len*speed;}}
@@ -101,13 +103,14 @@ export function createScene(container,labels,onSelect,onCameraMode=()=>{},onPerf
  }
  const loop=createRenderLoop({request:cb=>requestAnimationFrame(cb),cancel:id=>cancelAnimationFrame(id),render:frame,rate:now=>{const fps=qualityFps(quality,{active,interacting:!!down||now<interactionUntil,reduced:reduced.matches});const value=String(fps);if(container.dataset.renderFps!==value)container.dataset.renderFps=value;return fps;}});
  function refreshQuality(){const ratio=applyQuality(renderer,scene,quality,globalThis.devicePixelRatio);container.dataset.renderPixelRatio=String(ratio);container.dataset.renderShadows=String(renderer.shadowMap.enabled);}
- function setQuality(mode){if(disposed)return false;const next=qualityPreset(mode);if(!next)return false;quality=next;container.dataset.graphicsQuality=mode;refreshQuality();monitor.reset();return true;}
+ function setQuality(mode){if(disposed)return false;const next=qualityPreset(mode);if(!next)return false;quality=next;container.dataset.graphicsQuality=mode;if(contextState==='ready')refreshQuality();monitor.reset();return true;}
  setQuality('balanced');
- const resize=()=>{if(disposed)return;const w=container.clientWidth,h=container.clientHeight,visible=viewVisible&&!document.hidden&&w>0&&h>0;
+ const resize=()=>{if(disposed)return;const w=container.clientWidth,h=container.clientHeight,visible=canRender({context:contextState,officeVisible:viewVisible,documentHidden:document.hidden,width:w,height:h});
   if(visible)refreshQuality();
   if(visible&&(w!==lastWidth||h!==lastHeight)){lastWidth=w;lastHeight=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1.1?56:42;camera.updateProjectionMatrix();}
   loop.setVisible(visible);monitor.setVisible(visible);const state=visible?'running':'paused';if(container.dataset.renderState!==state)container.dataset.renderState=state;if(!visible)container.dataset.renderFps='0';
  };
+ const contextBinding=bindContextLifecycle(canvas,{onChange:state=>{if(disposed)return;contextState=state;container.dataset.contextState=state;down=null;labels.hidden=state==='lost';if(contextNotice)contextNotice.hidden=state!=='lost';if(state==='ready'){lastWidth=0;lastHeight=0;}resize();}});
  const observer=new ResizeObserver(resize);observer.observe(container);document.addEventListener('visibilitychange',resize);resize();
- return {sync,event,select:id=>{selected=actors.has(id)?id:null;if(!selected&&cameraMode==='focus')setView('overview');},setView,setLighting,setQuality,setPerformance:v=>{if(!disposed)monitor.setEnabled(v);},setVisible:v=>{viewVisible=Boolean(v);resize();},setActive:v=>{active=Boolean(v);},reset:()=>setView('overview'),destroy:()=>{if(disposed)return;disposed=true;monitor.setEnabled(false);loop.destroy();document.removeEventListener('visibilitychange',resize);observer.disconnect();container.dataset.renderState='paused';container.dataset.renderFps='0';root.clear();layoutResources.dispose();disposeTree(scene,r=>fixedResources.owns(r));fixedResources.dispose();actors.clear();people.clear();sun.shadow.dispose();renderer.dispose();canvas.remove();labels.replaceChildren();}};
+ return {sync,event,select:id=>{selected=actors.has(id)?id:null;if(!selected&&cameraMode==='focus')setView('overview');},setView,setLighting,setQuality,setPerformance:v=>{if(!disposed)monitor.setEnabled(v);},setVisible:v=>{viewVisible=Boolean(v);resize();},setActive:v=>{active=Boolean(v);},reset:()=>setView('overview'),destroy:()=>{if(disposed)return;disposed=true;contextBinding.destroy();if(contextNotice)contextNotice.hidden=true;labels.hidden=false;delete container.dataset.contextState;monitor.setEnabled(false);loop.destroy();document.removeEventListener('visibilitychange',resize);observer.disconnect();container.dataset.renderState='paused';container.dataset.renderFps='0';root.clear();layoutResources.dispose();disposeTree(scene,r=>fixedResources.owns(r));fixedResources.dispose();actors.clear();people.clear();sun.shadow.dispose();renderer.dispose();canvas.remove();labels.replaceChildren();}};
 }
