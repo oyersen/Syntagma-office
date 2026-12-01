@@ -18,7 +18,7 @@ if(process.argv.includes('--gateway')){
 const probe=process.argv.find(a=>a.startsWith('--probe='));
 if(probe){
  const id=probe.slice('--probe='.length);
- if(!['openrouter','ollama'].includes(id)){console.error('Use --probe=openrouter or --probe=ollama.');process.exitCode=1;}
+ if(!providers.list().some(p=>p.id===id&&p.configured&&p.probeSupported)){console.error('Provider is disabled or does not support metadata checks.');process.exitCode=1;}
  else try{console.log(JSON.stringify(await providers.probe(id)));console.log('Metadata only. No inference performed; generation, quota and billing remain unverified.');}
  catch(e){console.error('Provider metadata probe failed: '+e.message);process.exitCode=1;}
 }
