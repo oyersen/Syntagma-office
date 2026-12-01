@@ -4,13 +4,14 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {openDb,snapshot,audit} from './db.mjs';
 import {createAuth,initialize,fail} from './auth.mjs';
-import {saveObject,saveAgent,createUser,updateUser,remove} from './registry.mjs';
+import {saveObject,saveRoom,saveAgent,createUser,updateUser,remove} from './registry.mjs';
 import {createOperations} from './operations.mjs';
 import {createWorkforce} from './workforce.mjs';
 import {createProviders} from '../providers.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const staticFiles={
  '/':['public/v2/index.html','text/html'], '/login':['public/v2/index.html','text/html'], '/office':['public/v2/index.html','text/html'], '/admin':['public/v2/index.html','text/html'],
+ '/v2/room-geometry.js':['public/v2/room-geometry.js','text/javascript'],
  '/v2/navigation.js':['public/v2/navigation.js','text/javascript'], '/v2/layout.js':['public/v2/layout.js','text/javascript'],
  '/v2/app.js':['public/v2/app.js','text/javascript'], '/v2/scene.js':['public/v2/scene.js','text/javascript'], '/v2/style.css':['public/v2/style.css','text/css'],
  '/vendor/three.module.js':['node_modules/three/build/three.module.js','text/javascript'], '/vendor/three.core.js':['node_modules/three/build/three.core.js','text/javascript']
@@ -52,10 +53,11 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(path==='/api/admin/usage'&&method==='GET')return send(200,operations.summary());
    if(path==='/api/admin/usage'&&method==='PUT'){operations.setLimit(body.dailyLiveLimit);audit(db,user.id,'usage-limit:'+body.dailyLiveLimit);return send(200,operations.summary());}
    if(workforce.active||workforce.queued)throw fail(409,'Aktif görev sırasında yapı değiştirilemez.');
-   const match=/^\/api\/admin\/(agents|objects|users)(?:\/([a-zA-Z0-9-]+))?$/.exec(path);if(!match)throw fail(404,'Bulunamadı.');
+   const match=/^\/api\/admin\/(agents|objects|rooms|users)(?:\/([a-zA-Z0-9-]+))?$/.exec(path);if(!match)throw fail(404,'Bulunamadı.');
    const [,type,id]=match;let result;
    if(method==='DELETE'&&id){remove(db,type,id,user.id);result=id;}
    else if((method==='POST'&&!id||method==='PUT'&&id)&&type==='objects')result=saveObject(db,body,id);
+   else if((method==='POST'&&!id||method==='PUT'&&id)&&type==='rooms')result=saveRoom(db,body,id);
    else if((method==='POST'&&!id||method==='PUT'&&id)&&type==='agents')result=saveAgent(db,body,id,providers);
    else if(method==='POST'&&!id&&type==='users')result=createUser(db,body);
    else if(method==='PUT'&&id&&type==='users')result=updateUser(db,body,id,user.id);

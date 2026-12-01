@@ -1,5 +1,6 @@
 import * as T from '/vendor/three.module.js';
-import {findPath} from './navigation.js';
+import {findPath,blocked,nearestWalkable} from './navigation.js';
+import {roomWalls,doorCenter,DOOR,deskApproach} from './room-geometry.js';
 export function createScene(container,labels,onSelect){
  const scene=new T.Scene();scene.background=new T.Color(0x111b2b);
  const camera=new T.PerspectiveCamera(42,1,.1,150);
@@ -17,9 +18,17 @@ export function createScene(container,labels,onSelect){
  box(19.9,.04,.07,0xd6b78a,0,.05,-1,scene);box(19.9,.04,.07,0xd6b78a,0,.05,1,scene);
  box(19.9,.025,2,0x344e60,0,.025,0,scene);
  let angle=.72,elevation=.85,distance=34;function cameraPos(){camera.position.set(Math.sin(angle)*Math.cos(elevation)*distance,Math.sin(elevation)*distance,Math.cos(angle)*Math.cos(elevation)*distance);camera.lookAt(0,0,0);}
- cameraPos();const actors=new Map();let objects=[],signature='',agentSignature='',selected=null;
+ cameraPos();const actors=new Map();let objects=[],rooms=[],signature='',agentSignature='',selected=null;
  const palette=[0x357d83,0x4664a0,0xa45d7c,0xbb843f,0x637c50,0x795d9a];
  function dispose(g){g.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});g.removeFromParent();}
+ function roomModel(r){
+  const g=new T.Group();root.add(g);
+  box(r.width-.18,.025,r.depth-.18,0x8aa1a0,r.x,.025,r.z,g);
+  for(const wall of roomWalls(r)){box(wall.w,1.36,wall.d,0x486575,wall.x,.68,wall.z,g);box(wall.w,.08,wall.d,0xacc7ca,wall.x,1.4,wall.z,g);}
+  const c=doorCenter(r);
+  box(c.horizontal?DOOR:.12,.03,c.horizontal?.12:DOOR,0xd6b78a,c.x,.04,c.z,g);
+  box(c.horizontal?DOOR:.12,.1,c.horizontal?.12:DOOR,0xb7c4c3,c.x,2.17,c.z,g);
+ }
  function furniture(o){const g=new T.Group();g.position.set(o.x,0,o.z);g.rotation.y=o.rotation*Math.PI/180;root.add(g);
   if(o.type==='desk'){box(1.7,.14,1.05,0xe0c4a1,0,.85,-.25,g);for(const x of [-.65,.65])for(const z of [-.62,.12])box(.12,.8,.12,0x40515a,x,.4,z,g);box(.72,.48,.09,0x263546,0,1.17,-.52,g);box(.62,.37,.02,0x73c7c2,0,1.17,-.465,g);box(.7,.12,.55,0x4a6576,0,.42,.59,g);box(.7,.52,.12,0x4a6576,0,.67,.88,g);}
   else if(o.type==='meeting'){box(3.6,.15,1.7,0xd0a777,0,.84,0,g);box(.35,.8,.35,0x425566,-1,.4,0,g);box(.35,.8,.35,0x425566,1,.4,0,g);for(const x of [-1.2,0,1.2])for(const z of [-1.15,1.15]){box(.52,.12,.52,0x526f83,x,.42,z,g);box(.52,.48,.12,0x526f83,x,.66,z+Math.sign(z)*.25,g);}}
@@ -31,13 +40,13 @@ export function createScene(container,labels,onSelect){
   const color=palette[i%palette.length];const sphere=(r,c,x,y,z)=>{const m=new T.Mesh(new T.SphereGeometry(r,12,10),mat(c));m.position.set(x,y,z);m.castShadow=true;g.add(m);return m;};
   sphere(.23,0xd7a88a,0,1.48,0);const hair=sphere(.235,0x332d2e,0,1.58,-.045);hair.scale.set(1,.55,1);box(.42,.55,.25,color,0,.99,0,g);
   const limbs=[];for(const side of [-1,1]){const arm=new T.Group();arm.position.set(side*.27,1.2,0);g.add(arm);box(.13,.43,.14,color,0,-.2,0,arm);box(.12,.13,.13,0xd7a88a,0,-.46,0,arm);const leg=new T.Group();leg.position.set(side*.12,.73,0);g.add(leg);box(.16,.56,.17,0x30394b,0,-.28,0,leg);box(.18,.12,.29,0x242b36,0,-.6,.065,leg);limbs.push({arm,leg,side});}
-  const label=document.createElement('div');label.className='avatar-label';label.dataset.agentId=a.id;labels.append(label);const pos=home(a);
+  const label=document.createElement('div');label.className='avatar-label';label.dataset.agentId=a.id;labels.append(label);const pos=nearestWalkable(home(a),objects,rooms)||{x:0,z:0};
   g.position.set(pos.x,0,pos.z);g.scale.setScalar(1.13);const actor={a,g,limbs,label,route:[],status:'Hazır',idle:performance.now()+6000+i*1700};actors.set(a.id,actor);return actor;
  }
- function home(a){const d=objects.find(o=>o.id===a.desk);if(!d)return {x:0,z:0};const r=d.rotation*Math.PI/180;return {x:d.x+Math.sin(r)*1.35,z:d.z+Math.cos(r)*1.35};}
- function move(actor,dest,status){if(!actor)return;const p=actor.g.position;actor.status=status;actor.route=findPath(p,dest,objects).map(v=>new T.Vector3(v.x,0,v.z));actor.idle=performance.now()+10000;}
- function sync(state){objects=state.objects;const sig=JSON.stringify(objects);if(sig!==signature){while(root.children.length)dispose(root.children[0]);objects.forEach(furniture);signature=sig;}
-  const aSig=JSON.stringify(state.agents);if(aSig!==agentSignature){for(const [id,a] of actors){if(!state.agents.some(x=>x.id===id)){dispose(a.g);a.label.remove();actors.delete(id);}}state.agents.forEach((a,i)=>{const existing=actors.get(a.id);if(existing){existing.a=a;if(!state.active)move(existing,home(a),'Hazır');}else human(a,i);});agentSignature=aSig;}
+ function home(a){const d=objects.find(o=>o.id===a.desk);if(!d)return {x:0,z:0};return deskApproach(d);}
+ function move(actor,dest,status){if(!actor)return;const p=actor.g.position;actor.status=status;actor.route=findPath(p,dest,objects,rooms).map(v=>new T.Vector3(v.x,0,v.z));actor.idle=performance.now()+10000;}
+ function sync(state){objects=state.objects;rooms=state.rooms||[];const sig=JSON.stringify([objects,rooms]);const layoutChanged=sig!==signature;if(layoutChanged){while(root.children.length)dispose(root.children[0]);rooms.forEach(roomModel);objects.forEach(furniture);signature=sig;for(const actor of actors.values()){const p=actor.g.position;if(blocked(p.x,p.z,objects,rooms)){const safe=nearestWalkable(p,objects,rooms);if(safe)p.set(safe.x,0,safe.z);}actor.route=[];}}
+  const aSig=JSON.stringify(state.agents);if(aSig!==agentSignature||layoutChanged){for(const [id,a] of actors){if(!state.agents.some(x=>x.id===id)){dispose(a.g);a.label.remove();actors.delete(id);}}state.agents.forEach((a,i)=>{const existing=actors.get(a.id);if(existing){existing.a=a;if(!state.active)move(existing,home(a),'Hazır');}else human(a,i);});agentSignature=aSig;}
  }
  function event(e){const a=actors.get(e.actor),b=actors.get(e.target);
   if(e.kind==='task.assigned'&&a&&a.status!=='Toplantı')move(a,home(a.a),'Görev alındı');

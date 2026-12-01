@@ -1,5 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {fail,passwordHash} from './auth.mjs';
+import {layoutIssue} from '../../public/v2/navigation.js';
+import {roomIssue} from '../../public/v2/room-geometry.js';
 const clean=(v,max=80)=>{if(typeof v!=='string'||!v.trim()||v.trim().length>max)throw fail(400,'Geçersiz metin alanı.');return v.trim();};
 const footprint={desk:[2,2],meeting:[4,3],plant:[1,1],sofa:[3,1],shelf:[2,1]};
 function extent(o){let [w,h]=footprint[o.type];if(o.rotation===90||o.rotation===270)[w,h]=[h,w];return [w/2,h/2];}
@@ -9,8 +11,20 @@ export function saveObject(db,b,id){
  const o={type,name,x,z,rotation},[w,h]=extent(o);
  if(Math.abs(x)+w>10||Math.abs(z)+h>8||Math.abs(z)-h<1)throw fail(400,'Sınır dışı veya merkezi geçiş koridoru.');
  for(const other of db.prepare('SELECT * FROM objects WHERE id<>?').all(id||'')){const [ow,oh]=extent(other);if(Math.abs(x-other.x)<w+ow+.5&&Math.abs(z-other.z)<h+oh+.5)throw fail(400,'Objeler çakışıyor.');}
+ const issue=layoutIssue(db.prepare('SELECT * FROM rooms').all(),[...db.prepare('SELECT * FROM objects WHERE id<>?').all(id||''),o]);if(issue)throw fail(400,issue);
  if(id){if(!db.prepare('SELECT id FROM objects WHERE id=?').get(id))throw fail(404,'Obje yok.');if(type!=='desk'&&db.prepare('SELECT 1 FROM agents WHERE desk=?').get(id))throw fail(409,'Atanmış masa türü değiştirilemez.');db.prepare('UPDATE objects SET type=?,name=?,x=?,z=?,rotation=? WHERE id=?').run(type,name,x,z,rotation,id);}
  else {if(db.prepare('SELECT count(*) AS n FROM objects').get().n>=40)throw fail(409,'Obje sınırı.');id=randomUUID();db.prepare('INSERT INTO objects VALUES(?,?,?,?,?,?)').run(id,type,name,x,z,rotation);}
+ return id;
+}
+export function saveRoom(db,b,id){
+ const r={name:clean(b.name),x:b.x,z:b.z,width:b.width,depth:b.depth,doorSide:b.doorSide,doorOffset:b.doorOffset};
+ const issue=roomIssue(r);if(issue)throw fail(400,issue);
+ if(id&&!db.prepare('SELECT 1 FROM rooms WHERE id=?').get(id))throw fail(404,'Oda yok.');
+ const other=db.prepare('SELECT * FROM rooms WHERE id<>?').all(id||'');
+ if(other.length>=8)throw fail(409,'Oda sınırı 8.');
+ const conflict=layoutIssue([...other,r],db.prepare('SELECT * FROM objects').all());if(conflict)throw fail(400,conflict);
+ if(id)db.prepare('UPDATE rooms SET name=?,x=?,z=?,width=?,depth=?,doorSide=?,doorOffset=? WHERE id=?').run(r.name,r.x,r.z,r.width,r.depth,r.doorSide,r.doorOffset,id);
+ else{id=randomUUID();db.prepare('INSERT INTO rooms VALUES(?,?,?,?,?,?,?,?)').run(id,r.name,r.x,r.z,r.width,r.depth,r.doorSide,r.doorOffset);}
  return id;
 }
 export function saveAgent(db,b,id,providers){
@@ -39,6 +53,6 @@ export function updateUser(db,b,id,actor){
 export function remove(db,type,id,actor){
  if(type==='objects'&&db.prepare('SELECT 1 FROM agents WHERE desk=?').get(id))throw fail(409,'Masa kullanımda.');
  if(type==='users'&&id===actor)throw fail(409,'Kendi hesabınızı silemezsiniz.');
- const table={objects:'objects',agents:'agents',users:'users'}[type];if(!table)throw fail(404,'Geçersiz işlem.');
+ const table={objects:'objects',rooms:'rooms',agents:'agents',users:'users'}[type];if(!table)throw fail(404,'Geçersiz işlem.');
  if(!db.prepare('DELETE FROM '+table+' WHERE id=?').run(id).changes)throw fail(404,'Kayıt yok.');
 }

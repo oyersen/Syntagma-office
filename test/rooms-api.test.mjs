@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildV2} from '../src/v2/server.mjs';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const password='test-only-room-admin-123';
+const room={name:'Studio',x:6,z:4,width:6,depth:4,doorSide:'north',doorOffset:0};
+test('room HTTP CRUD, access control, collision validation and restart persistence',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'syntagma-rooms-api-')),file=join(dir,'office.sqlite');
+ let server;const close=async()=>{if(server?.listening)await new Promise(r=>server.close(r));};
+ t.after(async()=>{await close();rmSync(dir,{recursive:true,force:true});});
+ let url;async function start(){server=buildV2({file,env:{SYNTAGMA_ADMIN_PASSWORD:password},delay:1});await new Promise(r=>server.listen(0,'127.0.0.1',r));url='http://127.0.0.1:'+server.address().port;}
+ const req=(path,method='GET',body={},cookie='')=>fetch(url+'/api/'+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(method==='GET'?{}:{'Content-Type':'application/json','X-Syntagma-Request':'1'})},...(method==='GET'?{}:{body:JSON.stringify(body)})});
+ const login=async(name='admin')=>{const r=await req('login','POST',{name,password});assert.equal(r.status,200);return r.headers.get('set-cookie').split(';')[0];};
+ await start();
+ assert.equal((await req('admin/rooms','POST',room)).status,401);
+ let admin=await login();assert.equal((await req('admin/users','POST',{name:'viewer',password,role:'VIEWER'},admin)).status,200);
+ const viewer=await login('viewer');assert.equal((await req('admin/rooms','POST',room,viewer)).status,403);
+ const create=await req('admin/rooms','POST',room,admin);assert.equal(create.status,200);const {id}=await create.json();
+ assert.equal((await req('admin/rooms','POST',{...room,name:'Overlap'},admin)).status,400);
+ assert.equal((await req('admin/objects','POST',{name:'Kapı önü',type:'plant',x:6,z:2,rotation:0},admin)).status,400);
+ assert.equal((await req('admin/rooms/'+id,'PUT',{...room,doorSide:'south'},admin)).status,200);
+ assert.equal((await fetch(url+'/v2/room-geometry.js')).status,200);
+ await close();await start();admin=await login();
+ const state=await (await req('state','GET',{},admin)).json();assert.equal(state.rooms.length,1);assert.equal(state.rooms[0].doorSide,'south');
+ const audit=await (await req('admin/audit','GET',{},admin)).json();assert.ok(audit.some(a=>a.action==='PUT:rooms:'+id));
+ assert.equal((await req('admin/rooms/'+id,'DELETE',{},admin)).status,200);
+ assert.equal((await (await req('state','GET',{},admin)).json()).rooms.length,0);
+});
