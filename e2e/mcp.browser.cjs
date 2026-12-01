@@ -1,0 +1,8 @@
+const {test,expect}=require('@playwright/test');
+test('MCP discovery, agent assignment and approved fixed tool call',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize({width:1440,height:1000});await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
+ await page.locator('#username').fill('admin');await page.locator('#password').fill('test-only-mcp-password-123');await page.locator('#loginform button').click();await expect(page.locator('#labels .avatar-label')).toHaveCount(3);
+ await page.locator('[data-view=mcp]').click();await page.getByRole('button',{name:'Araçları keşfet'}).click();await page.getByLabel('Sabit JSON parametreleri').fill('{"q":"fixed"}');await page.getByLabel('Yetkili ajanlar (Ctrl ile çoklu seçim)').selectOption('atlas');await page.getByLabel('Sunucu ve aracın güvenilirliğini, bu parametreleri ve sonuçların ortak görev bağlamına aktarılmasını onaylıyorum').check();await page.getByRole('button',{name:'Sabit MCP izni oluştur'}).click();
+ await expect(page.getByRole('button',{name:'İzni iptal et'})).toHaveCount(1);await page.screenshot({path:'test-results-mcp/manager.png',fullPage:true});
+ await page.locator('[data-view=tasks]').click();await page.locator('#jobtitle').fill('MCP test');await page.locator('#pickagents button').filter({hasText:'Atlas'}).click();await page.locator('#mcpchoice').selectOption({index:1});await expect(page.locator('#runjob')).toBeDisabled();await page.locator('#mcpconfirm').check();await page.locator('#runjob').click();await expect(page.locator('#timeline')).toContainText('MCP sonucu alındı');await expect(page.locator('#timeline')).toContainText('Simülasyon tamamlandı.');expect(errors).toEqual([]);
+});

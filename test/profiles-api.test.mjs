@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {buildV2} from '../src/v2/server.mjs';import {createProviders} from '../src/providers.mjs';
+test('profile selection and admin-only explicit metadata probe',async t=>{
+ const password='fixture-password-123',env={SYNTAGMA_ADMIN_PASSWORD:password,ENABLE_LIVE:'1',SYNTAGMA_MODEL_PROFILES:JSON.stringify([{id:'planner',adapter:'ollama',model:'qwen:7b'}])};
+ let calls=0;const providers=createProviders(env,async(url,o)=>{calls++;assert.equal(url,'http://127.0.0.1:11434/api/tags');assert.equal(o.method,'GET');return new Response(JSON.stringify({models:[{name:'qwen:7b'}]}),{headers:{'Content-Type':'application/json'}});});
+ const server=buildV2({file:':memory:',env,providers,delay:0});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));const base='http://127.0.0.1:'+server.address().port;
+ const req=(path,method='GET',body={},cookie='')=>fetch(base+'/api/'+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(method==='GET'?{}:{'Content-Type':'application/json','X-Syntagma-Request':'1'})},...(method==='GET'?{}:{body:JSON.stringify(body)})});
+ const login=async name=>{const r=await req('login','POST',{name,password});assert.equal(r.status,200);return r.headers.get('set-cookie').split(';')[0];};
+ const a=await login('admin');assert.equal((await req('admin/users','POST',{name:'operator',role:'OPERATOR',password},a)).status,200);const o=await login('operator');
+ assert.equal((await req('admin/provider-health','GET',{},o)).status,403);assert.equal((await req('admin/provider-health','POST',{provider:'profile-planner',confirm:true},o)).status,403);assert.equal((await req('admin/provider-health','POST',{provider:'profile-planner'},a)).status,400);
+ assert.equal(calls,0);const r=await req('admin/provider-health','POST',{provider:'profile-planner',confirm:true},a);assert.equal(r.status,200);assert.equal((await r.json()).status,'model-listed');assert.equal(calls,1);assert.equal((await req('admin/provider-health','POST',{provider:'profile-planner',confirm:true},a)).status,429);
+ const state=await(await req('state','GET',{},a)).json();assert.equal(state.providers.find(p=>p.id==='profile-planner').model,'qwen:7b');const agent=state.agents.find(x=>x.id==='atlas');assert.equal((await req('admin/agents/atlas','PUT',{...agent,provider:'profile-planner'},a)).status,200);assert.equal((await req('jobs','POST',{title:'No inference without consent',agents:['atlas']},a)).status,400);assert.equal(calls,1);
+ const health=await(await req('admin/provider-health','GET',{},a)).json();assert.equal(health[0].last.inferenceVerified,false);
+});

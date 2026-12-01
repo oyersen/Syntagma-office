@@ -1,0 +1,2 @@
+const {defineConfig}=require('@playwright/test');
+module.exports=defineConfig({testDir:'./e2e',testMatch:'mcp.browser.cjs',workers:1,timeout:60000,outputDir:'test-results-mcp',use:{baseURL:'http://127.0.0.1:4185',browserName:'chromium',screenshot:'only-on-failure',launchOptions:{args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']}},webServer:{command:'node e2e/mcp-server.mjs',url:'http://127.0.0.1:4185/health',reuseExistingServer:false}});

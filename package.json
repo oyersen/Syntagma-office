@@ -1,16 +1,22 @@
 {
   "name": "syntagma-office",
-  "version": "0.1.0",
+  "version": "1.0.0-beta.1",
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env src/server.mjs",
     "test": "node --test",
-    "check": "node --check src/server.mjs && node --check public/app.js",
+    "check": "node tools/check-sources.mjs",
     "doctor": "node --env-file-if-exists=.env tools/doctor.mjs",
-    "doctor:gateway": "node --env-file-if-exists=.env tools/doctor.mjs --gateway"
+    "doctor:gateway": "node --env-file-if-exists=.env tools/doctor.mjs --gateway",
+    "start:v2": "node --env-file-if-exists=.env src/v2/server.mjs",
+    "setup:local": "node tools/setup-local.mjs",
+    "start:beta": "node --env-file-if-exists=.env tools/start-beta.mjs"
+  },
+  "dependencies": {
+    "three": "0.183.2"
   }
 }

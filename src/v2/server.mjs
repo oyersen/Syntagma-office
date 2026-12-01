@@ -1,0 +1,123 @@
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {openDb,snapshot,audit} from './db.mjs';
+import {createAuth,initialize,fail} from './auth.mjs';
+import {saveObject,saveRoom,saveAgent,createUser,updateUser,remove} from './registry.mjs';
+import {templates,previewCompany,installCompany,companySnapshot} from './company.mjs';
+import {dashboard} from './dashboard.mjs';
+import {createProjects} from './projects.mjs';
+import {createExecution} from './execution.mjs';
+import {createMcp} from './mcp.mjs';
+import {createMemory} from './memory.mjs';
+import {createResearch} from './github-research.mjs';
+import {createIntegrations} from './integrations.mjs';
+import {createOperations} from './operations.mjs';
+import {createWorkforce} from './workforce.mjs';
+import {createProviders} from '../providers.mjs';
+import {createProviderHealth} from '../provider-health.mjs';
+const root=fileURLToPath(new URL('../../',import.meta.url));
+const staticFiles={
+ '/':['public/v2/index.html','text/html'], '/login':['public/v2/index.html','text/html'], '/office':['public/v2/index.html','text/html'], '/admin':['public/v2/index.html','text/html'],
+ '/v2/provider-panel.js':['public/v2/provider-panel.js','text/javascript'],
+ '/v2/dashboard-panel.js':['public/v2/dashboard-panel.js','text/javascript'],
+ '/v2/department-tone.js':['public/v2/department-tone.js','text/javascript'],
+ '/v2/office-view.js':['public/v2/office-view.js','text/javascript'],
+ '/v2/label-layout.js':['public/v2/label-layout.js','text/javascript'],
+ '/v2/project-panel.js':['public/v2/project-panel.js','text/javascript'],
+ '/v2/execution-panel.js':['public/v2/execution-panel.js','text/javascript'],
+ '/v2/mcp-panel.js':['public/v2/mcp-panel.js','text/javascript'],
+ '/v2/memory-panel.js':['public/v2/memory-panel.js','text/javascript'],
+ '/v2/integration-hub.js':['public/v2/integration-hub.js','text/javascript'],
+ '/v2/company-builder.js':['public/v2/company-builder.js','text/javascript'],
+ '/v2/avatar-motion.js':['public/v2/avatar-motion.js','text/javascript'], '/v2/avatar-rig.js':['public/v2/avatar-rig.js','text/javascript'],
+ '/v2/room-geometry.js':['public/v2/room-geometry.js','text/javascript'],
+ '/v2/navigation.js':['public/v2/navigation.js','text/javascript'], '/v2/layout.js':['public/v2/layout.js','text/javascript'],
+ '/v2/app.js':['public/v2/app.js','text/javascript'], '/v2/scene.js':['public/v2/scene.js','text/javascript'], '/v2/style.css':['public/v2/style.css','text/css'],
+ '/vendor/three.module.js':['node_modules/three/build/three.module.js','text/javascript'], '/vendor/three.core.js':['node_modules/three/build/three.core.js','text/javascript']
+};
+export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,providers=createProviders(env),delay=1000,researchRequest=fetch,mcpRequest=fetch,executionRunner}={}){
+ const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const health=createProviderHealth(providers),auth=createAuth(db),operations=createOperations(db),integrations=createIntegrations(db),research=createResearch(db,researchRequest),memory=createMemory(db),mcp=createMcp(db,env,mcpRequest),execution=createExecution(db,env,executionRunner),projects=createProjects(db),workforce=createWorkforce(db,providers,{delay,operations,integrations,research,memory,mcp,execution});
+ const server=createServer(async(req,res)=>{
+  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+  const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));};
+  try{
+   const port=server.address().port,hosts=['127.0.0.1:'+port,'localhost:'+port];
+   if(!hosts.includes(req.headers.host)||req.headers.origin&&!hosts.map(h=>'http://'+h).includes(req.headers.origin))throw fail(403,'Yerel kaynak gerekli.');
+   const path=new URL(req.url,'http://localhost').pathname,method=req.method;
+   if(method==='GET'&&path==='/health')return send(200,{ok:true});
+   if(method==='GET'&&Object.hasOwn(staticFiles,path)){const [f,type]=staticFiles[path];const bytes=await readFile(resolve(root,f));res.writeHead(200,{'Content-Type':type+'; charset=utf-8'});return res.end(bytes);}
+   if(!path.startsWith('/api/'))throw fail(404,'Bulunamadı.');
+   let body={};if(['POST','PUT','DELETE'].includes(method)){
+    if(!req.headers['content-type']?.startsWith('application/json')||req.headers['x-syntagma-request']!=='1')throw fail(403,'JSON ve CSRF başlığı gerekli.');
+    const chunks=[];let size=0;for await(const c of req){size+=c.length;if(size>65536)throw fail(413,'İstek çok büyük.');chunks.push(c);}
+    try{body=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!body||typeof body!=='object'||Array.isArray(body))throw Error();}catch{throw fail(400,'Geçersiz JSON.');}
+   }
+   if(path==='/api/login'&&method==='POST'){const user=auth.login(req,res,body);audit(db,user.id,'login');return send(200,user);}
+   const user=auth.current(req);if(!user)throw fail(401,'Oturum gerekli.');
+   if(path==='/api/me'&&method==='GET')return send(200,user);
+   if(path==='/api/logout'&&method==='POST'){auth.logout(req,res);audit(db,user.id,'logout');return send(200,{ok:true});}
+   if(path==='/api/state'&&method==='GET')return send(200,{...snapshot(db),companies:companySnapshot(db),active:workforce.active,queued:workforce.queued,cancelling:workforce.cancelling,providers:providers.list(),tools:integrations.catalog(),researchGrants:research.list(),memories:memory.metadata(),mcpChoices:mcp.choices(),executionChoices:execution.choices()});
+   if(path==='/api/projects'&&method==='GET')return send(200,projects.list());
+   if(path==='/api/projects'&&method==='POST')return send(201,projects.create(body,user));
+   const projectRoute=/^\/api\/projects\/([a-f0-9-]{36})\/(tasks|documents)$/.exec(path);
+   if(projectRoute&&method==='POST')return send(201,projectRoute[2]==='tasks'?projects.addTask(projectRoute[1],body,user):projects.document(projectRoute[1],body,user));
+   const taskRoute=/^\/api\/project-tasks\/([a-f0-9-]{36})\/(run|accept)$/.exec(path);
+   if(taskRoute&&method==='POST'){if(taskRoute[2]==='accept')return send(200,projects.accept(taskRoute[1],body,user));const plan=projects.prepare(taskRoute[1],body,user);const {id,done}=workforce.submit(plan.body,user,plan);done.catch(()=>console.error('Workflow persistence error'));return send(202,{id});}
+   const docRoute=/^\/api\/project-documents\/([a-f0-9-]{36})$/.exec(path);
+   if(docRoute&&method==='GET')return send(200,projects.readDoc(docRoute[1]));
+   if(method==='GET'&&path==='/api/artifacts')return send(200,integrations.list(user));
+   if(method==='GET'&&/^\/api\/artifacts\/[a-f0-9-]{36}$/.test(path)){
+    const file=integrations.download(path.split('/').at(-1),user);
+    res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="'+file.filename+'"','Content-Length':file.content.length,'X-Artifact-SHA256':file.sha256});return res.end(file.content);
+   }
+   if(method==='GET'&&/^\/api\/jobs\/[a-zA-Z0-9-]+$/.test(path)){const id=path.split('/').at(-1),job=db.prepare('SELECT * FROM jobs WHERE id=?').get(id);if(!job)throw fail(404,'Görev yok.');return send(200,{job,events:db.prepare('SELECT * FROM events WHERE job=? ORDER BY seq').all(id)});}
+   if(method==='POST'&&/^\/api\/jobs\/[a-zA-Z0-9-]+\/cancel$/.test(path)){
+    if(user.role==='VIEWER')throw fail(403,'Yazma yetkisi yok.');const id=path.split('/')[3],status=workforce.cancel(id,user);audit(db,user.id,'cancel:'+id);return send(200,{status});
+   }
+   if(path==='/api/jobs'&&method==='POST'){
+    if(user.role==='VIEWER')throw fail(403,'Yazma yetkisi yok.');const {id,done}=workforce.submit(body,user);done.catch(()=>console.error('Workflow persistence error'));audit(db,user.id,'job:'+id);return send(202,{id});
+   }
+   if(!path.startsWith('/api/admin/'))throw fail(404,'Bulunamadı.');
+   if(user.role!=='ADMIN')throw fail(403,'Admin yetkisi gerekli.');
+   if(path==='/api/admin/dashboard'&&method==='GET'){const days=new URL(req.url,'http://localhost').searchParams.get('days')??'7';if(!['7','30'].includes(days))throw fail(400,'Rapor aralığı 7 veya 30 gün olmalı.');return send(200,dashboard(db,Number(days)));}
+   if(path==='/api/admin/users'&&method==='GET')return send(200,db.prepare('SELECT id,name,role FROM users').all());
+   if(path==='/api/admin/audit'&&method==='GET')return send(200,db.prepare('SELECT * FROM audit ORDER BY seq DESC LIMIT 100').all());
+   if(path==='/api/admin/execution'&&method==='GET')return send(200,execution.registry(user));
+   if(path==='/api/admin/execution/presets'&&method==='POST')return send(201,execution.create(body,user));
+   if(method==='DELETE'&&/^\/api\/admin\/execution\/presets\/[a-f0-9-]{36}$/.test(path)){execution.revoke(path.split('/').at(-1),user);return send(200,{ok:true});}
+   if(path==='/api/admin/mcp'&&method==='GET')return send(200,mcp.registry(user));
+   if(path==='/api/admin/mcp/discover'&&method==='POST')return send(200,await mcp.discover(body.serverId,user));
+   if(path==='/api/admin/mcp/presets'&&method==='POST')return send(201,mcp.createPreset(body,user));
+   if(method==='DELETE'&&/^\/api\/admin\/mcp\/presets\/[a-f0-9-]{36}$/.test(path)){mcp.revoke(path.split('/').at(-1),user);return send(200,{ok:true});}
+   if(path==='/api/admin/memory'&&method==='GET')return send(200,memory.list(user,new URL(req.url,'http://localhost').searchParams.get('q')||''));
+   if(path==='/api/admin/memory'&&method==='POST')return send(201,memory.save(body,user));
+   if(/^\/api\/admin\/memory\/[a-f0-9-]{36}$/.test(path)){const id=path.split('/').at(-1);if(method==='PUT')return send(200,memory.save(body,user,id));if(method==='DELETE'){memory.remove(id,body.version,user);return send(200,{ok:true});}}
+   if(path==='/api/admin/research'&&method==='PUT')return send(200,research.setGrant(body,user));
+   if(path==='/api/admin/integrations'&&method==='PUT'){integrations.setEnabled(body.enabled,user);return send(200,integrations.catalog());}
+   if(path==='/api/admin/provider-health'&&method==='GET')return send(200,health.list());
+   if(path==='/api/admin/provider-health'&&method==='POST'){const result=await health.probe(body);audit(db,user.id,'provider.probe:'+result.id+':'+result.status);return send(200,result);}
+   if(path==='/api/admin/usage'&&method==='GET')return send(200,operations.summary());
+   if(path==='/api/admin/usage'&&method==='PUT'){operations.setLimit(body.dailyLiveLimit);audit(db,user.id,'usage-limit:'+body.dailyLiveLimit);return send(200,operations.summary());}
+   if(path==='/api/admin/company/templates'&&method==='GET')return send(200,templates());
+   if(workforce.active||workforce.queued)throw fail(409,'Aktif görev sırasında yapı değiştirilemez.');
+   if(path==='/api/admin/company/preview'&&method==='POST')return send(200,previewCompany(db,body));
+   if(path==='/api/admin/company/install'&&method==='POST')return send(201,installCompany(db,body,providers,user.id));
+   const match=/^\/api\/admin\/(agents|objects|rooms|users)(?:\/([a-zA-Z0-9-]+))?$/.exec(path);if(!match)throw fail(404,'Bulunamadı.');
+   const [,type,id]=match;let result;
+   if(method==='DELETE'&&id){remove(db,type,id,user.id);result=id;}
+   else if((method==='POST'&&!id||method==='PUT'&&id)&&type==='objects')result=saveObject(db,body,id);
+   else if((method==='POST'&&!id||method==='PUT'&&id)&&type==='rooms')result=saveRoom(db,body,id);
+   else if((method==='POST'&&!id||method==='PUT'&&id)&&type==='agents')result=saveAgent(db,body,id,providers);
+   else if(method==='POST'&&!id&&type==='users')result=createUser(db,body);
+   else if(method==='PUT'&&id&&type==='users')result=updateUser(db,body,id,user.id);
+   else throw fail(405,'İşlem desteklenmiyor.');
+   audit(db,user.id,method+':'+type+':'+result);return send(200,{id:result});
+  }catch(e){if(!res.headersSent)return send(e.status||500,{error:e.status?e.message:'Sunucu hatası.'});res.destroy();}
+ });
+ server.on('close',()=>{if(!workforce.active)db.close();});
+ return server;
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){const port=Number(process.env.V2_PORT||4180);buildV2().listen(port,'127.0.0.1',()=>console.log('SYNTAGMA v0.2 http://127.0.0.1:'+port));}
