@@ -20,6 +20,9 @@ export function openDb(path){
  CREATE TABLE IF NOT EXISTS mcp_presets(id TEXT PRIMARY KEY,server_id TEXT NOT NULL,endpoint TEXT NOT NULL,tool TEXT NOT NULL,fingerprint TEXT NOT NULL,args TEXT NOT NULL,agents TEXT NOT NULL,enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),created INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS mcp_runs(job TEXT PRIMARY KEY REFERENCES jobs(id),preset TEXT NOT NULL REFERENCES mcp_presets(id),server_id TEXT NOT NULL,tool TEXT NOT NULL,status TEXT NOT NULL,created INTEGER NOT NULL);
  CREATE INDEX IF NOT EXISTS mcp_run_date ON mcp_runs(created);
+ CREATE TABLE IF NOT EXISTS execution_presets(id TEXT PRIMARY KEY,title TEXT NOT NULL,code TEXT NOT NULL,sha TEXT NOT NULL,agents TEXT NOT NULL,image TEXT NOT NULL,enabled INTEGER NOT NULL CHECK(enabled IN(0,1)),created INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS execution_runs(job TEXT PRIMARY KEY REFERENCES jobs(id),preset TEXT NOT NULL REFERENCES execution_presets(id),sha TEXT NOT NULL,container TEXT NOT NULL,status TEXT NOT NULL,exit_code INTEGER,stdout TEXT NOT NULL,stderr TEXT NOT NULL,created INTEGER NOT NULL,finished INTEGER);
+ CREATE INDEX IF NOT EXISTS execution_run_date ON execution_runs(created);
  CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY AUTOINCREMENT, job TEXT NOT NULL, kind TEXT NOT NULL, actor TEXT, target TEXT, text TEXT NOT NULL, created INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL, action TEXT NOT NULL, created INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS usage_log(id TEXT PRIMARY KEY, job TEXT NOT NULL, agent TEXT NOT NULL, provider TEXT NOT NULL, live INTEGER NOT NULL, status TEXT NOT NULL, input_tokens INTEGER, output_tokens INTEGER, created INTEGER NOT NULL, finished INTEGER);
@@ -39,6 +42,7 @@ export function openDb(path){
  db.prepare("UPDATE jobs SET status='interrupted' WHERE status IN ('running','queued')").run();
  db.prepare("UPDATE usage_log SET status='interrupted' WHERE status='started'").run();
  db.prepare("UPDATE mcp_runs SET status='interrupted' WHERE status='started'").run();
+ db.prepare("UPDATE execution_runs SET status='interrupted' WHERE status='started'").run();
  return db;
 }
 export function snapshot(db){return {
