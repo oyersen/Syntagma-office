@@ -1,0 +1,8 @@
+const {test,expect}=require('@playwright/test');
+test('admin assigns source scope and operator explicitly approves one source',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize({width:1440,height:1000});await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
+ await page.locator('#username').fill('admin');await page.locator('#password').fill('test-only-research-password-123');await page.locator('#loginform button').click();await expect(page.locator('#labels .avatar-label')).toHaveCount(3);
+ await page.locator('[data-view=integrations]').click();await page.getByLabel('Repository',{exact:true}).fill('owner/repo');await page.getByLabel('Dosya yolu',{exact:true}).fill('README.md');await page.getByLabel('Commit SHA (40 karakter)',{exact:true}).fill('b'.repeat(40));await page.getByRole('button',{name:'İzin kaydet'}).click();await expect(page.getByRole('button',{name:'İzni kaldır'})).toHaveCount(1);
+ await page.screenshot({path:'test-results-research/research-grants.png',fullPage:true});
+ await page.locator('[data-view=tasks]').click();await page.locator('#jobtitle').fill('Kaynağı incele');await page.locator('#pickagents button').filter({hasText:'Atlas'}).click();await page.locator('#researchsource').selectOption({index:1});await expect(page.locator('#runjob')).toBeDisabled();await page.locator('#researchconfirm').check();await page.locator('#runjob').click();await expect(page.locator('#timeline')).toContainText('Kaynak doğrulandı');await expect(page.locator('#timeline')).toContainText('Simülasyon tamamlandı.');expect(errors).toEqual([]);
+});

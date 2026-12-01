@@ -1,0 +1,2 @@
+const {defineConfig}=require('@playwright/test');
+module.exports=defineConfig({testDir:'./e2e',testMatch:'integration.browser.cjs',workers:1,timeout:60000,outputDir:'test-results-integration',use:{baseURL:'http://127.0.0.1:4182',browserName:'chromium',screenshot:'only-on-failure',launchOptions:{args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']}},webServer:{command:'node e2e/integration-server.mjs',url:'http://127.0.0.1:4182/health',reuseExistingServer:false}});

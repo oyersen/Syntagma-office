@@ -1,0 +1,6 @@
+# Operations and cost controls
+- One active workflow; up to ten waiting tasks. A queue is persisted as job records, but never automatically resumed after process restart. Existing queued/running records are marked interrupted to avoid unattended paid inference.
+- ADMIN can cancel any active/queued task; OPERATOR only own tasks; VIEWER read-only. Cancel stops subsequent calls after any in-flight request finishes; it cannot revoke remote work or refund consumed tokens.
+- Daily UTC limit counts actual attempted live requests (including failures). Default 20; admin can set 0–10000. Every provider call checks the limit before request. Demo does not consume live quota. Existing per-workflow bound remains.
+- Usage ledger tracks provider, agent, job, attempt status, timestamp and reported input/output token fields. Unknown usage is null, not zero. Gemini thought tokens and cached-token pricing, Anthropic cache categories, upstream tool calls and subscription billing are not fully represented; no dollar cost is estimated. This is a SYNTAGMA request limit, not a hard provider token or spending cap.
+- Existing personal account and live runtime acceptance remains pending; no live model calls made during testing.
