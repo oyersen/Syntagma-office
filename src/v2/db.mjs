@@ -9,6 +9,7 @@ export function openDb(path){
  CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS agents(id TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, provider TEXT NOT NULL, desk TEXT NOT NULL UNIQUE, department TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS objects(id TEXT PRIMARY KEY, type TEXT NOT NULL, name TEXT NOT NULL, x INTEGER NOT NULL,z INTEGER NOT NULL,rotation INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS rooms(id TEXT PRIMARY KEY,name TEXT NOT NULL,x INTEGER NOT NULL,z INTEGER NOT NULL,width INTEGER NOT NULL,depth INTEGER NOT NULL,doorSide TEXT NOT NULL,doorOffset INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, title TEXT NOT NULL,status TEXT NOT NULL,created INTEGER NOT NULL,owner TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY AUTOINCREMENT, job TEXT NOT NULL, kind TEXT NOT NULL, actor TEXT, target TEXT, text TEXT NOT NULL, created INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL, action TEXT NOT NULL, created INTEGER NOT NULL);
@@ -33,6 +34,7 @@ export function openDb(path){
 export function snapshot(db){return {
  agents:db.prepare('SELECT * FROM agents ORDER BY rowid').all(),
  objects:db.prepare('SELECT * FROM objects ORDER BY rowid').all(),
+ rooms:db.prepare('SELECT * FROM rooms ORDER BY rowid').all(),
  jobs:db.prepare('SELECT * FROM jobs ORDER BY created DESC LIMIT 50').all(),
  events:db.prepare('SELECT * FROM (SELECT * FROM events ORDER BY seq DESC LIMIT 300) ORDER BY seq').all()
 };}
