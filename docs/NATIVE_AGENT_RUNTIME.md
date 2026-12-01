@@ -15,3 +15,5 @@ References: https://developers.openai.com/codex/cli/reference and https://code.c
 
 ## Acceptance
 Eight actual local Node 22.16.0 tests passed: default off and Claude independence, fixed CLI arguments, two parser fixtures, real loopback worker auth/replay, mismatched response/no retry, trusted Node subprocess bounds, and HTTP cancellation. No installed Codex/Claude, account or model invocation; no Docker available. Two integrated dispatch/beta/health tests added, pending CI. Worker isolation, real CLI flags/output compatibility, resource controls, descendant cleanup and billing remain release gates. No deployment, merge or paid calls.
+
+Additional local verification: both provider-dispatch tests passed with exact repository providers.mjs, provider-health.mjs and native-dispatch.test.mjs blobs. Combined native + prior adapter/profile fixture suite: 23/23 passed (10 new, 13 previous). This is a targeted local suite, not the full repository CI or real CLI compatibility test.
