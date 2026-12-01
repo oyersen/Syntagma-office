@@ -9,6 +9,9 @@ test('v2 login, actual WebGL scene, admin editing, handoff and logout',async({pa
  await expect(page.locator('#labels [data-pose=sit]')).toHaveCount(3);
  await page.locator('#agentroster [data-agent=atlas]').click();await expect(page.locator('#agentname')).toHaveText('Atlas');await expect(page.locator('#agentroster [data-agent=atlas]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#labels [data-agent-id=atlas]')).toHaveAttribute('aria-pressed','true');
  await page.screenshot({path:'test-results-v2/avatar-seated.png',fullPage:true});
+ await page.locator('[data-camera=top]').click();await expect(page.locator('#world')).toHaveAttribute('data-camera-mode','top');await expect(page.locator('[data-camera=top]')).toHaveAttribute('aria-pressed','true');await page.screenshot({path:'test-results-v2/office-top.png'});
+ await page.locator('[data-camera=focus]').click();await expect(page.locator('#world')).toHaveAttribute('data-camera-mode','focus');await page.locator('#officelighting').selectOption('evening');await expect(page.locator('#world')).toHaveAttribute('data-lighting-mode','evening');await page.screenshot({path:'test-results-v2/office-focus-evening.png'});
+ await page.locator('#agentroster [data-agent=nova]').click();await expect(page.locator('#agentname')).toHaveText('Nova');await expect(page.locator('#world')).toHaveAttribute('data-camera-mode','focus');await page.locator('#resetcamera').click();await expect(page.locator('#world')).toHaveAttribute('data-camera-mode','overview');await page.locator('#officelighting').selectOption('day');
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.locator('[data-view=rooms]').click();
  await page.locator('#adminbody [name=name]').fill('Studio');
