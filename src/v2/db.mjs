@@ -32,6 +32,10 @@ export function openDb(path){
  CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL, action TEXT NOT NULL, created INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS usage_log(id TEXT PRIMARY KEY, job TEXT NOT NULL, agent TEXT NOT NULL, provider TEXT NOT NULL, live INTEGER NOT NULL, status TEXT NOT NULL, input_tokens INTEGER, output_tokens INTEGER, created INTEGER NOT NULL, finished INTEGER);
  CREATE INDEX IF NOT EXISTS usage_date ON usage_log(created,live);
+ CREATE INDEX IF NOT EXISTS jobs_created ON jobs(created);
+ CREATE INDEX IF NOT EXISTS usage_agent_created ON usage_log(agent,created);
+ CREATE INDEX IF NOT EXISTS artifacts_created ON artifacts(created);
+ CREATE INDEX IF NOT EXISTS project_tasks_project ON project_tasks(project_id);
  CREATE INDEX IF NOT EXISTS events_job ON events(job,seq);
  CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);`);
  if(!db.prepare("SELECT 1 FROM meta WHERE key='seeded'").get()){

@@ -1,0 +1,7 @@
+# Visual Excellence — phase 3: Executive Dashboard
+
+Separate successor to exact Phase 2 head b73a643eef32c026bacc2029903c445764d890b7. Keep PR #13–15 and their acceptance runs unchanged. Admin-only GET /api/admin/dashboard?days=7|30. Report covers UTC calendar days including current partial day, bounded by current time. Job counts use creation cohort and current status, not completions on the day. Model usage counts actual recorded attempts, split demo/live; agent table current agents only, total includes historic/deleted agents. No fabricated estimates or performance score. Project acceptance current/all-time, with demo acceptances separate. Artifacts counted by creation date. Four supporting SQLite indexes. No secrets, job content, user credentials or raw model responses returned by this endpoint. Read-only aggregate, no automatic polling or model calls.
+
+Responsive dashboard uses semantic HTML tables and native meters, manual refresh and 7/30-day selection; outdated asynchronous responses discarded. Department accent stable across roster, 3D label and dashboard chips; colors do not grant privileges and may repeat. No dependencies or external assets. Office decor and imported professional character assets are not part of this increment.
+
+Four actual local SQLite fixture tests passed on Node 22.16.0, with minimal fail helper. Source/test exact Git blob check required. Added real application HTTP RBAC/usage scenario and browser dashboard scenario; not executed in local environment. Full CI and visual acceptance pending. No merge or publication.

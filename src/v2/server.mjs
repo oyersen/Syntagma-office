@@ -6,6 +6,7 @@ import {openDb,snapshot,audit} from './db.mjs';
 import {createAuth,initialize,fail} from './auth.mjs';
 import {saveObject,saveRoom,saveAgent,createUser,updateUser,remove} from './registry.mjs';
 import {templates,previewCompany,installCompany,companySnapshot} from './company.mjs';
+import {dashboard} from './dashboard.mjs';
 import {createProjects} from './projects.mjs';
 import {createExecution} from './execution.mjs';
 import {createMcp} from './mcp.mjs';
@@ -18,6 +19,8 @@ import {createProviders} from '../providers.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const staticFiles={
  '/':['public/v2/index.html','text/html'], '/login':['public/v2/index.html','text/html'], '/office':['public/v2/index.html','text/html'], '/admin':['public/v2/index.html','text/html'],
+ '/v2/dashboard-panel.js':['public/v2/dashboard-panel.js','text/javascript'],
+ '/v2/department-tone.js':['public/v2/department-tone.js','text/javascript'],
  '/v2/office-view.js':['public/v2/office-view.js','text/javascript'],
  '/v2/label-layout.js':['public/v2/label-layout.js','text/javascript'],
  '/v2/project-panel.js':['public/v2/project-panel.js','text/javascript'],
@@ -77,6 +80,7 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    }
    if(!path.startsWith('/api/admin/'))throw fail(404,'Bulunamadı.');
    if(user.role!=='ADMIN')throw fail(403,'Admin yetkisi gerekli.');
+   if(path==='/api/admin/dashboard'&&method==='GET'){const days=new URL(req.url,'http://localhost').searchParams.get('days')??'7';if(!['7','30'].includes(days))throw fail(400,'Rapor aralığı 7 veya 30 gün olmalı.');return send(200,dashboard(db,Number(days)));}
    if(path==='/api/admin/users'&&method==='GET')return send(200,db.prepare('SELECT id,name,role FROM users').all());
    if(path==='/api/admin/audit'&&method==='GET')return send(200,db.prepare('SELECT * FROM audit ORDER BY seq DESC LIMIT 100').all());
    if(path==='/api/admin/execution'&&method==='GET')return send(200,execution.registry(user));
