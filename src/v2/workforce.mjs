@@ -11,7 +11,7 @@ export function createWorkforce(db,providers,{delay=1000,operations}={}){
   if(queue.length>=10)throw fail(409,'Görev kuyruğu dolu.');
   const title=typeof body?.title==='string'?body.title.trim():'';
   if(!title||title.length>4000||!Array.isArray(body.agents)||body.agents.length<1||body.agents.length>8||new Set(body.agents).size!==body.agents.length||body.agents.some(id=>typeof id!=='string'))throw fail(400,'Görev ve 1–8 farklı ajan seçin.');
-  const agents=body.agents.map(id=>db.prepare('SELECT * FROM agents WHERE id=?').get(id));
+  const agents=body.agents.map(id=>db.prepare('SELECT a.*,m.brief AS companyBrief,m.title AS companyTitle FROM agents a LEFT JOIN company_members m ON m.agent_id=a.id WHERE a.id=?').get(id));
   if(agents.some(a=>!a||!providers.ready(a.provider)))throw fail(400,'Ajan veya model hazır değil.');
   if(agents.some(a=>a.provider==='demo')&&agents.some(a=>a.provider!=='demo'))throw fail(400,'Demo ve canlı modeller karıştırılamaz.');
   if(agents.some(a=>a.provider!=='demo')&&body.confirmLive!==true)throw fail(400,'Gerçek model onayı gerekli.');
@@ -40,7 +40,7 @@ export function createWorkforce(db,providers,{delay=1000,operations}={}){
   async function invoke(a,task,ctx,suffix){
    check(id);if(++calls>agents.length+2)throw Error('Call budget exceeded');
    const entry=operations?.begin(id,a.id,a.provider);let usage,output;
-   try{output=await providers.run(a.provider,{role:a.role,task,context:ctx.map(({role,output})=>({role,output})),session:id+'-'+a.id+'-'+suffix,onUsage:u=>usage=u});}
+   try{output=await providers.run(a.provider,{role:a.role,task:a.companyBrief?'Uzmanlık: '+a.companyTitle+'\n'+a.companyBrief+'\n\n'+task:task,context:ctx.map(({role,output})=>({role,output})),session:id+'-'+a.id+'-'+suffix,onUsage:u=>usage=u});}
    catch(e){if(entry)operations.finish(entry,'failed',usage);throw e;}
    if(entry)operations.finish(entry,'completed',usage);check(id);return output;
   }
