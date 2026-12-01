@@ -6,12 +6,14 @@ import {openDb,snapshot,audit} from './db.mjs';
 import {createAuth,initialize,fail} from './auth.mjs';
 import {saveObject,saveRoom,saveAgent,createUser,updateUser,remove} from './registry.mjs';
 import {templates,previewCompany,installCompany,companySnapshot} from './company.mjs';
+import {createIntegrations} from './integrations.mjs';
 import {createOperations} from './operations.mjs';
 import {createWorkforce} from './workforce.mjs';
 import {createProviders} from '../providers.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const staticFiles={
  '/':['public/v2/index.html','text/html'], '/login':['public/v2/index.html','text/html'], '/office':['public/v2/index.html','text/html'], '/admin':['public/v2/index.html','text/html'],
+ '/v2/integration-hub.js':['public/v2/integration-hub.js','text/javascript'],
  '/v2/company-builder.js':['public/v2/company-builder.js','text/javascript'],
  '/v2/avatar-motion.js':['public/v2/avatar-motion.js','text/javascript'], '/v2/avatar-rig.js':['public/v2/avatar-rig.js','text/javascript'],
  '/v2/room-geometry.js':['public/v2/room-geometry.js','text/javascript'],
@@ -20,7 +22,7 @@ const staticFiles={
  '/vendor/three.module.js':['node_modules/three/build/three.module.js','text/javascript'], '/vendor/three.core.js':['node_modules/three/build/three.core.js','text/javascript']
 };
 export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,providers=createProviders(env),delay=1000}={}){
- const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const auth=createAuth(db),operations=createOperations(db),workforce=createWorkforce(db,providers,{delay,operations});
+ const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const auth=createAuth(db),operations=createOperations(db),integrations=createIntegrations(db),workforce=createWorkforce(db,providers,{delay,operations,integrations});
  const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
@@ -41,7 +43,12 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    const user=auth.current(req);if(!user)throw fail(401,'Oturum gerekli.');
    if(path==='/api/me'&&method==='GET')return send(200,user);
    if(path==='/api/logout'&&method==='POST'){auth.logout(req,res);audit(db,user.id,'logout');return send(200,{ok:true});}
-   if(path==='/api/state'&&method==='GET')return send(200,{...snapshot(db),companies:companySnapshot(db),active:workforce.active,queued:workforce.queued,cancelling:workforce.cancelling,providers:providers.list()});
+   if(path==='/api/state'&&method==='GET')return send(200,{...snapshot(db),companies:companySnapshot(db),active:workforce.active,queued:workforce.queued,cancelling:workforce.cancelling,providers:providers.list(),tools:integrations.catalog()});
+   if(method==='GET'&&path==='/api/artifacts')return send(200,integrations.list(user));
+   if(method==='GET'&&/^\/api\/artifacts\/[a-f0-9-]{36}$/.test(path)){
+    const file=integrations.download(path.split('/').at(-1),user);
+    res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="'+file.filename+'"','Content-Length':file.content.length,'X-Artifact-SHA256':file.sha256});return res.end(file.content);
+   }
    if(method==='GET'&&/^\/api\/jobs\/[a-zA-Z0-9-]+$/.test(path)){const id=path.split('/').at(-1),job=db.prepare('SELECT * FROM jobs WHERE id=?').get(id);if(!job)throw fail(404,'Görev yok.');return send(200,{job,events:db.prepare('SELECT * FROM events WHERE job=? ORDER BY seq').all(id)});}
    if(method==='POST'&&/^\/api\/jobs\/[a-zA-Z0-9-]+\/cancel$/.test(path)){
     if(user.role==='VIEWER')throw fail(403,'Yazma yetkisi yok.');const id=path.split('/')[3],status=workforce.cancel(id,user);audit(db,user.id,'cancel:'+id);return send(200,{status});
@@ -53,6 +60,7 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(user.role!=='ADMIN')throw fail(403,'Admin yetkisi gerekli.');
    if(path==='/api/admin/users'&&method==='GET')return send(200,db.prepare('SELECT id,name,role FROM users').all());
    if(path==='/api/admin/audit'&&method==='GET')return send(200,db.prepare('SELECT * FROM audit ORDER BY seq DESC LIMIT 100').all());
+   if(path==='/api/admin/integrations'&&method==='PUT'){integrations.setEnabled(body.enabled,user);return send(200,integrations.catalog());}
    if(path==='/api/admin/usage'&&method==='GET')return send(200,operations.summary());
    if(path==='/api/admin/usage'&&method==='PUT'){operations.setLimit(body.dailyLiveLimit);audit(db,user.id,'usage-limit:'+body.dailyLiveLimit);return send(200,operations.summary());}
    if(path==='/api/admin/company/templates'&&method==='GET')return send(200,templates());
