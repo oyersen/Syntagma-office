@@ -1,6 +1,8 @@
 import * as T from '/vendor/three.module.js';
 import {findPath,blocked,nearestWalkable} from './navigation.js';
 import {roomWalls,doorCenter,DOOR,deskApproach} from './room-geometry.js';
+import {initialMotion,applyMotion,poseMode} from './avatar-motion.js';
+import {makeRig,animateRig} from './avatar-rig.js';
 export function createScene(container,labels,onSelect){
  const scene=new T.Scene();scene.background=new T.Color(0x111b2b);
  const camera=new T.PerspectiveCamera(42,1,.1,150);
@@ -19,8 +21,7 @@ export function createScene(container,labels,onSelect){
  box(19.9,.025,2,0x344e60,0,.025,0,scene);
  let angle=.72,elevation=.85,distance=34;function cameraPos(){camera.position.set(Math.sin(angle)*Math.cos(elevation)*distance,Math.sin(elevation)*distance,Math.cos(angle)*Math.cos(elevation)*distance);camera.lookAt(0,0,0);}
  cameraPos();const actors=new Map();let objects=[],rooms=[],signature='',agentSignature='',selected=null;
- const palette=[0x357d83,0x4664a0,0xa45d7c,0xbb843f,0x637c50,0x795d9a];
- function dispose(g){g.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});g.removeFromParent();}
+ function dispose(g){const materials=new Set();g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)materials.add(o.material);});for(const m of materials)m.dispose();g.removeFromParent();}
  function roomModel(r){
   const g=new T.Group();root.add(g);
   box(r.width-.18,.025,r.depth-.18,0x8aa1a0,r.x,.025,r.z,g);
@@ -37,23 +38,22 @@ export function createScene(container,labels,onSelect){
   else{box(1.8,1.6,.65,0x7f8f9d,0,.8,0,g);for(const y of [.45,.85,1.25])box(1.55,.08,.7,0xc3bda8,0,y,0,g);}
  }
  function human(a,i){const g=new T.Group();people.add(g);g.userData.agent=a.id;
-  const color=palette[i%palette.length];const sphere=(r,c,x,y,z)=>{const m=new T.Mesh(new T.SphereGeometry(r,12,10),mat(c));m.position.set(x,y,z);m.castShadow=true;g.add(m);return m;};
-  sphere(.23,0xd7a88a,0,1.48,0);const hair=sphere(.235,0x332d2e,0,1.58,-.045);hair.scale.set(1,.55,1);box(.42,.55,.25,color,0,.99,0,g);
-  const limbs=[];for(const side of [-1,1]){const arm=new T.Group();arm.position.set(side*.27,1.2,0);g.add(arm);box(.13,.43,.14,color,0,-.2,0,arm);box(.12,.13,.13,0xd7a88a,0,-.46,0,arm);const leg=new T.Group();leg.position.set(side*.12,.73,0);g.add(leg);box(.16,.56,.17,0x30394b,0,-.28,0,leg);box(.18,.12,.29,0x242b36,0,-.6,.065,leg);limbs.push({arm,leg,side});}
+  const rig=makeRig(a.id,g);
   const label=document.createElement('div');label.className='avatar-label';label.dataset.agentId=a.id;labels.append(label);const pos=nearestWalkable(home(a),objects,rooms)||{x:0,z:0};
-  g.position.set(pos.x,0,pos.z);g.scale.setScalar(1.13);const actor={a,g,limbs,label,route:[],status:'Hazır',idle:performance.now()+6000+i*1700};actors.set(a.id,actor);return actor;
+  g.position.set(pos.x,0,pos.z);g.scale.setScalar(1.13);const actor={a,g,rig,motion:initialMotion(),label,route:[],status:'Hazır',idle:performance.now()+6000+i*1700};actors.set(a.id,actor);return actor;
  }
  function home(a){const d=objects.find(o=>o.id===a.desk);if(!d)return {x:0,z:0};return deskApproach(d);}
  function move(actor,dest,status){if(!actor)return;const p=actor.g.position;actor.status=status;actor.route=findPath(p,dest,objects,rooms).map(v=>new T.Vector3(v.x,0,v.z));actor.idle=performance.now()+10000;}
  function sync(state){objects=state.objects;rooms=state.rooms||[];const sig=JSON.stringify([objects,rooms]);const layoutChanged=sig!==signature;if(layoutChanged){while(root.children.length)dispose(root.children[0]);rooms.forEach(roomModel);objects.forEach(furniture);signature=sig;for(const actor of actors.values()){const p=actor.g.position;if(blocked(p.x,p.z,objects,rooms)){const safe=nearestWalkable(p,objects,rooms);if(safe)p.set(safe.x,0,safe.z);}actor.route=[];}}
   const aSig=JSON.stringify(state.agents);if(aSig!==agentSignature||layoutChanged){for(const [id,a] of actors){if(!state.agents.some(x=>x.id===id)){dispose(a.g);a.label.remove();actors.delete(id);}}state.agents.forEach((a,i)=>{const existing=actors.get(a.id);if(existing){existing.a=a;if(!state.active)move(existing,home(a),'Hazır');}else human(a,i);});agentSignature=aSig;}
  }
- function event(e){const a=actors.get(e.actor),b=actors.get(e.target);
-  if(e.kind==='task.assigned'&&a&&a.status!=='Toplantı')move(a,home(a.a),'Görev alındı');
+ function event(e){const a=actors.get(e.actor),b=actors.get(e.target),now=performance.now(),eventTime=Number.isFinite(e.created)?now-Math.max(0,Date.now()-e.created):now;
+  for(const actor of actors.values())actor.motion=applyMotion(actor.motion,e,actor.a.id,eventTime);
+  if(e.kind==='task.assigned'&&a&&!a.motion.meeting)move(a,home(a.a),'Görev alındı');
   if(e.kind==='agent.working'&&a)a.status='Çalışıyor';
   if(e.kind==='agent.output'&&a)a.status='Çıktı hazır';
   if(['handoff.requested','consult.requested'].includes(e.kind)&&a&&b){const dest=home(b.a);move(a,{x:dest.x+1.1,z:dest.z},e.kind==='consult.requested'?'Destek istiyor':'Görev aktarıyor');b.status='Görev alıyor';}
-  if(['message.sent','consult.response'].includes(e.kind)&&a){a.status='Mesaj gönderdi';a.bubble=e.text.slice(0,65);a.bubbleUntil=performance.now()+3500;}
+  if(['message.sent','consult.response'].includes(e.kind)&&a){a.status='Mesaj gönderdi';a.bubble=e.text.slice(0,65);a.bubbleUntil=eventTime+3500;}
   if(e.kind==='message.received'&&a)a.status='Mesaj aldı';
   if(e.kind==='consult.resumed'&&a)move(a,home(a.a),'Görevine dönüyor');
   if(e.kind==='meeting.started'){const m=objects.find(o=>o.type==='meeting');if(m){if(a)move(a,{x:m.x-1,z:m.z-2},'Toplantı');if(b)move(b,{x:m.x+1,z:m.z-2},'Toplantı');}}
@@ -68,10 +68,20 @@ export function createScene(container,labels,onSelect){
  canvas.addEventListener('wheel',e=>{e.preventDefault();distance=T.MathUtils.clamp(distance+e.deltaY*.025,12,45);cameraPos();},{passive:false});
  const resize=()=>{const w=container.clientWidth,h=container.clientHeight;if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1.1?56:42;camera.updateProjectionMatrix();}};const observer=new ResizeObserver(resize);observer.observe(container);resize();
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');let last=performance.now(),running=true,active=false;function frame(now){if(!running)return;requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;const labelsPlaced=[];
-  for(const actor of actors.values()){const {g,limbs}=actor;if(!active&&!reduced.matches&&!actor.route.length&&now>actor.idle){move(actor,{x:(Math.random()-.5)*16,z:0},'Ofiste dolaşıyor');actor.idle=now+9000;}
+  for(const actor of actors.values()){const {g,rig}=actor;if(!active&&!reduced.matches&&!actor.route.length&&now>actor.idle){const h=home(actor.a),atHome=Math.hypot(h.x-g.position.x,h.z-g.position.z)<.4;actor.motion=initialMotion();move(actor,atHome?{x:(Math.random()-.5)*16,z:0}:h,atHome?'Ofiste dolaşıyor':'Hazır');actor.idle=now+9000;}
    const target=actor.route[0];let walking=false;if(target){const dx=target.x-g.position.x,dz=target.z-g.position.z,len=Math.hypot(dx,dz);if(len<.06||reduced.matches){g.position.copy(target);actor.route.shift();}else{walking=true;g.rotation.y=Math.atan2(dx,dz);const speed=Math.min(len,dt*7);g.position.x+=dx/len*speed;g.position.z+=dz/len*speed;}}
-   actor.label.dataset.moving=String(walking);for(const l of limbs){const swing=walking?Math.sin(now*.012)*.6*l.side:0;l.arm.rotation.x=-swing;l.leg.rotation.x=swing;}
-   const p=g.position.clone();p.y=2.18;p.project(camera);const lx=(p.x+1)*.5*container.clientWidth;let ly=(1-p.y)*.5*container.clientHeight;
+   const desk=objects.find(o=>o.id===actor.a.desk),h=home(actor.a),atDesk=!!desk&&Math.hypot(h.x-g.position.x,h.z-g.position.z)<.4&&!actor.route.length;
+   const mode=poseMode(actor.motion,{walking:walking||actor.route.length>0,atDesk,now});const seated=mode==='sit'||mode==='type';const blend=reduced.matches?1:Math.min(1,dt*10);let offset={x:0,z:0};
+   if(seated&&desk){
+    const r=desk.rotation*Math.PI/180,yaw=r+Math.PI;g.rotation.y=yaw;
+    const dx=desk.x+Math.sin(r)*.59-g.position.x,dz=desk.z+Math.cos(r)*.59-g.position.z;
+    offset={x:(dx*Math.cos(yaw)-dz*Math.sin(yaw))/1.13,z:(dx*Math.sin(yaw)+dz*Math.cos(yaw))/1.13};
+   }else if(!actor.route.length&&actor.motion.partner&&['talk','listen'].includes(mode)){
+    const peer=actors.get(actor.motion.partner);if(peer){const p=peer.g.position;if(Math.hypot(p.x-g.position.x,p.z-g.position.z)>.1)g.rotation.y=Math.atan2(p.x-g.position.x,p.z-g.position.z);}
+   }
+   animateRig(rig,mode,now/1000,blend,reduced.matches,offset);
+   actor.label.dataset.moving=String(walking);actor.label.dataset.pose=mode;
+   const p=rig.body.getWorldPosition(new T.Vector3());p.y+=2.05;p.project(camera);const lx=(p.x+1)*.5*container.clientWidth;let ly=(1-p.y)*.5*container.clientHeight;
    for(let j=0;j<actors.size;j++){if(!labelsPlaced.some(v=>Math.abs(v.x-lx)<110&&Math.abs(v.y-ly)<21))break;ly-=22;}labelsPlaced.push({x:lx,y:ly});actor.label.style.left=lx+'px';actor.label.style.top=ly+'px';actor.label.hidden=p.z>1||p.z<-1;actor.label.textContent=actor.a.name+' · '+actor.status+(actor.bubbleUntil>now?' — '+actor.bubble:'');actor.label.classList.toggle('active',actor.a.id===selected||actor.status==='Çalışıyor');
   }renderer.render(scene,camera);
  }requestAnimationFrame(frame);
