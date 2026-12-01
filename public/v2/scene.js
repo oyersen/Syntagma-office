@@ -6,12 +6,14 @@ import {departmentTone} from './department-tone.js';
 import {placeLabels} from './label-layout.js';
 import {cameraPreset,cameraStep,cameraPosition,orbitView,zoomView,turnYaw,damping,actorPhase,lightingPreset} from './office-view.js';
 import {makeRig,animateRig} from './avatar-rig.js';
-import {createRenderLoop,targetFps,writeLabelPlacement} from './render-budget.js';
+import {createRenderLoop,writeLabelPlacement} from './render-budget.js';
+import {qualityPreset,pixelRatioFor,qualityFps,applyQuality} from './graphics-quality.js';
 import {createResourceCache,disposeTree} from './render-resources.js';
 export function createScene(container,labels,onSelect,onCameraMode=()=>{}){
  const scene=new T.Scene();scene.background=new T.Color(0x172332);
  const camera=new T.PerspectiveCamera(42,1,.1,150);
- const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1;container.prepend(renderer.domElement);
+ let quality=qualityPreset('balanced');
+ const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(pixelRatioFor(quality,globalThis.devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1;container.prepend(renderer.domElement);
  const ambient=new T.HemisphereLight(0xe6f4ff,0x897b6b,2.1);scene.add(ambient);const sun=new T.DirectionalLight(0xfff0dc,2.5);sun.position.set(-8,14,9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-14,right:14,top:12,bottom:-12});sun.shadow.normalBias=.02;scene.add(sun);const fill=new T.DirectionalLight(0xbfdfff,.65);fill.position.set(9,6,-8);scene.add(fill);
  function setLighting(mode){if(!['day','evening'].includes(mode))return false;const p=lightingPreset(mode);scene.background.setHex(p.background);ambient.color.setHex(p.sky);ambient.groundColor.setHex(p.ground);ambient.intensity=p.ambient;sun.color.setHex(p.sun);sun.intensity=p.key;fill.color.setHex(p.fill);fill.intensity=p.fillPower;container.dataset.lightingMode=mode;return true;}setLighting('day');
  const root=new T.Group(),people=new T.Group();scene.add(root,people);
@@ -95,11 +97,15 @@ export function createScene(container,labels,onSelect,onCameraMode=()=>{}){
   }
   const placement=placeLabels(anchors,w,h,{labelWidth:w<480?104:124});for(const actor of actors.values())writeLabelPlacement(actor.label,placement.get(actor.a.id));renderer.render(scene,camera);
  }
- const loop=createRenderLoop({request:cb=>requestAnimationFrame(cb),cancel:id=>cancelAnimationFrame(id),render:frame,rate:now=>{const fps=targetFps({active,interacting:!!down||now<interactionUntil,reduced:reduced.matches});const value=String(fps);if(container.dataset.renderFps!==value)container.dataset.renderFps=value;return fps;}});
+ const loop=createRenderLoop({request:cb=>requestAnimationFrame(cb),cancel:id=>cancelAnimationFrame(id),render:frame,rate:now=>{const fps=qualityFps(quality,{active,interacting:!!down||now<interactionUntil,reduced:reduced.matches});const value=String(fps);if(container.dataset.renderFps!==value)container.dataset.renderFps=value;return fps;}});
+ function refreshQuality(){const ratio=applyQuality(renderer,scene,quality,globalThis.devicePixelRatio);container.dataset.renderPixelRatio=String(ratio);container.dataset.renderShadows=String(renderer.shadowMap.enabled);}
+ function setQuality(mode){if(disposed)return false;const next=qualityPreset(mode);if(!next)return false;quality=next;container.dataset.graphicsQuality=mode;refreshQuality();return true;}
+ setQuality('balanced');
  const resize=()=>{if(disposed)return;const w=container.clientWidth,h=container.clientHeight,visible=viewVisible&&!document.hidden&&w>0&&h>0;
+  if(visible)refreshQuality();
   if(visible&&(w!==lastWidth||h!==lastHeight)){lastWidth=w;lastHeight=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1.1?56:42;camera.updateProjectionMatrix();}
   loop.setVisible(visible);const state=visible?'running':'paused';if(container.dataset.renderState!==state)container.dataset.renderState=state;if(!visible)container.dataset.renderFps='0';
  };
  const observer=new ResizeObserver(resize);observer.observe(container);document.addEventListener('visibilitychange',resize);resize();
- return {sync,event,select:id=>{selected=actors.has(id)?id:null;if(!selected&&cameraMode==='focus')setView('overview');},setView,setLighting,setVisible:v=>{viewVisible=Boolean(v);resize();},setActive:v=>{active=Boolean(v);},reset:()=>setView('overview'),destroy:()=>{if(disposed)return;disposed=true;loop.destroy();document.removeEventListener('visibilitychange',resize);observer.disconnect();container.dataset.renderState='paused';container.dataset.renderFps='0';root.clear();layoutResources.dispose();disposeTree(scene,r=>fixedResources.owns(r));fixedResources.dispose();actors.clear();people.clear();sun.shadow.dispose();renderer.dispose();canvas.remove();labels.replaceChildren();}};
+ return {sync,event,select:id=>{selected=actors.has(id)?id:null;if(!selected&&cameraMode==='focus')setView('overview');},setView,setLighting,setQuality,setVisible:v=>{viewVisible=Boolean(v);resize();},setActive:v=>{active=Boolean(v);},reset:()=>setView('overview'),destroy:()=>{if(disposed)return;disposed=true;loop.destroy();document.removeEventListener('visibilitychange',resize);observer.disconnect();container.dataset.renderState='paused';container.dataset.renderFps='0';root.clear();layoutResources.dispose();disposeTree(scene,r=>fixedResources.owns(r));fixedResources.dispose();actors.clear();people.clear();sun.shadow.dispose();renderer.dispose();canvas.remove();labels.replaceChildren();}};
 }
