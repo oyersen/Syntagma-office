@@ -6,3 +6,5 @@ Admin chooses a template and company name, previews the exact candidate position
 New agents default to demo. A preset selects the company team for autonomous jobs; role briefs are included in model requests. User must explicitly start a job and confirm any live model use. No tools, model calls, subscriptions or charges during installation. If a member is removed, the membership cascades; manually edited roles may require manual task selection. No company deletion or multi-tenant isolation yet.
 
 QA: local Node 22.16.0 direct SQLite tests covered all six installations, geometry, preservation of original records, stale preview, rollback, duplicate names, membership cleanup and demo autonomous execution with live limit zero. Full HTTP, UI and platform acceptance require additional tests and CI. Stacked on PR #5; do not merge ahead of verified parents.
+
+Local regression: 19 tests passed across company provisioning, autonomous workflow and room geometry, plus a separate direct SQLite reopen smoke check. HTTP and dedicated isolated Chromium acceptance are added to CI and pending; no real provider calls or browser acceptance claimed.
