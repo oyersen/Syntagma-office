@@ -2,7 +2,7 @@
 export function initialMotion(){return {activity:'idle',meeting:false,speechUntil:0,partner:null};}
 export function applyMotion(state,event,id,now){
  const actor=event.actor===id,target=event.target===id;
- if(['task.completed','task.failed','task.cancelled'].includes(event.kind))return initialMotion();
+ if(['task.completed','task.failed','task.cancelled','task.needs_review'].includes(event.kind))return initialMotion();
  if(!actor&&!target)return state;
  switch(event.kind){
   case 'task.assigned': return actor?{...state,activity:'assigned',speechUntil:0}:state;

@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {fail} from './auth.mjs';
+import {validateTeam,runAutonomous} from './autonomous.mjs';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 export function createWorkforce(db,providers,{delay=1000,operations}={}){
  let active=null;const queue=[];const cancelled=new Set();
@@ -14,14 +15,15 @@ export function createWorkforce(db,providers,{delay=1000,operations}={}){
   if(agents.some(a=>!a||!providers.ready(a.provider)))throw fail(400,'Ajan veya model hazır değil.');
   if(agents.some(a=>a.provider==='demo')&&agents.some(a=>a.provider!=='demo'))throw fail(400,'Demo ve canlı modeller karıştırılamaz.');
   if(agents.some(a=>a.provider!=='demo')&&body.confirmLive!==true)throw fail(400,'Gerçek model onayı gerekli.');
+  const autonomous=body.mode==='autonomous';if(body.mode!==undefined&&!['manual','autonomous'].includes(body.mode))throw fail(400,'Geçersiz çalışma modu.');if(autonomous)validateTeam(agents);
   const id=randomUUID();db.prepare('INSERT INTO jobs VALUES(?,?,?,?,?)').run(id,title,'queued',Date.now(),user.id);event(id,'task.created',null,agents[0].id,title);
-  let resolveDone;const done=new Promise(r=>resolveDone=r);queue.push({id,title,agents,allowConsult:body.allowConsult===true,resolveDone});pump();return {id,done};
+  let resolveDone;const done=new Promise(r=>resolveDone=r);queue.push({id,title,agents,autonomous,allowConsult:body.allowConsult===true,resolveDone});pump();return {id,done};
  }
  function pump(){
   if(active||!queue.length)return;
   const job=queue.shift();active=job.id;
   db.prepare("UPDATE jobs SET status='running' WHERE id=?").run(job.id);
-  run(job.id,job.title,job.agents,job.allowConsult).catch(()=>console.error('Workflow persistence error')).finally(()=>{cancelled.delete(job.id);active=null;job.resolveDone();pump();});
+  run(job.id,job.title,job.agents,job.allowConsult,job.autonomous).catch(()=>console.error('Workflow persistence error')).finally(()=>{cancelled.delete(job.id);active=null;job.resolveDone();pump();});
  }
  function cancel(id,user){
   const job=db.prepare('SELECT * FROM jobs WHERE id=?').get(id);if(!job)throw fail(404,'Görev yok.');
@@ -33,7 +35,7 @@ export function createWorkforce(db,providers,{delay=1000,operations}={}){
   if(!cancelled.has(id)){cancelled.add(id);event(id,'task.cancel.requested',null,null,'Mevcut model çağrısı sonlanınca yeni çağrı yapılmayacak.');}
   return 'cancelling';
  }
- async function run(id,title,agents,allowConsult){
+ async function run(id,title,agents,allowConsult,autonomous){
   const context=[];const demo=agents[0].provider==='demo';let consulted=false,calls=0;
   async function invoke(a,task,ctx,suffix){
    check(id);if(++calls>agents.length+2)throw Error('Call budget exceeded');
@@ -43,6 +45,7 @@ export function createWorkforce(db,providers,{delay=1000,operations}={}){
    if(entry)operations.finish(entry,'completed',usage);check(id);return output;
   }
   try{
+   if(autonomous){const result=await runAutonomous({title,agents,invoke,event:(...args)=>event(id,...args),pause:()=>pause(id)});check(id);db.prepare('UPDATE jobs SET status=? WHERE id=?').run(result.status,id);event(id,result.status==='completed'?'task.completed':'task.needs_review',result.actor,null,result.status==='completed'?(demo?'Simülasyon tamamlandı.':'Denetim onayıyla teslim hazır.'):'İnsan incelemesi gerekli; otomatik revizyon sınırına ulaşıldı.');return;}
    for(let i=0;i<agents.length;i++){
     const a=agents[i],prev=agents[i-1];
     if(prev){
@@ -76,7 +79,7 @@ export function createWorkforce(db,providers,{delay=1000,operations}={}){
    check(id);db.prepare("UPDATE jobs SET status='completed' WHERE id=?").run(id);event(id,'task.completed',agents.at(-1).id,null,demo?'Simülasyon tamamlandı.':'İş akışı tamamlandı.');
   }catch(e){
    if(cancelled.has(id)){db.prepare("UPDATE jobs SET status='cancelled' WHERE id=?").run(id);event(id,'task.cancelled',null,null,'Görev iptal edildi; yeni model çağrısı yapılmadı.');}
-   else{db.prepare("UPDATE jobs SET status='failed' WHERE id=?").run(id);event(id,'task.failed',null,null,e.status===429||e.message?.startsWith('Sağlayıcı')?e.message:'Model veya bağlantı hatası; tekrar yapılmadı.');}
+   else{db.prepare("UPDATE jobs SET status='failed' WHERE id=?").run(id);event(id,'task.failed',null,null,e.status===429||e.status===422||e.message?.startsWith('Sağlayıcı')?e.message:'Model veya bağlantı hatası; tekrar yapılmadı.');}
   }
  }
  return {submit,cancel,get active(){return active;},get queued(){return queue.length;},get cancelling(){return active&&cancelled.has(active)?active:null;}};
