@@ -1,11 +1,14 @@
 const {test,expect}=require('@playwright/test');
 test('v2 login, actual WebGL scene, admin editing, handoff and logout',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.setViewportSize({width:1440,height:1000});await page.goto('/');
+ await page.setViewportSize({width:1440,height:1000});await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
  await page.locator('#username').fill('admin');await page.locator('#password').fill('test-only-password-123');await page.locator('#loginform button').click();
  await expect(page.locator('#world canvas')).toBeVisible({timeout:15000});
  await expect(page.locator('#labels .avatar-label')).toHaveCount(3);
  expect(await page.locator('#world canvas').evaluate(c=>!!(c.getContext('webgl2')))).toBe(true);
+ await expect(page.locator('#labels [data-pose=sit]')).toHaveCount(3);
+ await page.screenshot({path:'test-results-v2/avatar-seated.png',fullPage:true});
+ await page.emulateMedia({reducedMotion:'no-preference'});
  await page.locator('[data-view=rooms]').click();
  await page.locator('#adminbody [name=name]').fill('Studio');
  await page.locator('#adminbody form button').click();

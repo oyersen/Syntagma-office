@@ -47,13 +47,13 @@ export function createScene(container,labels,onSelect){
  function sync(state){objects=state.objects;rooms=state.rooms||[];const sig=JSON.stringify([objects,rooms]);const layoutChanged=sig!==signature;if(layoutChanged){while(root.children.length)dispose(root.children[0]);rooms.forEach(roomModel);objects.forEach(furniture);signature=sig;for(const actor of actors.values()){const p=actor.g.position;if(blocked(p.x,p.z,objects,rooms)){const safe=nearestWalkable(p,objects,rooms);if(safe)p.set(safe.x,0,safe.z);}actor.route=[];}}
   const aSig=JSON.stringify(state.agents);if(aSig!==agentSignature||layoutChanged){for(const [id,a] of actors){if(!state.agents.some(x=>x.id===id)){dispose(a.g);a.label.remove();actors.delete(id);}}state.agents.forEach((a,i)=>{const existing=actors.get(a.id);if(existing){existing.a=a;if(!state.active)move(existing,home(a),'Hazır');}else human(a,i);});agentSignature=aSig;}
  }
- function event(e){const a=actors.get(e.actor),b=actors.get(e.target),now=performance.now();
-  for(const actor of actors.values())actor.motion=applyMotion(actor.motion,e,actor.a.id,now);
+ function event(e){const a=actors.get(e.actor),b=actors.get(e.target),now=performance.now(),eventTime=Number.isFinite(e.created)?now-Math.max(0,Date.now()-e.created):now;
+  for(const actor of actors.values())actor.motion=applyMotion(actor.motion,e,actor.a.id,eventTime);
   if(e.kind==='task.assigned'&&a&&!a.motion.meeting)move(a,home(a.a),'Görev alındı');
   if(e.kind==='agent.working'&&a)a.status='Çalışıyor';
   if(e.kind==='agent.output'&&a)a.status='Çıktı hazır';
   if(['handoff.requested','consult.requested'].includes(e.kind)&&a&&b){const dest=home(b.a);move(a,{x:dest.x+1.1,z:dest.z},e.kind==='consult.requested'?'Destek istiyor':'Görev aktarıyor');b.status='Görev alıyor';}
-  if(['message.sent','consult.response'].includes(e.kind)&&a){a.status='Mesaj gönderdi';a.bubble=e.text.slice(0,65);a.bubbleUntil=performance.now()+3500;}
+  if(['message.sent','consult.response'].includes(e.kind)&&a){a.status='Mesaj gönderdi';a.bubble=e.text.slice(0,65);a.bubbleUntil=eventTime+3500;}
   if(e.kind==='message.received'&&a)a.status='Mesaj aldı';
   if(e.kind==='consult.resumed'&&a)move(a,home(a.a),'Görevine dönüyor');
   if(e.kind==='meeting.started'){const m=objects.find(o=>o.type==='meeting');if(m){if(a)move(a,{x:m.x-1,z:m.z-2},'Toplantı');if(b)move(b,{x:m.x+1,z:m.z-2},'Toplantı');}}
