@@ -11,8 +11,10 @@ export function makeRig(id,root){
  const material=c=>new T.MeshStandardMaterial({color:c,roughness:.88});
  const shirt=material(shirts[i]),collar=material(0xe4e8e9),skin=material(skins[i]),hair=material(hairs[i]),pants=material(0x354052),shoe=material(0x232936),eye=material(0x222b33),white=material(0xe8e7db);
  const mesh=(geo,mat,parent,x,y,z)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;};
- const oval=(parent,mat,x,y,z,sx,sy,sz)=>{const m=mesh(new T.SphereGeometry(1,12,10),mat,parent,x,y,z);m.scale.set(sx,sy,sz);return m;};
- const tube=(parent,mat,y,r,length)=>mesh(new T.CapsuleGeometry(r,length,4,8),mat,parent,0,y,0);
+ // All geometry is immutable and shared only within this avatar's own disposal scope.
+ const sphere=new T.SphereGeometry(1,12,10),capsules=new Map();
+ const oval=(parent,mat,x,y,z,sx,sy,sz)=>{const m=mesh(sphere,mat,parent,x,y,z);m.scale.set(sx,sy,sz);return m;};
+ const tube=(parent,mat,y,r,length)=>{const key=r+':'+length;if(!capsules.has(key))capsules.set(key,new T.CapsuleGeometry(r,length,4,8));return mesh(capsules.get(key),mat,parent,0,y,0);};
  const joint=(parent,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g;};
  oval(body,shirt,0,1.00,0,.24,.29,.15);oval(body,collar,0,1.19,.105,.095,.11,.042);oval(body,pants,0,1.12,.153,.025,.075,.015);oval(body,pants,0,.74,0,.21,.12,.14);tube(body,skin,1.30,.075,.08);
  const head=joint(body,0,1.49,0);oval(head,skin,0,0,0,.20,.235,.18);
