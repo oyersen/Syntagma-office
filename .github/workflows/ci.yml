@@ -36,6 +36,7 @@ jobs:
       - run: npx playwright test --config=playwright.v2.config.cjs
       - run: npx playwright test --config=playwright.company.config.cjs
       - run: npx playwright test --config=playwright.integration.config.cjs
+      - run: npx playwright test --config=playwright.research.config.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -45,3 +46,4 @@ jobs:
             test-results-v2/
             test-results-company/
             test-results-integration/
+            test-results-research/
