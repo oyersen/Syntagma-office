@@ -16,9 +16,11 @@ import {createIntegrations} from './integrations.mjs';
 import {createOperations} from './operations.mjs';
 import {createWorkforce} from './workforce.mjs';
 import {createProviders} from '../providers.mjs';
+import {createProviderHealth} from '../provider-health.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const staticFiles={
  '/':['public/v2/index.html','text/html'], '/login':['public/v2/index.html','text/html'], '/office':['public/v2/index.html','text/html'], '/admin':['public/v2/index.html','text/html'],
+ '/v2/provider-panel.js':['public/v2/provider-panel.js','text/javascript'],
  '/v2/dashboard-panel.js':['public/v2/dashboard-panel.js','text/javascript'],
  '/v2/department-tone.js':['public/v2/department-tone.js','text/javascript'],
  '/v2/office-view.js':['public/v2/office-view.js','text/javascript'],
@@ -36,7 +38,7 @@ const staticFiles={
  '/vendor/three.module.js':['node_modules/three/build/three.module.js','text/javascript'], '/vendor/three.core.js':['node_modules/three/build/three.core.js','text/javascript']
 };
 export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,providers=createProviders(env),delay=1000,researchRequest=fetch,mcpRequest=fetch,executionRunner}={}){
- const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const auth=createAuth(db),operations=createOperations(db),integrations=createIntegrations(db),research=createResearch(db,researchRequest),memory=createMemory(db),mcp=createMcp(db,env,mcpRequest),execution=createExecution(db,env,executionRunner),projects=createProjects(db),workforce=createWorkforce(db,providers,{delay,operations,integrations,research,memory,mcp,execution});
+ const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const health=createProviderHealth(providers),auth=createAuth(db),operations=createOperations(db),integrations=createIntegrations(db),research=createResearch(db,researchRequest),memory=createMemory(db),mcp=createMcp(db,env,mcpRequest),execution=createExecution(db,env,executionRunner),projects=createProjects(db),workforce=createWorkforce(db,providers,{delay,operations,integrations,research,memory,mcp,execution});
  const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
@@ -95,6 +97,8 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(/^\/api\/admin\/memory\/[a-f0-9-]{36}$/.test(path)){const id=path.split('/').at(-1);if(method==='PUT')return send(200,memory.save(body,user,id));if(method==='DELETE'){memory.remove(id,body.version,user);return send(200,{ok:true});}}
    if(path==='/api/admin/research'&&method==='PUT')return send(200,research.setGrant(body,user));
    if(path==='/api/admin/integrations'&&method==='PUT'){integrations.setEnabled(body.enabled,user);return send(200,integrations.catalog());}
+   if(path==='/api/admin/provider-health'&&method==='GET')return send(200,health.list());
+   if(path==='/api/admin/provider-health'&&method==='POST'){const result=await health.probe(body);audit(db,user.id,'provider.probe:'+result.id+':'+result.status);return send(200,result);}
    if(path==='/api/admin/usage'&&method==='GET')return send(200,operations.summary());
    if(path==='/api/admin/usage'&&method==='PUT'){operations.setLimit(body.dailyLiveLimit);audit(db,user.id,'usage-limit:'+body.dailyLiveLimit);return send(200,operations.summary());}
    if(path==='/api/admin/company/templates'&&method==='GET')return send(200,templates());
