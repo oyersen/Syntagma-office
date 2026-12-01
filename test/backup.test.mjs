@@ -1,8 +1,7 @@
 import nodeTest from 'node:test';import assert from 'node:assert/strict';
 import {mkdtemp,rm,readFile,writeFile,mkdir,symlink,lstat} from 'node:fs/promises';
 import {join} from 'node:path';
-import {tmpdir} from 'node:os';
-import * as sqlite from 'node:sqlite';
+import {tmpdir} from 'node:os';import * as sqlite from 'node:sqlite';
 const {DatabaseSync}=sqlite,test=typeof sqlite.backup==='function'?nodeTest:nodeTest.skip;
 import {openDb} from '../src/v2/db.mjs';
 import {createBackup,verifyBackup,restoreBackup} from '../tools/backup.mjs';
