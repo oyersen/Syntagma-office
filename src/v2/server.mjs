@@ -18,6 +18,7 @@ import {createProviders} from '../providers.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const staticFiles={
  '/':['public/v2/index.html','text/html'], '/login':['public/v2/index.html','text/html'], '/office':['public/v2/index.html','text/html'], '/admin':['public/v2/index.html','text/html'],
+ '/v2/office-view.js':['public/v2/office-view.js','text/javascript'],
  '/v2/label-layout.js':['public/v2/label-layout.js','text/javascript'],
  '/v2/project-panel.js':['public/v2/project-panel.js','text/javascript'],
  '/v2/execution-panel.js':['public/v2/execution-panel.js','text/javascript'],

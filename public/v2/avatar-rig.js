@@ -1,6 +1,7 @@
 // Original procedural rig. No external models, textures or network requests.
 import * as T from '/vendor/three.module.js';
 import {poseAngles} from './avatar-motion.js';
+import {blinkScale} from './office-view.js';
 const shirts=[0x397a82,0x465e8d,0x99627d,0xb18552,0x667955,0x796295];
 const skins=[0xdab69b,0xb98664,0xe6c1a5,0x96664d,0xc89477,0xe0ae91];
 const hairs=[0x352d29,0x20232b,0x674830,0x29251e,0x503a30,0x3c3235];
@@ -16,7 +17,7 @@ export function makeRig(id,root){
  oval(body,shirt,0,1.00,0,.24,.29,.15);oval(body,collar,0,1.19,.105,.095,.11,.042);oval(body,pants,0,1.12,.153,.025,.075,.015);oval(body,pants,0,.74,0,.21,.12,.14);tube(body,skin,1.30,.075,.08);
  const head=joint(body,0,1.49,0);oval(head,skin,0,0,0,.20,.235,.18);
  oval(head,hair,0,.115,-.055,.206,.15,.184);oval(head,hair,0,.035,-.125,.19,.18,.10);
- for(const side of [-1,1]){oval(head,skin,side*.20,-.018,0,.037,.065,.041);oval(head,white,side*.07,.025,.162,.038,.027,.018);oval(head,eye,side*.07,.025,.177,.015,.019,.009);}
+ const eyes=[];for(const side of [-1,1]){oval(head,skin,side*.20,-.018,0,.037,.065,.041);const socket=joint(head,side*.07,.025,.162);oval(socket,white,0,0,0,.038,.027,.018);oval(socket,eye,0,0,.015,.015,.019,.009);eyes.push(socket);}
  for(const side of [-1,1]){const brow=oval(head,hair,side*.07,.076,.162,.044,.009,.013);brow.rotation.z=side*.12;}oval(head,skin,0,-.045,.18,.04,.045,.035);const mouth=oval(head,hair,0,-.116,.164,.047,.012,.01);
  const limbs=[];
  for(const side of [-1,1]){
@@ -27,7 +28,7 @@ export function makeRig(id,root){
   limbs.push({arm,elbow,leg,knee,side});
  }
  // All materials belong to this one avatar. Shared across its meshes only.
- return {body,head,mouth,limbs};
+ return {body,head,mouth,eyes,limbs};
 }
 export function animateRig(rig,mode,seconds,blend,reduced,offset={x:0,z:0}){
  const lerp=(v,t)=>v+(t-v)*blend;const seated=mode==='sit'||mode==='type';
@@ -36,5 +37,6 @@ export function animateRig(rig,mode,seconds,blend,reduced,offset={x:0,z:0}){
  }
  const p=poseAngles(mode,seconds,1,reduced);rig.body.position.set(lerp(rig.body.position.x,seated?offset.x:0),lerp(rig.body.position.y,p.lower+p.bob),lerp(rig.body.position.z,seated?offset.z:0));
  rig.head.rotation.x=lerp(rig.head.rotation.x,mode==='type'?-.10:mode==='listen'&&!reduced?Math.sin(seconds*3)*.06:0);
+ for(const eye of rig.eyes)eye.scale.y=blinkScale(seconds,0,reduced);
  rig.mouth.scale.y=lerp(rig.mouth.scale.y,mode==='talk'&&!reduced?.018+Math.abs(Math.sin(seconds*12))*.024:.012);
 }
