@@ -1,10 +1,8 @@
 import nodeTest from 'node:test';import assert from 'node:assert/strict';
 import {mkdtemp,rm,readFile,writeFile,mkdir,symlink,lstat} from 'node:fs/promises';
-import {join} from 'node:path';
-import {tmpdir} from 'node:os';import * as sqlite from 'node:sqlite';
+import {join} from 'node:path';import {tmpdir} from 'node:os';import * as sqlite from 'node:sqlite';
 const {DatabaseSync}=sqlite,test=typeof sqlite.backup==='function'?nodeTest:nodeTest.skip;
-import {openDb} from '../src/v2/db.mjs';
-import {createBackup,verifyBackup,restoreBackup} from '../tools/backup.mjs';
+import {openDb} from '../src/v2/db.mjs';import {createBackup,verifyBackup,restoreBackup} from '../tools/backup.mjs';
 async function fixture(t){const root=await mkdtemp(join(tmpdir(),'syntagma-backup-')),file=join(root,'source.sqlite'),db=openDb(file);let closed=false;const close=()=>{if(!closed){db.close();closed=true;}};t.after(async()=>{close();await rm(root,{recursive:true,force:true});});return {root,file,db,close,bundle:join(root,'bundle'),restored:join(root,'restored')};}
 const get=(db,sql)=>db.prepare(sql).get();
 test('SQLite online backup includes committed WAL records, not uncommitted changes; source retained',async t=>{const f=await fixture(t);f.db.exec("INSERT INTO jobs VALUES('job','Türkçe','completed',1,'owner'); INSERT INTO events(job,kind,text,created) VALUES('job','agent.output','fixture',1)");assert.ok((await lstat(f.file+'-wal')).size>0);f.db.exec("BEGIN IMMEDIATE; INSERT INTO jobs VALUES('pending','not committed','queued',2,'owner')");let m;try{m=await createBackup(f.file,f.bundle);}finally{f.db.exec('ROLLBACK');}assert.equal(m.sha256.length,64);assert.deepEqual(await verifyBackup(f.bundle),m);const b=new DatabaseSync(join(f.bundle,'workspace.sqlite'),{readOnly:true});try{assert.equal(get(b,'SELECT count(*) n FROM jobs').n,1);assert.equal(get(b,'SELECT title FROM jobs').title,'Türkçe');assert.equal(get(b,'SELECT text FROM events').text,'fixture');}finally{b.close();}assert.equal(get(f.db,'SELECT count(*) n FROM jobs').n,1);});

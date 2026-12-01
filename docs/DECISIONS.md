@@ -12,3 +12,6 @@
 - ADR-009: Gateway için ayrı sandbox ajanları ve loopback HTTP. Agent araçları bu MVP'de kullanılmamalı.
 ## Açık
 3D runtime sözleşmesi ve upstream sürüm sabitleme, ayrı agent tool sandbox, çoklu kullanıcı, SQLite/Postgres, maliyet ölçümleme, kullanıcıya göre kota/abonelik, bağımlılık ve asset lisans envanteri.
+
+## ADR-010 — Sıfır ek ücret / yerel kabul (2026-12-01)
+Kullanıcı talimatı: ücretli servis, bulut runner, yeni abonelik, ücretli model/API ve harcama doğuran otomatik işlemler yasak. Bu karar önceki 'en düşük maliyet' kararının yerini alır. GitHub kaynak kodu için; testler mevcut yerel donanımda. Demo varsayılan, canlı adaptörler saklı ve kapalı. Ücretsiz olduğu kesinleşmeyen gerçek sağlayıcı çağrıları yapılmaz. Claude opsiyonel ve devre dışı. Actions workflow bu adayda arşivlenir; eski dallar ve kuyruklar depo sahibinin kontrolü gerektirir. Yerel tam kabul ve gerçek sistem güvenlik doğrulaması olmadan merge/yayın yapılmaz. Ayrıntılar: ZERO_COST_DEVELOPMENT.md.

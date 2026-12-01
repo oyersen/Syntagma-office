@@ -14,7 +14,8 @@
     "doctor:gateway": "node --env-file-if-exists=.env tools/doctor.mjs --gateway",
     "start:v2": "node --env-file-if-exists=.env src/v2/server.mjs",
     "setup:local": "node tools/setup-local.mjs",
-    "start:beta": "node --env-file-if-exists=.env tools/start-beta.mjs"
+    "start:beta": "node --env-file-if-exists=.env tools/start-beta.mjs",
+    "qa:local": "node tools/local-qa.mjs"
   },
   "dependencies": {
     "three": "0.183.2"

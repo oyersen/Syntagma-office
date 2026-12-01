@@ -4,15 +4,14 @@
 
 ## Yerel, dış servisleri kapalı demo
 
-Node.js 22.13+ (22/24 LTS önerilir), Git ve npm gerekir. Sürüm adayı dalında:
+Node.js 22.16+ (22/24 LTS önerilir), Git ve npm gerekir. Sürüm adayı dalında:
 
 ```powershell
-git clone --branch release/v1-beta-integrated https://github.com/oyersen/Syntagma-office.git
+git clone --branch release/v1-beta-local-only https://github.com/oyersen/Syntagma-office.git
 cd Syntagma-office
 npm.cmd install --ignore-scripts --no-package-lock
 npm.cmd run setup:local
-npm.cmd run check
-npm.cmd test
+npm.cmd run qa:local -- --core
 npm.cmd run start:beta
 ```
 
@@ -25,3 +24,7 @@ Eski 2.5D MVP `npm start` (4173); deneysel canlı 3D mod `npm run start:v2` (418
 ## Yedekleme ve kurtarma
 
 Node.js 22.16+ ile yerel SQLite yedeği oluşturma, doğrulama ve yeni dizine kurtarma: [Yedekleme ve kurtarma kılavuzu](docs/BACKUP_RECOVERY.md). Uygulamayı durdurun, yedekleri özel yerel dizinde tutun. Mevcut veritabanı otomatik değiştirilmez.
+
+## Sıfır ek ücret politikası
+
+GitHub yalnızca kaynak kod deposudur. Bu dalda aktif GitHub Actions workflow yoktur. Otomatik bulut testi, ücretli API/model, ücretli servis veya abonelik kullanılmaz. Gerçek sağlayıcılar varsayılan kapalı; demo başlangıcı için `npm run start:beta` kullanın. Claude üyeliği gerekmez. Yerel kabul raporu için [ücretsiz geliştirme ve test politikası](docs/ZERO_COST_DEVELOPMENT.md). Eski dallardaki Actions ve önceden kuyruklanmış işler için depo sahibinin ayrıca ayarları kontrol etmesi gerekir.
