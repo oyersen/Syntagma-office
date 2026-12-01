@@ -4,6 +4,7 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {openDb,snapshot,audit} from './db.mjs';
 import {createAuth,initialize,fail} from './auth.mjs';
+import {validateLocalRequest,validateJsonRequest} from './request-policy.mjs';
 import {saveObject,saveRoom,saveAgent,createUser,updateUser,remove} from './registry.mjs';
 import {templates,previewCompany,installCompany,companySnapshot} from './company.mjs';
 import {dashboard} from './dashboard.mjs';
@@ -52,14 +53,13 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
   const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));};
   try{
-   const port=server.address().port,hosts=['127.0.0.1:'+port,'localhost:'+port];
-   if(!hosts.includes(req.headers.host)||req.headers.origin&&!hosts.map(h=>'http://'+h).includes(req.headers.origin))throw fail(403,'Yerel kaynak gerekli.');
+   validateLocalRequest(req.headers,server.address().port);
    const path=new URL(req.url,'http://localhost').pathname,method=req.method;
    if(method==='GET'&&path==='/health')return send(200,{ok:true});
    if(method==='GET'&&Object.hasOwn(staticFiles,path)){const [f,type]=staticFiles[path];const bytes=await readFile(resolve(root,f));res.writeHead(200,{'Content-Type':type+'; charset=utf-8'});return res.end(bytes);}
    if(!path.startsWith('/api/'))throw fail(404,'Bulunamadı.');
    let body={};if(['POST','PUT','DELETE'].includes(method)){
-    if(!req.headers['content-type']?.startsWith('application/json')||req.headers['x-syntagma-request']!=='1')throw fail(403,'JSON ve CSRF başlığı gerekli.');
+    validateJsonRequest(req.headers);
     const chunks=[];let size=0;for await(const c of req){size+=c.length;if(size>65536)throw fail(413,'İstek çok büyük.');chunks.push(c);}
     try{body=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!body||typeof body!=='object'||Array.isArray(body))throw Error();}catch{throw fail(400,'Geçersiz JSON.');}
    }
