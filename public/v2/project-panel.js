@@ -1,6 +1,6 @@
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const opt=(value,text)=>{const o=el('option',text);o.value=value;return o;};
-const label=(title,input)=>{const l=el('label',title);l.append(input);return l;};
+const label=(title,input)=>{const l=el('label',title);input.setAttribute('aria-label',title);l.append(input);return l;};
 const columns=[['blocked','Bağımlı'],['ready','Hazır'],['running','Yürütülüyor'],['review','İnceleme'],['retry','Yeniden dene'],['done','Kabul edildi']];
 const field=(form,title,tag='input',max=80,required=false)=>{const n=el(tag);n.maxLength=max;n.required=required;form.append(label(title,n));return n;};
 export async function renderProjects({root,state,user,api,isCurrent,notify}){

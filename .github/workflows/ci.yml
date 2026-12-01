@@ -23,6 +23,15 @@ jobs:
       - run: npm install --ignore-scripts --no-package-lock
       - run: npm run check
       - run: npm test
+      - name: Windows first-run setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./tools/setup-windows.ps1
+      - name: Linux first-run setup
+        if: runner.os == 'Linux'
+        run: npm run setup:local
+      - name: Real beta startup smoke
+        run: node tools/ci-beta-smoke.mjs
   browser:
     runs-on: ubuntu-24.04
     steps:
@@ -31,15 +40,24 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save --package-lock=false @playwright/test@1.58.0
-      - run: npx playwright install --with-deps chromium
-      - run: npx playwright test
-      - run: npx playwright test --config=playwright.v2.config.cjs
-      - run: npx playwright test --config=playwright.company.config.cjs
-      - run: npx playwright test --config=playwright.integration.config.cjs
-      - run: npx playwright test --config=playwright.research.config.cjs
-      - run: npx playwright test --config=playwright.memory.config.cjs
-      - run: npx playwright test --config=playwright.mcp.config.cjs
-      - run: npx playwright test --config=playwright.project.config.cjs
+      - id: chromium
+        run: npx playwright install --with-deps chromium
+      - if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        run: npx playwright test
+      - if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        run: npx playwright test --config=playwright.v2.config.cjs
+      - if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        run: npx playwright test --config=playwright.company.config.cjs
+      - if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        run: npx playwright test --config=playwright.integration.config.cjs
+      - if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        run: npx playwright test --config=playwright.research.config.cjs
+      - if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        run: npx playwright test --config=playwright.memory.config.cjs
+      - if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        run: npx playwright test --config=playwright.mcp.config.cjs
+      - if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        run: npx playwright test --config=playwright.project.config.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

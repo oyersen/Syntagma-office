@@ -1,6 +1,6 @@
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const opt=(v,t)=>{const n=el('option',t);n.value=v;return n;};
-const label=(t,n)=>{const l=el('label',t);l.append(n);return l;};
+const label=(t,n)=>{const l=el('label',t);n.setAttribute('aria-label',t);l.append(n);return l;};
 export function renderExecutionChoice(select,confirm,preview,state,team){
  const before=select.value,choices=(state.executionChoices||[]).filter(p=>team.length&&team.every(a=>p.agents.includes(a.id)));
  select.replaceChildren(opt('','Kod çalıştırma'),...choices.map(p=>opt(p.id,p.title+' · '+p.sha.slice(0,12))));

@@ -41,7 +41,7 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(!hosts.includes(req.headers.host)||req.headers.origin&&!hosts.map(h=>'http://'+h).includes(req.headers.origin))throw fail(403,'Yerel kaynak gerekli.');
    const path=new URL(req.url,'http://localhost').pathname,method=req.method;
    if(method==='GET'&&path==='/health')return send(200,{ok:true});
-   if(method==='GET'&&Object.hasOwn(staticFiles,path)){const [f,type]=staticFiles[path];res.writeHead(200,{'Content-Type':type+'; charset=utf-8'});return res.end(await readFile(resolve(root,f)));}
+   if(method==='GET'&&Object.hasOwn(staticFiles,path)){const [f,type]=staticFiles[path];const bytes=await readFile(resolve(root,f));res.writeHead(200,{'Content-Type':type+'; charset=utf-8'});return res.end(bytes);}
    if(!path.startsWith('/api/'))throw fail(404,'Bulunamadı.');
    let body={};if(['POST','PUT','DELETE'].includes(method)){
     if(!req.headers['content-type']?.startsWith('application/json')||req.headers['x-syntagma-request']!=='1')throw fail(403,'JSON ve CSRF başlığı gerekli.');

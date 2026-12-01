@@ -1,6 +1,6 @@
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const option=(value,text)=>{const o=el('option',text);o.value=value;return o;};
-const label=(title,input)=>{const l=el('label',title);l.append(input);return l;};
+const label=(title,input)=>{const l=el('label',title);input.setAttribute('aria-label',title);l.append(input);return l;};
 export function renderMcpChoice(select,confirmation,state,team){
  const before=select.value,options=(state.mcpChoices||[]).filter(p=>team.length&&team.every(a=>p.agents.includes(a.id)));
  select.replaceChildren(option('','MCP aracı kullanma'),...options.map(p=>option(p.id,p.server_id+' / '+p.tool+' · '+JSON.stringify(p.args)+' · '+p.endpoint)));

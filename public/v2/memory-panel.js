@@ -1,6 +1,6 @@
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const option=(value,label)=>{const o=el('option',label);o.value=value;return o;};
-const label=(name,control)=>{const l=el('label',name);l.append(control);return l;};
+const label=(name,control)=>{const l=el('label',name);control.setAttribute('aria-label',name);l.append(control);return l;};
 export function memoryOptions(state,team){return (state.memories||[]).filter(m=>team.length&&(m.scope==='workspace'||m.scope==='agent'&&team.every(a=>a.id===m.scope_id)||m.scope==='company'&&team.every(a=>state.companies?.find(c=>c.id===m.scope_id)?.members.some(x=>x.agent_id===a.id))));}
 export async function renderMemory({root,state,api,refresh,notify,isCurrent}){
  const rows=await api('admin/memory');if(!isCurrent())return;
