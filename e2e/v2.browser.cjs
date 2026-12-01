@@ -42,6 +42,7 @@ test('v2 login, actual WebGL scene, admin editing, handoff and logout',async({pa
  await expect(page.locator('#labels [data-moving=true]').first()).toBeVisible({timeout:15000});
  await expect(page.locator('#timeline')).toContainText('Destek yanıtı',{timeout:30000});
  await expect(page.locator('#timeline')).toContainText('Simülasyon tamamlandı.',{timeout:40000});
+ await page.locator('[data-view=tasks]').click();const historyRow=page.locator('#joblist details').filter({hasText:'Gerçek olay akışı demo'});await expect(historyRow).toHaveAttribute('data-job-status','completed',{timeout:15000});await historyRow.locator('summary').click();await expect(historyRow).toHaveAttribute('open','');await expect(historyRow).toContainText('Simülasyon tamamlandı.');await page.locator('#jobsearch').fill('gercek olay');await expect(historyRow).toBeVisible();await page.locator('#jobfilterstatus').selectOption('failed');await expect(historyRow).toBeHidden();await page.locator('#jobfilterclear').click();await expect(historyRow).toBeVisible();await expect(historyRow).toHaveAttribute('open','');await page.locator('[data-view=office]').click();
  await page.waitForTimeout(1000);
  await expect(page.locator('#labels .avatar-label')).toHaveCount(4);
  await page.screenshot({path:'test-results-v2/office-desktop.png',fullPage:true});
