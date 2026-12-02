@@ -7,7 +7,7 @@ Scope: private local demo only. No new paid service, Actions, cloud runner, exte
 Use a trusted clean Git checkout, installed pinned Three.js, official Windows Node 22.16+ (22.x) or 24 for the target architecture (x64 or ARM64), and the matching full LICENSE from that exact official Node distribution. Verify the runtime's official provenance separately. Create the output parent directory but not the package directory itself.
 
 ```powershell
-npm.cmd install --ignore-scripts --no-audit --no-fund --no-package-lock
+npm.cmd ci --ignore-scripts --no-audit --no-fund
 npm.cmd run beta:portable -- "C:\SYNTAGMA-Portable" "C:\OfficialNode\LICENSE"
 ```
 
@@ -18,6 +18,8 @@ Adjust paths to real local directories. The output must be a new directory outsi
 Copy the fresh package directory to a writable private location on a matching Windows architecture. Double-click start-syntagma.cmd, then open the printed loopback address (default 127.0.0.1:4180). Admin password is in the locally generated .env; do not share it. The package is designed to work without installing Node/npm/Git on the target. Existing data and .env are kept; missing configuration with existing beta data blocks startup. No public network binding or live providers. A browser and compatible OS are still necessary. Back up the entire private workspace before moving it; never share an initialized package.
 
 The manifest checks the immutable file set, sizes and hashes, excluding root .env and data. This detects accidental corruption or inconsistent files, not malicious replacement of the manifest or launcher; it is not code signing. The bootstrap runs the bundled Node executable before the verifier can inspect it, so only use trusted source/runtime and keep the folder private. No public release or installer until licensing and full local acceptance (including real portable start on clean Windows) are reviewed. Package generation and target Windows startup remain untested; do not claim it is already portable on real hardware.
+
+Phase 3 also validates manifest Node version (22.16+ or 24), x64/ARM64 architecture and pinned Three.js version. Assembly verifies the committed npm lock integrity, installed Three.js metadata and MIT license before copying. The repository has no root application LICENSE; do not distribute publicly until ownership and licensing are resolved (I-014). Supplied Node binary/license authenticity and Windows ACLs still need manual verification.
 
 ## Evidence
 

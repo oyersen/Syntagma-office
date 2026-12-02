@@ -11,6 +11,7 @@ export function setupLocal(root){
  const content=['# Local only. Never commit or share this file.','SYNTAGMA_ADMIN_PASSWORD='+password,'V2_PORT=4180','ENABLE_LIVE=0','SYNTAGMA_EXEC_ENABLED=0','SYNTAGMA_MCP_ENDPOINTS=[]',''].join('\n');
  try{writeFileSync(path,content,{flag:'wx',mode:0o600});return {created:true,path};}catch(e){if(e.code==='EEXIST')return {created:false,path};throw e;}
 }
-export function betaEnv(env){return {...env,ENABLE_LIVE:'0',SYNTAGMA_EXEC_ENABLED:'0',SYNTAGMA_MCP_ENDPOINTS:'[]'};}
+const betaKeys=new Set(['PATH','PATHEXT','SYSTEMROOT','WINDIR','COMSPEC','TEMP','TMP','TMPDIR','HOME','USERPROFILE','LOCALAPPDATA','APPDATA','LANG','LC_ALL','DISPLAY','WAYLAND_DISPLAY','XDG_RUNTIME_DIR','XDG_CACHE_HOME','CI']);
+export function betaEnv(env){return {...Object.fromEntries(Object.entries(env).filter(([key])=>betaKeys.has(key.toUpperCase()))),SYNTAGMA_ADMIN_PASSWORD:env.SYNTAGMA_ADMIN_PASSWORD,V2_PORT:env.V2_PORT,ENABLE_LIVE:'0',SYNTAGMA_EXEC_ENABLED:'0',SYNTAGMA_MCP_ENDPOINTS:'[]'};}
 export function betaPort(value){const raw=value??'4180';if(typeof raw!=='string'||!/^\d{1,5}$/.test(raw)||Number(raw)<1024||Number(raw)>65535)throw Error('V2_PORT 1024–65535 aralığında olmalı.');return Number(raw);}
 export async function denyNetwork(){throw Error('Beta demo: harici araç ve model ağı kapalı.');}

@@ -2,7 +2,7 @@
 | ID | Alan | Durum / sonraki işlem |
 |---|---|---|
 | I-001 | F-018 güvenlik | Phase 2 hedefli HTTP/RBAC ve oturum iptali kapsamı yerel inceleme dalında giderildi; kaynak commit'i a5f1a31 exact-head core QA geçti. Tam browser/Windows güvenlik kabulü I-003 kapsamında bekliyor. |
-| I-002 | F-018 güvenlik | Açık: demo/outbound, backup/portable bütünlüğü ve lisans/bağımlılık incelemesi |
+| I-002 | F-018 güvenlik | Phase 3 hedefli demo/outbound, backup/portable ve kilitli bağımlılık kontrolleri ayrı inceleme dalında; exact-head core QA ve PR incelemesi bekliyor. Manuel Windows/provenance ve lisans kararı I-004/I-014. |
 | I-003 | F-019 QA | Açık: exact-head tüm core ve browser, Linux/Windows; geçmiş ortam checkout/DNS ve bağımlılık kısıtı |
 | I-004 | F-016 Windows | Açık: gerçek paket ve kullanıcı kabulü |
 | I-005 | F-017 performans | Açık: gerçek cihaz CPU/GPU/memory ölçümü, 3/7/12 ajan |
@@ -14,4 +14,5 @@
 | I-011 | Maliyet | Actions kullanıcı tarafından kapatılmış; önceki kuyruk/bütçe bağımsız doğrulanmadı |
 | I-012 | F-015 | Gerçek ayrı non-overwriting backup/recovery drill bekliyor |
 | I-013 | F-018 güvenlik | Açık: süreç genelindeki sekiz başarısız giriş/dakika sınırı meşru yerel kullanıcıları geçici engelleyebilir; ayrı politika ve test incelemesi gerekli. Oturum iptali önceden kabul edilmiş çalışan işi durdurmaz. |
+| I-014 | F-022 lisans | Açık: depo kökünde uygulama LICENSE yok. Three.js MIT bildirimi ve kilitli paket doğrulandı; bu, SYNTAGMA kodunun public dağıtım hakkını veya resmi Node binary/license kökenini kanıtlamaz. Sahip kararı ve Windows provenance kontrolü gerekli. |
 Sorunu kapanmış saymadan önce exact-head kanıtını ve ilgili test ID'sini ekle; ertelenen kapsamı silme.

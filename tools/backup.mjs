@@ -9,6 +9,7 @@ const FORMAT='syntagma-sqlite-backup/1',DB='workspace.sqlite',MANIFEST='manifest
 const tables=['meta','users','sessions','agents','jobs','events','projects','project_tasks','usage_log','mcp_runs','execution_runs'];
 async function regular(path){const s=await lstat(path);if(!s.isFile()||s.isSymbolicLink())throw Error('Normal dosya gerekli.');return s;}
 async function directory(path){const s=await lstat(path);if(!s.isDirectory()||s.isSymbolicLink())throw Error('Normal dizin gerekli.');}
+async function privateMode(path){if(process.platform==='win32')return;const s=await lstat(path);if(s.mode&0o077)throw Error('Yedek dizini ve dosyaları yalnız sahibine açık olmalı.');}
 async function privateFile(path){if(process.platform!=='win32')await chmod(path,0o600);}
 async function fingerprint(path){const s=await regular(path),hash=createHash('sha256');let bytes=0;for await(const chunk of createReadStream(path)){hash.update(chunk);bytes+=chunk.length;}if(bytes!==s.size)throw Error('Dosya boyutu değişti.');return {bytes,sha256:hash.digest('hex')};}
 function checkDb(db){
@@ -17,7 +18,7 @@ function checkDb(db){
  const rows=db.prepare('PRAGMA integrity_check').all();if(rows.length!==1||rows[0].integrity_check!=='ok'||db.prepare('PRAGMA foreign_key_check').get())throw Error('SQLite bütünlük kontrolü başarısız.');
 }
 async function noSidecars(path){for(const suffix of ['-wal','-shm','-journal']){try{await lstat(path+suffix);}catch(e){if(e.code==='ENOENT')continue;throw e;}throw Error('Yedek bağımsız SQLite dosyası olmalı; yan dosya bulundu.');}}
-async function verifyDb(path){await regular(path);await noSidecars(path);const db=new DatabaseSync(path,{readOnly:true});try{checkDb(db);}finally{db.close();}await noSidecars(path);}
+async function verifyDb(path){await regular(path);await privateMode(path);await noSidecars(path);const db=new DatabaseSync(path,{readOnly:true});try{checkDb(db);}finally{db.close();}await noSidecars(path);}
 async function fresh(dir,work){await mkdir(dir,{mode:0o700});try{return await work();}catch(e){await rm(dir,{recursive:true,force:true});throw e;}}
 async function standalone(path,restore=false){
  const db=new DatabaseSync(path);try{
@@ -26,7 +27,7 @@ async function standalone(path,restore=false){
   checkDb(db);
  }finally{db.close();}await privateFile(path);
 }
-async function manifest(dir){await directory(dir);const path=join(dir,MANIFEST),s=await regular(path);if(s.size>4096)throw Error('Manifest çok büyük.');const m=JSON.parse(await readFile(path,'utf8'));if(!m||m.format!==FORMAT||m.file!==DB||!Number.isSafeInteger(m.bytes)||m.bytes<1||!/^[a-f0-9]{64}$/.test(m.sha256)||typeof m.createdAt!=='string'||!Number.isFinite(Date.parse(m.createdAt)))throw Error('Geçersiz yedek manifesti.');return m;}
+async function manifest(dir){await directory(dir);await privateMode(dir);const path=join(dir,MANIFEST),s=await regular(path);await privateMode(path);if(s.size>4096)throw Error('Manifest çok büyük.');const m=JSON.parse(await readFile(path,'utf8'));if(!m||m.format!==FORMAT||m.file!==DB||!Number.isSafeInteger(m.bytes)||m.bytes<1||!/^[a-f0-9]{64}$/.test(m.sha256)||typeof m.createdAt!=='string'||!Number.isFinite(Date.parse(m.createdAt)))throw Error('Geçersiz yedek manifesti.');return m;}
 async function matches(path,m){const f=await fingerprint(path);if(f.bytes!==m.bytes||f.sha256!==m.sha256)throw Error('Yedek SHA-256 veya boyut uyuşmazlığı.');}
 export async function createBackup(source,dest){
  if(typeof backup!=='function')throw Error('Yedek oluşturmak için Node.js 22.16+ (22/24 LTS) gerekli.');

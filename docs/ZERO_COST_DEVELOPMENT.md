@@ -11,7 +11,7 @@ This candidate is based on the backup/recovery successor a820bba5dab9b66696302a3
 Requires Node 22.16+ (maintained 22/24 LTS), Git, locally installed Three.js. No cloud service or model access needed. Install ordinary free npm dependencies explicitly once, not from the QA runner:
 
 ```powershell
-npm.cmd install --ignore-scripts --no-package-lock
+npm.cmd ci --ignore-scripts --no-audit --no-fund
 npm.cmd run qa:local -- --core
 ```
 

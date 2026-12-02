@@ -22,7 +22,7 @@ export async function prepareBeta(root,{prepareOnly=false,source=process.env,run
  const env=qaEnv(source);delete env.CI;
  if(!stat(join(root,'node_modules','three'))){
   const cli=source.npm_execpath;if(typeof cli!=='string'||!isAbsolute(cli)||basename(cli)!=='npm-cli.js'||!stat(cli)?.isFile())throw Error('npm run beta:prepare veya npm run beta:launch komutunu kullanın.');
-  run('npm dependencies',[cli,'install','--ignore-scripts','--no-audit','--no-fund','--no-package-lock'],{root,env});
+  run('npm dependencies',[cli,'ci','--ignore-scripts','--no-audit','--no-fund'],{root,env});
  }
  dependencyVersions(root,false);if(!stat(join(root,'node_modules','three','build','three.module.js'))?.isFile())throw Error('Three.js kurulumu eksik.');
  run('local core acceptance',['tools/local-qa.mjs','--core'],{root,env});

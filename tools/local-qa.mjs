@@ -5,6 +5,7 @@ import {cpSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,realpathS
 import {join,resolve,dirname,relative,isAbsolute} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
+import {verifyThree} from './dependency-policy.mjs';
 const configs=['playwright.config.cjs','playwright.v2.config.cjs','playwright.company.config.cjs','playwright.integration.config.cjs','playwright.research.config.cjs','playwright.memory.config.cjs','playwright.mcp.config.cjs','playwright.project.config.cjs'];
 const allowed=new Set(['PATH','PATHEXT','SYSTEMROOT','WINDIR','COMSPEC','TEMP','TMP','TMPDIR','HOME','USERPROFILE','LOCALAPPDATA','APPDATA','LANG','LC_ALL','DISPLAY','WAYLAND_DISPLAY','XDG_RUNTIME_DIR','XDG_CACHE_HOME','PLAYWRIGHT_BROWSERS_PATH']);
 export function qaEnv(source=process.env){return {...Object.fromEntries(Object.entries(source).filter(([k])=>allowed.has(k.toUpperCase()))),CI:'true',ENABLE_LIVE:'0',SYNTAGMA_EXEC_ENABLED:'0',SYNTAGMA_MCP_ENDPOINTS:'[]'};}
@@ -31,7 +32,7 @@ export function snapshot(root,target){
  if(git(root,['rev-parse','HEAD']).trim()!==head||git(root,['status','--porcelain','--untracked-files=no']).trim())throw Error('Kaynak kopyalama sırasında değişti.');return head;
 }
 export function dependencyVersions(root,full){
- const versions={};for(const [name,wanted,manifest] of [['three','0.183.2','three/package.json'],...(full?[['playwright','1.58.0','@playwright/test/package.json']]:[])]){
+ const versions={};verifyThree(root);for(const [name,wanted,manifest] of [['three','0.183.2','three/package.json'],...(full?[['playwright','1.58.0','@playwright/test/package.json']]:[])]){
   let version;try{version=JSON.parse(readFileSync(join(root,'node_modules',manifest),'utf8')).version;}catch{throw Error('Yerel bağımlılık eksik: '+name);}
   if(version!==wanted)throw Error('Yerel bağımlılık sürümü uyuşmuyor: '+name+' (gerekli '+wanted+')');versions[name]=version;
  }return versions;

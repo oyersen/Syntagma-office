@@ -3,7 +3,7 @@ Push-Location (Join-Path $PSScriptRoot '..')
 try {
   & node tools/setup-local.mjs --check-runtime
   if ($LASTEXITCODE -ne 0) { throw 'Node runtime check failed.' }
-  & npm.cmd install --ignore-scripts --no-package-lock
+  & npm.cmd ci --ignore-scripts --no-audit --no-fund
   if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed.' }
   & npm.cmd run setup:local
   if ($LASTEXITCODE -ne 0) { throw 'Local configuration failed.' }

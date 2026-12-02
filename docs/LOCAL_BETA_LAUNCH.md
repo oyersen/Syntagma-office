@@ -4,7 +4,7 @@ User decision: zero additional paid services. This increment does not enable hos
 
 ## First Windows launch
 
-Install Node 22.16+ (22.x) or 24 LTS, Git and npm using official distributions. Use a clean new Git checkout:
+Install Node 22.16+ (22.x) or 24 LTS, Git and npm using official distributions. Use a clean new Git checkout. Missing Three.js is installed with locked `npm ci --ignore-scripts --no-audit --no-fund`:
 
 ```powershell
 git clone --branch release/v1-beta-local-only https://github.com/oyersen/Syntagma-office.git
@@ -17,6 +17,8 @@ On Linux/macOS replace npm.cmd with npm. Stop existing servers occupying QA port
 ## Safety and acceptance
 
 Node 22.16+ (22.x) or 24 required for launcher. Checks existing config and beta SQLite paths, missing .env with existing beta data fails instead of generating an incompatible password, existing .env is not overwritten. Checks configured application port before and after isolated core acceptance. Calls the current exact-commit local QA runner in core mode, then creates fresh config only on success. Launch passes only allowlisted OS environment, the explicitly parsed local admin password and port, and beta safety flags. It does not forward provider secrets or load the whole .env into the launched server. Actual start uses the normal persistent beta database and can update it as part of application operation; backup first if it contains important data. Preparation does not start or write the user's database. No change to existing password hashes. No full OS sandbox or adversarial filesystem protection; use a trusted private checkout and standard npm configuration. The launcher does not silently change port, skip failed QA, reset data or remove previous reports.
+
+Direct `npm run start:beta` now filters the application environment to the same basic OS variables, admin password and port. Even when the caller has live provider secrets or flags, beta dispatch remains demo only. This is an application guard and does not prevent other software on the host from using the network.
 
 ## Evidence
 

@@ -23,7 +23,7 @@ Eski 0.1–1.0 planı tarihsel olarak korunur. Tamamlanma için FEATURE_MATRIX.m
 - [x] Governance & Development Continuity (dokümantasyon katmanı; ürün kabulü değil)
 - [x] Security Audit Phase 1 (hedefli fixture kanıtı)
 - [x] Security Audit Phase 2 (F-018/I-001; yerel HTTP/RBAC ve oturum iptali hedefli kanıt; tam kabul değil)
-- [ ] Security kalan (I-002)
+- [x] Security Phase 3 hedefli sertleştirme (I-002; demo/outbound, backup, portable, dependency/license; tam kabul değil)
 - [ ] Tam integration/regression (F-019)
 - [ ] Windows, browser, performans ve recovery (I-003–005,I-012)
 - [ ] Beta release: tüm kapılar ve ayrı sürüm kararı; merge/yayın yok
