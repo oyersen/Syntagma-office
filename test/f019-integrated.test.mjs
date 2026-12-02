@@ -68,11 +68,11 @@ test('F-019.3/4 API cancellation respects ownership and never publishes a late r
  const job=await h.finished(response.data.id,owner);assert.equal(job.job.status,'cancelled');assert.equal(calls,1);assert.ok(!job.events.some(e=>['deliverable.ready','task.completed'].includes(e.kind)));
 });
 
-test('F-019.3 provider error, timeout and exhausted dependency budget do not complete',async t=>{
+test('F-019.3 provider error and exhausted dependency budget do not complete',async t=>{
  const owner={id:'owner',role:'ADMIN'};
- for(const failure of ['provider-error','timeout']){
+ for(const failure of ['provider-error']){
   const db=openDb(':memory:');t.after(()=>db.close());db.exec("UPDATE agents SET provider='fixture'");let calls=0;
-  const providers={ready:()=>true,run:async()=>{calls++;if(failure==='timeout')await wait(5);throw Error(failure);}};
+  const providers={ready:()=>true,run:async()=>{calls++;throw Error(failure);}};
   const wf=createWorkforce(db,providers,{delay:0,operations:createOperations(db)});
   const job=wf.submit({title:failure,agents:['atlas','nova','iris'],mode:'autonomous',confirmLive:true},owner);await job.done;
   assert.equal(db.prepare('SELECT status FROM jobs WHERE id=?').get(job.id).status,'failed');assert.equal(calls,1);
@@ -86,6 +86,24 @@ test('F-019.3 provider error, timeout and exhausted dependency budget do not com
  const job=wf.submit({title:'Sınırlı yenileme',agents:['atlas','nova','code','iris'],mode:'autonomous',confirmLive:true,contract},owner);await job.done;
  assert.equal(db.prepare('SELECT status FROM jobs WHERE id=?').get(job.id).status,'needs_review');assert.equal(calls,6);
  const events=db.prepare('SELECT kind FROM events WHERE job=?').all(job.id).map(e=>e.kind);assert.ok(events.includes('output.stale')&&events.includes('dependency.revalidated')&&events.includes('review.unresolved'));assert.ok(!events.includes('deliverable.ready'));
+});
+
+test('QA-023-03 runtime timeout rejects a late provider response without reviving the job',async t=>{
+ const db=openDb(':memory:');t.after(()=>db.close());db.exec("UPDATE agents SET provider='fixture'");
+ let calls=0,release,entered;const late=new Promise(r=>release=r),started=new Promise(r=>entered=r);
+ const providers={ready:()=>true,run:async(_id,r)=>{calls++;entered();await late;r.onUsage({input:99,output:99});return JSON.stringify({steps:[{agentId:'nova',task:'Geç plan'}]});}};
+ const wf=createWorkforce(db,providers,{delay:0,callTimeout:20,operations:createOperations(db)});
+ const job=wf.submit({title:'Geç yanıt',agents:['atlas','nova','iris'],mode:'autonomous',confirmLive:true},{id:'owner',role:'ADMIN'});
+ await started;await Promise.race([job.done,wait(1000).then(()=>{throw Error('Runtime timeout işlemedi');})]);
+ const status=()=>db.prepare('SELECT status FROM jobs WHERE id=?').get(job.id).status;
+ const events=()=>db.prepare('SELECT kind,text FROM events WHERE job=? ORDER BY seq').all(job.id);
+ assert.equal(status(),'failed');assert.equal(calls,1);
+ assert.deepEqual({...db.prepare('SELECT status,input_tokens,output_tokens FROM usage_log WHERE job=?').get(job.id)},{status:'failed',input_tokens:null,output_tokens:null});
+ assert.ok(events().some(e=>e.kind==='task.failed'&&e.text.includes('zaman aşımı')));
+ const before=events();release();await wait(30);
+ assert.equal(status(),'failed');assert.equal(calls,1);assert.deepEqual(events(),before);
+ assert.equal(db.prepare("SELECT count(*) n FROM events WHERE job=? AND kind IN ('deliverable.ready','task.completed','output.version')").get(job.id).n,0);
+ assert.equal(db.prepare('SELECT status,input_tokens,output_tokens FROM usage_log WHERE job=?').get(job.id).status,'failed');
 });
 
 test('F-019.3 abrupt application process loss interrupts persisted AQE work without a deliverable',async t=>{
