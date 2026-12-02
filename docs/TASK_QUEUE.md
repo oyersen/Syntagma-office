@@ -43,8 +43,8 @@ Release hedefli AQE PR #23 incelemeye açık; RC2 henüz merge edilmediğinden b
 
 | ID | Kodlama / hedefli test | Kalan kapı |
 |---|---|---|
-| F-019.1 | Proje `run` sözleşme aktarımı düzeltildi; gerçek HTTP şirket → proje → AQE → dashboard fixture geçti | Exact-head tam QA, bağımsız inceleme |
-| F-019.2 | Sözleşme, çıktı/bağımlılık sürümleri, normalize/validator/revizyon olayları ve token kayıtları restart sonrası eşleşti | Exact-head tam QA |
-| F-019.3 | API iptali, sağlayıcı hatası/zaman aşımı, ayrı süreç kesintisi ve çağrı bütçesi fixture geçti; yanlış `completed` yok | Exact-head tam QA |
+| F-019.1 | Proje `run` sözleşme aktarımı düzeltildi; gerçek HTTP şirket → proje → AQE → dashboard fixture ve kaynak `3f882de` tam yerel QA geçti | Bağımsız inceleme |
+| F-019.2 | Sözleşme, çıktı/bağımlılık sürümleri, normalize/validator/revizyon olayları ve token kayıtları restart sonrası eşleşti; tam yerel QA geçti | Bağımsız inceleme |
+| F-019.3 | API iptali, sağlayıcı hatası/zaman aşımı, ayrı süreç kesintisi ve çağrı bütçesi fixture geçti; yanlış `completed` yok; tam yerel QA geçti | Bağımsız inceleme |
 | F-019.4 | Yetkisiz 401, viewer yazma 403, sahip iptali, admin dashboard ve paylaşılan okuma doğrulandı | Tenant izolasyonu bu beta kapsamında yok |
 | F-019.5 | Sentetik AQE SQLite backup/verify/ayrı restore; kayıtlar eşleşti, kaynak ve mevcut hedef korunuyor | Gerçek kullanıcı verisi/Windows recovery kabulü ayrı |

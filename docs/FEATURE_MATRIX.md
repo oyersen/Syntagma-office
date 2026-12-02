@@ -20,7 +20,7 @@ Başlangıç envanteri: 2026-12-02, kaynak dal HEAD 96455ebfacf422e6a4ee6ba65438
 | F-016 | Windows portable | P | T | Bekliyor | PORTABLE_WINDOWS.md; Linux PE/manifest/paket köken hedefli, gerçek Windows başlangıç/ACL yok |
 | F-017 | Render performansı | K | T | Bekliyor | RENDER_PERFORMANCE.md; ölçüm bekliyor |
 | F-018 | Kimlik, RBAC, veri ve güvenlik | P | T | Bekliyor | SECURITY_AUDIT.md; hesap bazlı giriş limiti ve paket dosya hash'leri testli, bağımsız QA/Windows/lisans kabulü açık |
-| F-019 | Tam yerel kabul ve beta yayın | P | T | Bekliyor | USER_ACCEPTANCE.md, ZERO_COST_DEVELOPMENT.md; F-019.1–5 bütünleşik hedefli 24/24 Linux fixture geçti; exact-head/Windows/nihai kabul açık |
+| F-019 | Tam yerel kabul ve beta yayın | P | T | Bekliyor | USER_ACCEPTANCE.md, ZERO_COST_DEVELOPMENT.md; F-019.1–5 hedefli 24/24 ve `3f882de` exact-head tam yerel QA 263/263 Node, 8/8 Chromium geçti; Windows/Ollama/bağımsız ve nihai kabul açık |
 | F-020 | Çoklu ofis, bağımsız oda instance/izolasyonu | H | — | Bekliyor | VISION.md; mevcut oda geometri/ortak workspace bunu sağlamaz |
 | F-021 | Tam Workflow Studio, paralel/hibrit DAG, yönetici opsiyonelliği | H | — | Bekliyor | VISION.md; mevcut sıralı delegasyon kapsamı aşılmalı |
 | F-022 | Ticari tenant/ölçek, lisans ve dağıtım (F07,F10) | H | — | Bekliyor | ROADMAP.md; yerel beta dışı, ödeme/CI eski hedefi ADR-010'a tabi |
