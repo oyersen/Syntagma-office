@@ -3,9 +3,37 @@ const error=message=>Object.assign(new Error(message),{status:422});
 const ident=/^[A-Za-z_][A-Za-z0-9_]*$/;
 function sqlCheck(source,requiredTables){
  const statements=source.split(';').map(x=>x.trim()).filter(Boolean),tables=new Map(),refs=[];
- if(!statements.length||statements.length>16)throw error('SQL şema işlemi eksik veya sınırı aşıyor.');
- for(const statement of statements){const match=/^CREATE\s+TABLE\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([\s\S]+)\)$/i.exec(statement);if(!match)throw error('Yalnız sınırlı CREATE TABLE şeması statik olarak doğrulanır.');const name=match[1].toLowerCase();if(tables.has(name))throw error('SQL tablo adı tekrarlı.');const columns=new Set();const parts=match[2].split(/,(?![^()]*\))/).map(x=>x.trim());if(!parts.length||parts.length>64)throw error('SQL sütun sınırı aşıldı.');for(const part of parts){const fk=/^FOREIGN\s+KEY\s*\(([A-Za-z_][A-Za-z0-9_]*)\)\s+REFERENCES\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([A-Za-z_][A-Za-z0-9_]*)\)$/i.exec(part);if(fk){refs.push({from:name,column:fk[1].toLowerCase(),to:fk[2].toLowerCase(),target:fk[3].toLowerCase()});continue;}const column=/^([A-Za-z_][A-Za-z0-9_]*)\s+(INTEGER|INT|TEXT|REAL|BLOB|NUMERIC)(?:\s+(?:PRIMARY\s+KEY|NOT\s+NULL|UNIQUE))*?(?:\s+REFERENCES\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([A-Za-z_][A-Za-z0-9_]*)\))?$/i.exec(part);if(!column)throw error('Desteklenmeyen SQL sütun tanımı.');const col=column[1].toLowerCase();if(columns.has(col))throw error('SQL sütunu tekrarlı.');columns.add(col);if(column[3])refs.push({from:name,column:col,to:column[3].toLowerCase(),target:column[4].toLowerCase()});}tables.set(name,columns);}
- for(const ref of refs)if(!tables.get(ref.from)?.has(ref.column)||!tables.get(ref.to)?.has(ref.target))throw error('SQL yabancı anahtar hedefi veya sütunu eksik.');
+ if(!statements.length||statements.length>16||/['"`]|--|\/\*/.test(source))throw error('SQL şema işlemi eksik veya desteklenmiyor.');
+ const names=raw=>{const list=raw.split(',').map(x=>x.trim().toLowerCase());if(!list.length||list.some(x=>!ident.test(x))||new Set(list).size!==list.length)throw error('SQL anahtar sütunları geçersiz.');return list;};
+ const partsOf=raw=>{const parts=[];let depth=0,start=0;for(let i=0;i<raw.length;i++){if(raw[i]==='(')depth++;else if(raw[i]===')')depth--;else if(raw[i]===','&&depth===0){parts.push(raw.slice(start,i).trim());start=i+1;}if(depth<0||depth>1)throw error('Desteklenmeyen SQL parantez yapısı.');}if(depth)throw error('SQL parantezleri kapanmadı.');parts.push(raw.slice(start).trim());return parts;};
+ for(const statement of statements){
+  const match=/^CREATE\s+TABLE\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([\s\S]+)\)$/i.exec(statement);if(!match)throw error('Yalnız sınırlı CREATE TABLE şeması statik olarak doğrulanır.');
+  const name=match[1].toLowerCase();if(tables.has(name))throw error('SQL tablo adı tekrarlı.');
+  const columns=new Set(),keys=[],parts=partsOf(match[2]);let primary=false;
+  if(!parts.length||parts.length>64||parts.some(x=>!x))throw error('SQL sütun sınırı veya tanımı geçersiz.');
+  for(const part of parts){
+   const key=/^(PRIMARY\s+KEY|UNIQUE)\s*\(([^()]+)\)$/i.exec(part);
+   if(key){const cols=names(key[2]);if(/^PRIMARY/i.test(key[1])){if(primary)throw error('SQL birden fazla PRIMARY KEY içeriyor.');primary=true;}keys.push(cols);continue;}
+   const fk=/^FOREIGN\s+KEY\s*\(([^()]+)\)\s+REFERENCES\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^()]+)\)$/i.exec(part);
+   if(fk){const from=names(fk[1]),target=names(fk[3]);if(from.length!==target.length)throw error('SQL yabancı anahtar sütun sayısı uyuşmuyor.');refs.push({from:name,columns:from,to:fk[2].toLowerCase(),target});continue;}
+   const column=/^([A-Za-z_][A-Za-z0-9_]*)\s+(INTEGER|INT|TEXT|REAL|BLOB|NUMERIC)(.*)$/i.exec(part);
+   if(!column)throw error('Desteklenmeyen SQL sütun tanımı.');
+   const col=column[1].toLowerCase();if(columns.has(col))throw error('SQL sütunu tekrarlı.');columns.add(col);
+   let rest=column[3].trim(),unique=false,pk=false,notNull=false,reference=false;
+   while(rest){
+    let m;
+    if((m=/^PRIMARY\s+KEY\b/i.exec(rest))){if(primary||pk)throw error('SQL birden fazla PRIMARY KEY içeriyor.');primary=pk=true;keys.push([col]);}
+    else if((m=/^UNIQUE\b/i.exec(rest))){if(unique)throw error('SQL UNIQUE tekrarlı.');unique=true;keys.push([col]);}
+    else if((m=/^NOT\s+NULL\b/i.exec(rest))){if(notNull)throw error('SQL NOT NULL tekrarlı.');notNull=true;}
+    else if((m=/^REFERENCES\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^()]+)\)/i.exec(rest))){if(reference)throw error('SQL REFERENCES tekrarlı.');reference=true;const target=names(m[2]);if(target.length!==1)throw error('SQL yabancı anahtar sütun sayısı uyuşmuyor.');refs.push({from:name,columns:[col],to:m[1].toLowerCase(),target});}
+    else throw error('Desteklenmeyen SQL sütun kısıtı.');
+    rest=rest.slice(m[0].length).trim();
+   }
+  }
+  for(const key of keys)if(key.some(col=>!columns.has(col)))throw error('SQL PRIMARY KEY veya UNIQUE sütunu eksik.');
+  tables.set(name,{columns,keys});
+ }
+ for(const ref of refs){const from=tables.get(ref.from),to=tables.get(ref.to);if(!from||!to||ref.columns.some(col=>!from.columns.has(col))||ref.target.some(col=>!to.columns.has(col)))throw error('SQL yabancı anahtar hedefi veya sütunu eksik.');if(!to.keys.some(key=>key.length===ref.target.length&&key.every((col,i)=>col===ref.target[i])))throw error('SQL yabancı anahtar hedefi PRIMARY KEY veya UNIQUE değil.');}
  for(const table of requiredTables)if(!ident.test(table)||!tables.has(table.toLowerCase()))throw error('Zorunlu SQL tablosu eksik: '+table);
  return {tables:[...tables.keys()],foreignKeys:refs.length,mode:'static-only'};
 }

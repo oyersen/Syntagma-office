@@ -33,3 +33,5 @@ Release hedefli AQE PR #23 incelemeye açık; RC2 henüz merge edilmediğinden b
 | AQE-05 | Sınırlı revizyon, sürüm/neden kaydı | needs_review ve kriter korunumu fixture; bağımlı semantik teslimatlar ayrıca incelenmeli |
 | AQE-06 | Workflow Inspector | Görev geçmişi UI/browser ve RBAC regresyonu |
 | AQE-07 | NEXORA sentetik benchmark | Kaynak `9c56e85` tam Linux QA 247/247 Node, 8/8 Chromium geçti; gerçek Ollama UAT Antigravity Local, bağımsız QA açık; Cloud'da model çağrısı yok |
+| QA-023-01 | Kodlama ve hedefli regresyon geçti; tam QA bekliyor | FK hedefi tam sıralı PRIMARY KEY/UNIQUE (bileşik dahil); desteklenmeyen SQL reddedilir; bağımsız QA açık |
+| QA-023-02 | Kodlama ve hedefli regresyon geçti; tam QA bekliyor | Sürüm/bağımlılık/stale, bütçe içinde yenileme ve ikinci denetim kapısı; Inspector ayrımı; bağımsız QA açık |
