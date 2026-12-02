@@ -1,4 +1,9 @@
 # Roadmap
+
+## Tarihsel v0.1–1.0 planı
+
+Aşağıdaki işaretler ilk MVP planının o tarihteki görünümüdür. Güncel v2 kod, kabul veya maliyet yetkisi değildir; örneğin SQLite/3D/iptal artık kodda olsa da bu tarihsel kutular değiştirilmez. React/Ant Design, ödeme ve CI/CD bugünkü beta görevi değildir. Güncel durum bu belgenin sonraki bölümünde, kimlikler [FEATURE_MATRIX.md](FEATURE_MATRIX.md) içinde yer alır.
+
 ## 0.1 — Foundation
 - [x] Claw3D ve OpenClaw LICENSE/README/package ve mimari incelemesi
 - [x] Temel dokümanlar ve modüler iskelet
@@ -18,18 +23,23 @@
 ## 1.0 — Commercial
 - [ ] Tenant izolasyonu, kimlik ve RBAC, ödeme, lisans/SBOM/asset denetimi, gizlilik, penetrasyon testi, CI/CD.
 
-## 2026-12-02 — Güncel yürütme sırası (yerel beta)
-Eski 0.1–1.0 planı tarihsel olarak korunur. Tamamlanma için FEATURE_MATRIX.md ve TEST_MATRIX.md esas. Başlangıç planı: Foundation → Immersive Workforce → Avatar Engine → Autonomous Workforce → Company Builder → Integration Hub → Agent Memory → Visual Excellence I–III → Live Integration I–II → Native Runtime → Native Runtime Acceptance → User Acceptance & Release. Modüler kod mevcut; tüm aşamalar kabul edilmiş değildir.
-- [x] Governance & Development Continuity (dokümantasyon katmanı; ürün kabulü değil)
-- [x] Security Audit Phase 1 (hedefli fixture kanıtı)
-- [x] Security Audit Phase 2 (F-018/I-001; yerel HTTP/RBAC ve oturum iptali hedefli kanıt; tam kabul değil)
-- [x] Security Phase 3 hedefli sertleştirme (I-002; demo/outbound, backup, portable, dependency/license; tam kabul değil)
-- [ ] Tam integration/regression (F-019)
-- [ ] Windows, browser, performans ve recovery (I-003–005,I-012)
-- [x] RC2 final hardening kodu ve Linux exact-head QA (QA-022-01, I-013, I-012 sentetik, I-004 Linux bölümü, I-014 inceleme, ADR-012); bağımsız QA ayrı.
-- [ ] Sahip uygulama lisans kararı; gerçek Windows portable/ACL ve kullanıcı makinesi recovery kabulü.
-- [x] Ürün sahibi Agent Intelligence & Quality Assurance / AQE-01–07 fazını onayladı; ayrı `feature/agent-quality-engine` dalı RC2 HEAD `30c6219` temelinde.
-- [x] AQE hedefli ve kaynak `9c56e85` tam yerel QA (247 Node, 8 Chromium); bağımsız QA ayrı.
-- [ ] AQE teknik kabul: bağımsız inceleme, Antigravity Local gerçek Ollama UAT ve ürün sahibi kararı; RC2 yayın kapıları ayrı.
-- [ ] Beta release: tüm kapılar ve ayrı sürüm kararı; merge/yayın yok
-- [ ] Nihai vizyon boşlukları: F-020/F-021, gerçek entegrasyonlar, ticari kapsam (F-022); ADR-010 geçerli, ücretli hizmet/CI hedefi aktif değil.
+## Güncel yerel beta ve sonraki hedefler — 2026-12-02, kaynak `0acc0c1`
+
+Durumlar birbirine eşit değildir: **geliştirildi** kaynakta bulunur; **kısmi** hedefin yalnız alt kümesini karşılar; **kabul bekliyor** çalıştırılmamış veya bağımsız doğrulanmamış kapıdır; **gelecek hedef** ayrı faz kararı gerektirir. Esas kod envanteri [FEATURE_MATRIX.md](FEATURE_MATRIX.md), test SHA ve platformları [TEST_MATRIX.md](TEST_MATRIX.md), aktif görev [TASK_QUEUE.md](TASK_QUEUE.md) içindedir. Bu belgesel eşleme yeni test çalıştırmadı.
+
+| Grup | Geliştirme durumu | Açık kabul/karar |
+|---|---|---|
+| F-001, F-003, F-008, F-010, F-011, F-014, F-015, F-017 | İlgili beta modülleri geliştirildi; kod varlığı tam ürün kapsamı değildir. | Bağımsız QA, görsel/hedef cihaz performansı, gerçek kullanıcı recovery ve yayın kapıları ilgili ID'ye göre açık. |
+| F-002, F-004–007, F-009, F-012–013, F-016, F-018, F-023 | Kısmi: 3D tek ofis, Agent Studio alt kümesi, sıralı workforce, şirket/hafıza/araç/sağlayıcı ve AQE beta sınırları. | Gerçek Windows/ACL, Ollama/CLI, güvenlik ve bağımsız QA; kapsam boşlukları FEATURE_MATRIX ve KNOWN_ISSUES'ta. |
+| F-019 / F-019.1–5, QA-023-03 | Bütünleşik fixture, timeout ve Linux exact-head tam QA kaydedildi; kaynak `a217111` Node 264/264, Chromium 8/8. | Gerçek Windows, Ollama, bağımsız QA, kullanıcı recovery ve ürün sahibi nihai kabulü açık. |
+
+### Mevcut beta için kabul sırası
+
+1. PR #21/#22/#23 bağımsız QA bulgularını güncel kaynakla karşılaştır; doğrulanan açık kusurları ilgili PR'da gider. I-009 mimari/belge eşlemesi ürün kodu değiştirmez.
+2. AQE/F-019 için güncel exact-head yerel kanıtı koru; Antigravity Local erişince gerçek Windows 8.3 ve Ollama NEXORA kabulünü ayrı kaydet. Sintaks, statik SQL ve sentetik fixture gerçek teslimat kalitesi sayılmaz.
+3. I-003–005, I-012 ve I-014: Windows core/full ve portable/ACL, hedef cihaz FPS/bellek, kullanıcı makinesi kurtarma; uygulama lisansı ve haklar için sahip kararı. Gerçek erişim yoksa kapıyı açık bırak.
+4. Ancak tüm gerekli kapılar geçtiğinde ürün sahibi ayrı beta merge/yayın kararı verir. Bu yol haritası o kararı vermez; ADR-010 sıfır ek ücret ve Actions yasağı sürer.
+
+### Ayrı faz gerektiren gelecek hedefler
+
+F-020 çoklu ofis, oda instance izolasyonu ve ajan prototipleri; F-021 tam Workflow Studio, paralel/hibrit DAG ve isteğe bağlı yönetici; I-006 gerçek API/CLI/worker entegrasyon kabulü; F-022 ticari tenant/ölçek/lisans/dağıtım. Bunlar mevcut beta tamamlanmış işleri değildir. Aralarındaki kesin geliştirme sırası, maliyet veya lisans kararı bu belgeyle onaylanmaz; yeni fazın kapsamı ürün sahibi tarafından belirlenir. Ürün fikirleri havuzu bu yol haritasının kaynağı değildir.

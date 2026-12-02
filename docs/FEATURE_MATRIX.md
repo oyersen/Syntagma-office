@@ -1,5 +1,7 @@
 # Özellik ve kabul matrisi
 Başlangıç envanteri: 2026-12-02, kaynak dal HEAD 96455ebfacf422e6a4ee6ba65438f18d1db0d5f8. Kod durumu dosya ağacı ve modül belgeleri üzerinden; bu çalışma test çalıştırmadı. IDs kalıcıdır; F01–F10 eski REQUIREMENTS.md kimlikleri korunur. **K**: kod mevcut (tam kapsam değil); **P**: kısmi; **H**: hedef/doğrulanmadı. **T**: hedefli test belgesi/dosyası var (geçti anlamına gelmez); **—**: kanıt yok. Tüm nihai kabul bekliyor.
+
+I-009 belge eşlemesi (PR #23, kaynak `0acc0c1`): [REQUIREMENTS.md](REQUIREMENTS.md) tarihsel F01–F10'u aşağıdaki F-001–023 kimliklerine bağlar; [ARCHITECTURE.md](ARCHITECTURE.md) gerçek v2 modüllerini gösterir. Bu eşleme tablo kod/test/kabul durumlarını değiştirmez; güncel sonuç TEST_MATRIX'dedir.
 | ID | Özellik | Kod | Test | Kabul | Kaynak / kapsam |
 |---|---|---|---|---|---|
 | F-001 | Temel görev/sağlayıcı/kalıcılık (F01–F06) | K | T | Bekliyor | V2_IMPLEMENTATION.md; test/office.test.mjs |

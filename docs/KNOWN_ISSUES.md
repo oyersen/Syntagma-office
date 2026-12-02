@@ -9,7 +9,7 @@
 | I-006 | F-012,F-013 | Açık: gerçek sağlayıcı/CLI/worker kabulü yok; maliyet politikası ve açık izin zorunlu |
 | I-007 | F-020,F-021 | Ürün hedefi boşluğu: çoklu ofis, oda izolasyonu, instance/prototip, paralel/hibrit, yönetici opsiyonelliği; mevcut beta bunları kanıtlamaz |
 | I-008 | F-022 | Ticari tenant, lisans/SBOM, public güvenlik beta dışında; ödeme/CI eski hedefleri ADR-010'a tabi |
-| I-009 | Doküman | ARCHITECTURE/REQUIREMENTS v0.1 tarihsel; güncel matrise bağlantı eklendi; tam yeniden modelleme sonraki ayrı iş |
+| I-009 | Doküman | PR #23 üzerinde ARCHITECTURE/REQUIREMENTS v0.1 korunup güncel v2 kaynak haritası, F01–F10 ↔ F-001–023 eşlemesi ve ROADMAP durum ayrımı eklendi. Yerel bağlantı/kimlik kontrolü geçti; bağımsız inceleme açık. Bu işlem ürün kabulü değildir. |
 | I-010 | Süreklilik | Önceki sohbetin tam dökümü erişilemedi; yeni kayıtlardaki hedefler kaynaklarla karşılaştırılmalı |
 | I-011 | Maliyet | Actions kullanıcı tarafından kapatılmış; önceki kuyruk/bütçe bağımsız doğrulanmadı |
 | I-012 | F-015 | Sentetik Linux gerçek create/verify/restore tatbikatı geçti; kaynak ve mevcut hedef değişmedi. Kullanıcı makinesi/Windows ACL ve gerçek veri cutover kabulü açık. |

@@ -1,5 +1,7 @@
 # RC2 görev kuyruğu
 
+I-009 (ADR-014, PR #23): güncel v2 mimari/gereksinim/yol haritası belge eşlemesi geliştirildi; tarihsel MVP ve F kimlikleri korundu. Yerel belge bağlantı/kimlik kontrolü geçti; bağımsız inceleme bekler. Ürün QA veya nihai kabul sonucu değildir. Güncel HEAD ve açık kapılar için HANDOVER/TEST_MATRIX kullanılır.
+
 Kaynak dal: `audit/security-phase-3`; inceleme PR #22, hedef `release/v1-beta-local-only`. Phase 2 PR #21 bağımsız QA için açık kalır. Bu tablo kodlamayı, QA'yı ve nihai kabulü ayrı izler.
 
 | ID | Sorumlu / durum | Kanıt ve sonraki kapı |

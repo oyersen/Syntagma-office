@@ -42,7 +42,7 @@ GitHub resmi proje hafızasıdır; sohbet yalnız yardımcı bağlamdır. Bir ç
 | `docs/TASK_QUEUE.md` | Aktif görevler, kimlikler, açık kapılar. |
 | `docs/PROJECT_STATE.md`, `docs/HANDOVER.md` | Güncel durum ve bir sonraki oturumun somut başlangıcı. |
 | `docs/FEATURE_MATRIX.md` | F-001–023 envanteri, kod/test/kabul ayrımı; tarihsel F01–F10 korunur. |
-| `docs/ARCHITECTURE.md`, `docs/REQUIREMENTS.md` | Tarihsel v0.1 ve ekleri; güncel v2 kaynakları/modül belgeleriyle birlikte okunur. |
+| `docs/ARCHITECTURE.md`, `docs/REQUIREMENTS.md` | Tarihsel v0.1 korunur; I-009 güncel v2 kaynak haritası ve F-001–023 eşlemesi içerir. Gerçek HEAD ve modül kaynaklarıyla birlikte okunur. |
 | `docs/DEVELOPMENT_RULES.md`, `docs/ZERO_COST_DEVELOPMENT.md` | İş yapma standardı ve maliyet/sürüm sınırları. |
 | `docs/TEST_MATRIX.md`, `docs/QA_REPORT.md` | Kaynak SHA, ortam, test ve doğrulanmamış kapılar. |
 | `docs/KNOWN_ISSUES.md` | Açık bulgular ve teknik borç. |
@@ -117,7 +117,7 @@ Maliyet / yetki sınırı:
 
 ## 9. Dokümantasyon iyileştirme işi (ayrı öneri, ürün kodu değişmez)
 
-Bu rehberin entegrasyonu aşağıdaki kapsamlı mimari/belge yenileme işinin onayı değildir. Codex için sonraki ayrı dokümantasyon çalışması önerisi:
+Bu bölüm ADR-014 entegrasyonu sırasındaki tarihsel öneri kaydıdır. Ürün sahibi sonradan I-009 mimari/belge uyumunu ayrıca yetkilendirdi; ARCHITECTURE, REQUIREMENTS ve ROADMAP güncel v2 kaynaklarına yalnız belgesel olarak eşlendi. Aşağıdaki ilk kontrol listesi kaydı silinmez:
 - `AGENTS.md` içindeki playbook bağlantısını ve rol sınırlarını koru; mevcut zorunlu giriş noktalarını silme.
 - `ARCHITECTURE.md` ve `REQUIREMENTS.md` için güncel v2 haritası oluştur; tarihsel MVP bölümlerini işaretle, silme. Uygulama kaynaklarıyla doğrulanmayan özellikleri hedef olarak ayır.
 - ROADMAP/TASK_QUEUE/PROJECT_STATE/HANDOVER kayıtlarında güncel kaynak ve kabul kapılarının uyumunu sağla. Yeni görev, mimari karar, lisans veya kapsam uydurma.
