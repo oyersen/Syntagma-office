@@ -1,6 +1,7 @@
 # Agent Quality Engine (AQE) — Agent Intelligence & Quality Assurance
 
 Ürün sahibi AQE fazını onayladı. Teknik kabul bekliyor. Temel commit: `30c6219f668f49339dea88ef17bb1af9554c2fca` (`audit/security-phase-3` / PR #22). AQE dalı `feature/agent-quality-engine`; RC2 PR #21/#22 değiştirilmiyor.
+İnceleme PR #23, `release/v1-beta-local-only` hedefli ve henüz birleşmemiş RC2 commit'lerini de içeriyor; AQE farkı `b97b75a` commit'inden başlıyor.
 
 ## Sahipten aktarılan gerçek yerel UAT
 

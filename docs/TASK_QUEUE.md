@@ -22,6 +22,7 @@ Kaynak dal: `audit/security-phase-3`; inceleme PR #22, hedef `release/v1-beta-lo
 ## AQE — ayrı geliştirme dalı
 
 Temel commit `30c6219f668f49339dea88ef17bb1af9554c2fca`; `feature/agent-quality-engine`. RC2 PR #21/#22 açık ve değişmeden kalır. Ürün sahibi fazı onayladı, teknik kabul bekliyor.
+Release hedefli AQE PR #23 incelemeye açık; RC2 henüz merge edilmediğinden bağımlı commit'ler PR farkında görünür. Kaynak `9c56e85` tam yerel QA geçti; bağımsız QA/gerçek Ollama kabulü açık.
 
 | ID | Kodlama | Test ve açık kapı |
 |---|---|---|

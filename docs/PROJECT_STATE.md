@@ -9,6 +9,7 @@
 - Kaynak commit `31d809e` tam yerel QA'da syntax 142/0, Node 238/238, setup/beta smoke ve 8/8 Chromium geçti; Linux'ta resmi Node ile 69 dosyalı Windows portable paket birleştirme/doğrulama geçti. TEST_MATRIX.md. Gerçek Windows, ACL, bağımsız QA ve uygulama lisans kararı olmadan RC2 yayın kabulü yok.
 - AQE-01–07 ürün sahibi onaylı yeni faz, teknik kabul bekliyor. `feature/agent-quality-engine` dalı `30c6219` RC2 commit'inden açıldı. Sözleşme, validator, sınırlı revizyon ve Workflow Inspector geliştirildi; NEXORA UAT yalnız sahibin aktardığı kanıttır. Cloud gerçek Ollama/model çağrısı yapmadı. AGENT_QUALITY_ENGINE.md.
 - AQE kaynak `9c56e85` tam yerel QA'da syntax 146/0, Node 247/247, beta smoke ve 8/8 Chromium geçti; ilk 7/8 browser koşusu saklıdır. TEST_MATRIX.md. Kod ve yerel QA tamam; bağımsız QA, gerçek Ollama ve ürün sahibi teknik kabulü bekliyor.
+- AQE PR #23 release hedefli incelemeye açık; PR #21/#22 geçmişi korundu. AQE kodlaması ve Linux yerel QA tamam, gerçek Ollama/bağımsız QA/ürün sahibi teknik kabulü açık.
 - Sıradaki: PR #22 bağımsız QA, I-003/I-004 gerçek Windows portable/ACL kabulü, I-012 kullanıcı makinesi kurtarma, I-014 ürün lisansı için sahip kararı. Ancak tüm kapılar geçince ayrı sürüm kararı.
 - Engeller: tam checkout/bağımlılık ve tarayıcı ortamı geçmişte eksik; Windows kullanıcı testi yapılmadı; gerçek sağlayıcı/CLI doğrulanmadı. QA otomasyonu bağımsız ve salt okunur; saatlik. Actions kapalı kullanıcı bildirimi, eski kuyruk bağımsız doğrulanmadı.
 - Maliyet: ADR-010. Hiçbir gerçek model çağrısı, hosted CI, merge/yayın yok.
