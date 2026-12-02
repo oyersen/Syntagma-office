@@ -11,5 +11,6 @@ test('company template preview, explicit installation and autonomous preset',asy
  await page.screenshot({path:'test-results-company/company-installed.png',fullPage:true});
  await page.getByRole('button',{name:'Bu ekiple görev oluştur'}).click();await expect(page.locator('#jobmode')).toHaveValue('autonomous');await expect(page.locator('#pickagents .selected')).toHaveCount(4);
  await page.locator('#runjob').click();await expect(page.locator('#labels .avatar-label')).toHaveCount(7);await expect(page.locator('#timeline')).toContainText('Simülasyon tamamlandı.',{timeout:30000});await page.screenshot({path:'test-results-company/company-office.png',fullPage:true});
+ await page.locator('[data-view=tasks]').click();await page.locator('#joblist details').first().locator('summary').click();await expect(page.locator('.workflow-inspector')).toContainText('Task Contract');await expect(page.locator('.workflow-inspector')).toContainText('CEO planı');await expect(page.locator('.workflow-inspector')).toContainText('Token ve yanıt süreleri');
  expect(errors).toEqual([]);
 });

@@ -18,3 +18,17 @@ Kaynak dal: `audit/security-phase-3`; inceleme PR #22, hedef `release/v1-beta-lo
 - Geliştirme ajanı kod ve ilgili Markdown kayıtlarını commit eder; QA ajanı bağımsız, salt okunur doğrular ve bulguyu `QA-PR-NN` kimliğiyle bildirir; yönetim ajanı açık karar ve kabul kapılarını izler. QA ref, test veya kabul kriterini değiştirmez.
 - Bir bulguya yanıtta aynı ID ve düzeltme commit'i kullanılır. Başarısız/çalıştırılmamış test başarı diye bildirilmez. PR #21 ve #22 geçmişi korunur; merge, yayın ve Actions ayrı sahip yetkisi ve kapıları gerektirir.
 - Kısa yorumlar belgelerin yerine geçmez; kalıcı durum HANDOVER, TEST_MATRIX, KNOWN_ISSUES ve bu kuyrukta tutulur. Gizli bilgi veya kullanıcı verisi yorumlara eklenmez.
+
+## AQE — ayrı geliştirme dalı
+
+Temel commit `30c6219f668f49339dea88ef17bb1af9554c2fca`; `feature/agent-quality-engine`. RC2 PR #21/#22 açık ve değişmeden kalır. Ürün sahibi fazı onayladı, teknik kabul bekliyor.
+
+| ID | Kodlama | Test ve açık kapı |
+|---|---|---|
+| AQE-01 | Task Contract ve geriye uyumlu SQLite kayıt | Hedefli fixture; gerçek kullanıcı sözleşmesi kabulü bekler |
+| AQE-02 | Zorunlu uzman/teslimat kapsama kontrolü | Eksik/mükerrer/izin dışı plan regresyonu |
+| AQE-03 | Teslimat zarfı, biçim ve boyut | Metin/Markdown/JSON/SQL/JS fixture; semantik metin değerlendirmesi sınırlı |
+| AQE-04 | Deterministik statik gate | FK/JSON/JS, model onayı geçersiz sonucu aşamaz; gerçek model kalite kabulü açık |
+| AQE-05 | Sınırlı revizyon, sürüm/neden kaydı | needs_review ve kriter korunumu fixture; bağımlı semantik teslimatlar ayrıca incelenmeli |
+| AQE-06 | Workflow Inspector | Görev geçmişi UI/browser ve RBAC regresyonu |
+| AQE-07 | NEXORA sentetik benchmark | Gerçek Ollama UAT Antigravity Local; Cloud'da model çağrısı yok |

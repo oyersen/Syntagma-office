@@ -28,5 +28,7 @@ Eski 0.1–1.0 planı tarihsel olarak korunur. Tamamlanma için FEATURE_MATRIX.m
 - [ ] Windows, browser, performans ve recovery (I-003–005,I-012)
 - [x] RC2 final hardening kodu ve Linux exact-head QA (QA-022-01, I-013, I-012 sentetik, I-004 Linux bölümü, I-014 inceleme, ADR-012); bağımsız QA ayrı.
 - [ ] Sahip uygulama lisans kararı; gerçek Windows portable/ACL ve kullanıcı makinesi recovery kabulü.
+- [x] Ürün sahibi Agent Intelligence & Quality Assurance / AQE-01–07 fazını onayladı; ayrı `feature/agent-quality-engine` dalı RC2 HEAD `30c6219` temelinde.
+- [ ] AQE teknik kabul: hedefli ve tam local QA, bağımsız inceleme, Antigravity Local gerçek Ollama UAT; RC2 yayın kapıları ayrı.
 - [ ] Beta release: tüm kapılar ve ayrı sürüm kararı; merge/yayın yok
 - [ ] Nihai vizyon boşlukları: F-020/F-021, gerçek entegrasyonlar, ticari kapsam (F-022); ADR-010 geçerli, ücretli hizmet/CI hedefi aktif değil.

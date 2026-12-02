@@ -16,4 +16,5 @@
 | I-013 | F-018 güvenlik | Global limiter hesap başına sınıra dönüştürüldü; bilinmeyen ad akışı admini kilitlemiyor. Bilinen hesabın 60 sn kilitlenmesi ve yerel kötü niyetli süreç riski kalır; bağımsız QA bekliyor. Önceden kabul edilmiş çalışan iş oturum iptalinde durmaz. |
 | I-014 | F-022 lisans | Three.js MIT/npm advisory ve resmi Node v24.22.3 x64 ZIP imza/checksum incelendi. Kök uygulama LICENSE yok; kamuya dağıtım için sahip seçimi, katkı/asset hakları ve gerçek Windows paket kaynağı kabulü açık. |
 | QA-022-01 | PR #22 P2 | Resmi npm tarball SHA-512 doğrulamasından dört Three.js dosya SHA-256 değeri türetildi; kurulu ve portable içerik değiştirilmesi reddediliyor. Kaynak `31d809e` tam QA geçti; bağımsız QA bekliyor. |
+| AQE-01–07 | F-023 | Kod/fixture aşaması; gerçek Ollama UAT ve bağımsız QA bekliyor. Statik SQL sınırlı CREATE TABLE grameri, JS yalnız syntax, metin semantiği garanti değil. Üst teslimat revizyonundan sonra alt çıktılar deterministik tekrar kontrol edilir; semantik eskime riski insan incelemesinde kalır. |
 Sorunu kapanmış saymadan önce exact-head kanıtını ve ilgili test ID'sini ekle; ertelenen kapsamı silme.

@@ -1,0 +1,30 @@
+# Agent Quality Engine (AQE) — Agent Intelligence & Quality Assurance
+
+Ürün sahibi AQE fazını onayladı. Teknik kabul bekliyor. Temel commit: `30c6219f668f49339dea88ef17bb1af9554c2fca` (`audit/security-phase-3` / PR #22). AQE dalı `feature/agent-quality-engine`; RC2 PR #21/#22 değiştirilmiyor.
+
+## Sahipten aktarılan gerçek yerel UAT
+
+Antigravity Local, NEXORA Digital / Verde Coffee senaryosunda 12 demo UAT için 8 PASS, 4 PARTIAL bildirdi. Yedi ajan yerel Ollama inference yaptı (Qwen 2.5 7B, Qwen 2.5 Coder 7B, Qwen 2.5 3B). Delegasyon, bağlam aktarımı, SQLite ile doğrulanmış SQL, syntax kontrolünden geçmiş Express.js, denetçinin bilinçli FK hatasını bulması, revizyon ve ikinci başarısız denetimde needs_review gözlemlendi. Tam raporlar bu çalışma alanında görülmedi; bu rakamlar sahibin bildirimidir, bu dalın bağımsız QA kanıtı değildir. Cloud'da gerçek model çağrısı yapılmadı.
+
+## Uygulama
+
+- **AQE-01:** İsteğe bağlı `contract` alanı amaç, gereksinimler, kabul kriterleri, zorunlu uzman ID'leri ve teslimat biçimlerini tanımlar. Girdi doğrulanıp derin dondurulur, `job_contracts` SQLite tablosuna iş ile atomik yazılır. Önceki otonom görevler başlıktan varsayılan sözleşme alır; manuel akış aynı kalır. CEO/denetçi tam sözleşmeyi, uzman yalnız ilgili kriter ve kendisine ait teslimat türlerini alır.
+- **AQE-02:** Plan JSON'u seçili uzmanlar, mükerrer ID, görev metni, zorunlu uzman ve teslimat kapsaması açısından doğrulanır. Yalnız kullanıcı sözleşmesindeki zorunlu uzmanlar zorunludur; diğer seçili çalışanlar atlanabilir.
+- **AQE-03/04:** Açık sözleşme için uzman `{"deliverables":[{"id":"...","content":"..."}]}` zarfı döndürür. Text/Markdown, JSON, SQL ve JavaScript biçimleri, boyut ve zorunlu kapsam denetlenir. JSON için yapı/gerekli alanlar; SQL için yalnız desteklenen CREATE TABLE sözdiziminin statik tablo ve FK tutarlılığı; JavaScript için `node --check` syntax kontrolü kullanılır. Üretilen JavaScript/SQL çalıştırılmaz. Tek kısa meta-vaat, yapı ve boyut denetimiyle birlikte reddedilir. Metin semantiği veya JavaScript güvenliği otomatik kanıtlanmaz. Desteklenmeyen SQL grameri güvenli biçimde reddedilir.
+- **AQE-05:** Validator sonucu çıktı sürümüyle olay kaydına girer. Model denetçisi approve dese bile zorunlu gate başarısızsa bir sınırlı revizyon istenir. Revizyon nedeni, uzman, kriter ve sürüm kaydedilir. Sonraki uzmanların çıktıları tekrar deterministik denetlenir. İkinci turda hata veya denetçi ret kararı `needs_review` üretir. Eski çağrı bütçesi (`ajan sayısı + 2`), canlı günlük limit ve iptal kontrolü korunur. Yapısal revalidation, semantik olarak eski bağlamla yazılmış sonraki teslimatları bütünüyle yeniden üretmez; bu risk bağımsız incelemeye açıktır.
+- **AQE-06:** Görev geçmişindeki Workflow Inspector, kayıtlı sözleşme, plan, atamalar, bağlam olayları, çıktı sürümleri, validator, denetçi, revizyon ve kullanım kaydındaki token/süre bilgilerini gösterir. Ham sağlayıcı kimlik bilgileri bu endpoint'e eklenmez; DOM metin olarak doldurulur.
+- **AQE-07:** NEXORA/Verde senaryosundan türetilen sentetik fixture'lar plan kapsamını, SQL FK hatasını, JSON/JS hatalarını, model onayını aşan kalite kapısını, kriterlerin revizyonda korunmasını ve needs_review durumunu tekrarlar. Gerçek Ollama kabulü Antigravity Local tarafından ayrıca yapılacak.
+
+## API örneği
+
+Otonom `/api/jobs` POST gövdesine isteğe bağlı `contract` eklenir. `requiredExperts` ve `agentId` mevcut seçili üretim ajanlarının ID'leridir. Örnek:
+
+```json
+{"title":"Verde şeması","agents":["atlas","nova","iris"],"mode":"autonomous","contract":{"purpose":"Müşteri ve sipariş şeması","requirements":["Siparişler müşteriye bağlı"],"acceptanceCriteria":["FK geçerli"],"requiredExperts":["nova"],"deliverables":[{"id":"schema","agentId":"nova","format":"sql","requiredTables":["customers","orders"]}]}}
+```
+
+Bu biçim yapı ve sınır sözleşmesidir. Gerçek sağlayıcı onayı (`confirmLive`) ve mevcut RBAC aynen geçerlidir. Sözleşmedeki kişi, ad ve içerikler kullanıcı verisidir; paylaşmadan önce gözden geçirilmelidir.
+
+## Kabul ayrımı
+
+Kod ve fixture testleri teknik ön kanıttır. Başarılı tam yerel QA ayrıca TEST_MATRIX.md'ye kaydedilir. Bağımsız QA, gerçek Antigravity Local Ollama UAT, gizlilik, Windows/RC2 yayın kapıları ve ürün sahibinin kabulü yapılmadan faz teknik olarak kabul edilmiş veya yayınlanabilir sayılmaz.

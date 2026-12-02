@@ -26,3 +26,6 @@ GET /health, GET /api/state, POST /api/tasks {task,providers:{planner,maker,revi
 
 ## 2026-12-02 — Sürüm notu
 Bu belge tarihsel v0.1 temelini korur. Güncel yerel beta kapsamı için V2_IMPLEMENTATION.md, INTEGRATED_ACCEPTANCE.md, VISION.md, FEATURE_MATRIX.md, PROJECT_STATE.md ve DECISIONS.md (ADR-010/011) kullanılır. Mevcut kod varlığı nihai kabul değildir; önceki maliyet/CI veya gerçek hesap beklentileri ADR-010'a tabidir.
+
+## AQE / v2 ek mimari (ürün sahibi onaylı, teknik kabul bekliyor)
+`workforce.mjs` kuyruk, canlı çağrı bütçesi, iptal ve kayıt sınırlarını korur. `task-contract.mjs` isteğe bağlı görev sözleşmesini doğrular; `autonomous.mjs` CEO planını ve sınırlı revizyonu yürütür; `quality-gates.mjs` üretim çıktısını çalıştırmadan biçim/şema/syntax açısından denetler. Sözleşme `job_contracts` tablosunda atomik, olaylar `events` tablosunda ve token/süre verisi `usage_log` tablosunda saklanır. V2 görev geçmişi Workflow Inspector ile bunları okur; mevcut ortak yerel workspace RBAC sınırı geçerlidir. SQL statik kontrol ve JS syntax işlevsel veya güvenlik kabulü değildir. AGENT_QUALITY_ENGINE.md ayrıntıyı ve kanıt sınırını açıklar.

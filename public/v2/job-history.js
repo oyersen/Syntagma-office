@@ -9,11 +9,22 @@ export function createJobHistory({root,search,status,count,clear,eventRow,loadEv
  const doc=root.ownerDocument,rows=new Map();let current={jobs:[],events:[],user:null,cancelling:null};
  const el=(tag,cls)=>{const n=doc.createElement(tag);if(cls)n.className=cls;return n;};
  const text=(n,v)=>{if(n.textContent!==v)n.textContent=v;};
+ function paintInspector(root,result){
+  const contract=result.contract,events=result.events||[],usage=result.usage||[];
+  if(!contract){root.replaceChildren();return;}
+  const title=el('h3');title.textContent='Workflow Inspector';const sections=[title];
+  const add=(heading,value)=>{const block=el('section','workflow-inspector-section'),h=el('h4'),pre=el('pre');h.textContent=heading;pre.textContent=typeof value==='string'?value:JSON.stringify(value,null,2);block.append(h,pre);sections.push(block);};
+  add('Task Contract',contract);
+  const kinds=[['CEO planı',['plan.created']],['Uzman ve model atamaları',['task.assigned']],['Bağlam aktarımı',['handoff.requested','message.sent','message.received']],['Çıktı sürümleri',['output.version']],['Validator sonuçları',['validator.result','dependency.revalidated']],['Denetçi kararları',['review.decision','review.overridden']],['Revizyon geçmişi',['revision.detail','review.unresolved']]];
+  for(const [heading,wanted] of kinds){const items=events.filter(e=>wanted.includes(e.kind)).map(e=>({actor:e.actor,target:e.target,kind:e.kind,detail:e.text}));if(items.length)add(heading,items);}
+  if(usage.length)add('Token ve yanıt süreleri',usage.map(u=>({agent:u.agent,model:u.provider,status:u.status,inputTokens:u.input_tokens,outputTokens:u.output_tokens,responseMs:u.finished==null?null:u.finished-u.created})));
+  root.replaceChildren(...sections);
+ }
  function paintEvents(row){if(!row.node.open)return;const key=row.events.map(e=>e.seq).join(',');if(key!==row.eventKey){row.content.replaceChildren(...row.events.map(eventRow));row.eventKey=key;}}
  function filter(){const visible=new Set(filterJobs(current.jobs,search.value,status.value).map(j=>j.id));for(const [id,row] of rows)row.node.hidden=!visible.has(id);text(count,visible.size+' / '+current.jobs.length+' son görev'+(visible.size?'':' · Eşleşme bulunamadı'));}
- function create(job){const node=el('details','history-row'),summary=el('summary'),tag=el('span','history-status'),title=el('span','history-title'),body=el('div','history-body'),message=el('p','history-message'),content=el('div'),stop=el('button','danger');node.dataset.jobId=job.id;summary.append(tag,title);stop.type='button';stop.hidden=true;message.hidden=true;body.append(message,content,stop);node.append(summary,body);
-  const row={node,tag,title,message,content,stop,events:[],eventKey:null,job,request:0,cancelling:false};
-  node.addEventListener('toggle',async()=>{if(!node.open){row.request++;row.events=[];row.eventKey=null;content.replaceChildren();return;}row.events=mergeJobEvents(row.events,current.events,job.id);paintEvents(row);const request=++row.request;message.hidden=false;text(message,'Görev ayrıntıları yükleniyor…');try{const result=await loadEvents(job.id);if(rows.get(job.id)!==row||request!==row.request||!node.open)return;row.events=mergeJobEvents(result.events||[],row.events,job.id);paintEvents(row);message.hidden=true;}catch{if(rows.get(job.id)===row&&request===row.request&&node.open)text(message,'Tam geçmiş yüklenemedi. Ayrıntıyı kapatıp tekrar açabilirsiniz.');}});
+ function create(job){const node=el('details','history-row'),summary=el('summary'),tag=el('span','history-status'),title=el('span','history-title'),body=el('div','history-body'),message=el('p','history-message'),inspector=el('div','workflow-inspector'),content=el('div'),stop=el('button','danger');node.dataset.jobId=job.id;summary.append(tag,title);stop.type='button';stop.hidden=true;message.hidden=true;body.append(message,content,stop,inspector);node.append(summary,body);
+  const row={node,tag,title,message,inspector,content,stop,events:[],eventKey:null,job,request:0,cancelling:false};
+  node.addEventListener('toggle',async()=>{if(!node.open){row.request++;row.events=[];row.eventKey=null;content.replaceChildren();inspector.replaceChildren();return;}row.events=mergeJobEvents(row.events,current.events,job.id);paintEvents(row);const request=++row.request;message.hidden=false;text(message,'Görev ayrıntıları yükleniyor…');try{const result=await loadEvents(job.id);if(rows.get(job.id)!==row||request!==row.request||!node.open)return;row.events=mergeJobEvents(result.events||[],row.events,job.id);paintEvents(row);paintInspector(inspector,result);message.hidden=true;}catch{if(rows.get(job.id)===row&&request===row.request&&node.open)text(message,'Tam geçmiş yüklenemedi. Ayrıntıyı kapatıp tekrar açabilirsiniz.');}});
   stop.addEventListener('click',async()=>{if(row.cancelling||!canCancelJob(row.job,current.user)||current.cancelling===job.id)return;row.cancelling=true;stop.disabled=true;try{await cancelJob(job.id);}catch(e){if(rows.get(job.id)===row)notify(e.message);}finally{row.cancelling=false;if(rows.get(job.id)===row)update(row,row.job);}});
   return row;
  }

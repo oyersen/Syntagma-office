@@ -81,7 +81,7 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
     const file=integrations.download(path.split('/').at(-1),user);
     res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="'+file.filename+'"','Content-Length':file.content.length,'X-Artifact-SHA256':file.sha256});return res.end(file.content);
    }
-   if(method==='GET'&&/^\/api\/jobs\/[a-zA-Z0-9-]+$/.test(path)){const id=path.split('/').at(-1),job=db.prepare('SELECT * FROM jobs WHERE id=?').get(id);if(!job)throw fail(404,'Görev yok.');return send(200,{job,events:db.prepare('SELECT * FROM events WHERE job=? ORDER BY seq').all(id)});}
+   if(method==='GET'&&/^\/api\/jobs\/[a-zA-Z0-9-]+$/.test(path)){const id=path.split('/').at(-1),job=db.prepare('SELECT * FROM jobs WHERE id=?').get(id);if(!job)throw fail(404,'Görev yok.');const stored=db.prepare('SELECT contract FROM job_contracts WHERE job=?').get(id);return send(200,{job,contract:stored?JSON.parse(stored.contract):null,events:db.prepare('SELECT * FROM events WHERE job=? ORDER BY seq').all(id),usage:db.prepare('SELECT agent,provider,status,input_tokens,output_tokens,created,finished FROM usage_log WHERE job=? ORDER BY created').all(id)});}
    if(method==='POST'&&/^\/api\/jobs\/[a-zA-Z0-9-]+\/cancel$/.test(path)){
     if(user.role==='VIEWER')throw fail(403,'Yazma yetkisi yok.');const id=path.split('/')[3],status=workforce.cancel(id,user);audit(db,user.id,'cancel:'+id);return send(200,{status});
    }

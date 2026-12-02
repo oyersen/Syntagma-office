@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {fail} from './auth.mjs';
 import {validateTeam,runAutonomous} from './autonomous.mjs';
+import {taskContract} from './task-contract.mjs';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 export function createWorkforce(db,providers,{delay=1000,operations,integrations,research,memory,mcp,execution}={}){
  let active=null,activeAbort=null;const queue=[];const cancelled=new Set();
@@ -15,20 +16,20 @@ export function createWorkforce(db,providers,{delay=1000,operations,integrations
   if(agents.some(a=>!a||!providers.ready(a.provider)))throw fail(400,'Ajan veya model hazır değil.');
   if(agents.some(a=>a.provider==='demo')&&agents.some(a=>a.provider!=='demo'))throw fail(400,'Demo ve canlı modeller karıştırılamaz.');
   if(agents.some(a=>a.provider!=='demo')&&body.confirmLive!==true)throw fail(400,'Gerçek model onayı gerekli.');
-  const autonomous=body.mode==='autonomous';if(body.mode!==undefined&&!['manual','autonomous'].includes(body.mode))throw fail(400,'Geçersiz çalışma modu.');if(autonomous)validateTeam(agents);
+  const autonomous=body.mode==='autonomous';if(body.mode!==undefined&&!['manual','autonomous'].includes(body.mode))throw fail(400,'Geçersiz çalışma modu.');if(autonomous)validateTeam(agents);if(!autonomous&&body.contract!=null)throw fail(400,'Görev sözleşmesi otonom mod gerektirir.');const contract=autonomous?taskContract(title,body.contract,agents.slice(1,-1)):null;
   if(body.exportFile!==undefined&&!integrations)throw fail(400,'Dosya aracı mevcut değil.');integrations?.validateChoice(body.exportFile);
   if(body.research!=null&&!research)throw fail(400,'Araştırma aracı mevcut değil.');const source=research?.validateChoice(body.research,agents)||null;
   if(body.memory!=null&&!memory)throw fail(400,'Hafıza aracı mevcut değil.');const notes=memory?.validateChoice(body.memory,agents)||[];
   if(body.mcp!=null&&!mcp)throw fail(400,'MCP aracı mevcut değil.');const mcpChoice=mcp?.validateChoice(body.mcp,agents)||null;
   if(body.execution!=null&&!execution)throw fail(400,'Execution mevcut değil.');const execChoice=execution?.validateChoice(body.execution,agents)||null;
-  const id=randomUUID();if(projectRun)db.exec('BEGIN IMMEDIATE');try{db.prepare('INSERT INTO jobs VALUES(?,?,?,?,?)').run(id,title,'queued',Date.now(),user.id);event(id,'task.created',null,agents[0].id,title);if(projectRun){projectRun.link(id);db.exec('COMMIT');}}catch(e){if(projectRun)db.exec('ROLLBACK');throw e;}
-  let resolveDone;const done=new Promise(r=>resolveDone=r);queue.push({id,title,agents,autonomous,source,notes,mcpChoice,execChoice,exportFile:body.exportFile===true,allowConsult:body.allowConsult===true,resolveDone});pump();return {id,done};
+  const id=randomUUID();db.exec('BEGIN IMMEDIATE');try{db.prepare('INSERT INTO jobs VALUES(?,?,?,?,?)').run(id,title,'queued',Date.now(),user.id);if(contract)db.prepare('INSERT INTO job_contracts VALUES(?,?)').run(id,JSON.stringify(contract));event(id,'task.created',null,agents[0].id,title);if(contract)event(id,'contract.created',null,null,JSON.stringify(contract));if(projectRun)projectRun.link(id);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}
+  let resolveDone;const done=new Promise(r=>resolveDone=r);queue.push({id,title,agents,autonomous,contract,source,notes,mcpChoice,execChoice,exportFile:body.exportFile===true,allowConsult:body.allowConsult===true,resolveDone});pump();return {id,done};
  }
  function pump(){
   if(active||!queue.length)return;
   const job=queue.shift();active=job.id;activeAbort=new AbortController();
   db.prepare("UPDATE jobs SET status='running' WHERE id=?").run(job.id);
-  run(job.id,job.title,job.agents,job.allowConsult,job.autonomous,job.exportFile,job.source,job.notes,job.mcpChoice,job.execChoice,activeAbort.signal).catch(()=>console.error('Workflow persistence error')).finally(()=>{cancelled.delete(job.id);active=null;activeAbort=null;job.resolveDone();pump();});
+  run(job.id,job.title,job.agents,job.allowConsult,job.autonomous,job.contract,job.exportFile,job.source,job.notes,job.mcpChoice,job.execChoice,activeAbort.signal).catch(()=>console.error('Workflow persistence error')).finally(()=>{cancelled.delete(job.id);active=null;activeAbort=null;job.resolveDone();pump();});
  }
  function cancel(id,user){
   const job=db.prepare('SELECT * FROM jobs WHERE id=?').get(id);if(!job)throw fail(404,'Görev yok.');
@@ -40,7 +41,7 @@ export function createWorkforce(db,providers,{delay=1000,operations,integrations
   if(!cancelled.has(id)){cancelled.add(id);activeAbort?.abort();event(id,'task.cancel.requested',null,null,'Mevcut model çağrısı sonlanınca yeni çağrı yapılmayacak.');}
   return 'cancelling';
  }
- async function run(id,title,agents,allowConsult,autonomous,exportFile,source,notes,mcpChoice,execChoice,signal){
+ async function run(id,title,agents,allowConsult,autonomous,contract,exportFile,source,notes,mcpChoice,execChoice,signal){
   const context=[];const demo=agents[0].provider==='demo';let consulted=false,calls=0,evidence=null,mcpResult=null,execResult=null;
   async function invoke(a,task,ctx,suffix){
    check(id);if(execChoice)execution.authorize(execChoice,agents);if(mcpChoice)mcp.authorize(mcpChoice,agents);if(source)research.authorize(source,agents);const selectedNotes=notes.length?memory.resolve(notes,agents):[];if(++calls>agents.length+2)throw Error('Call budget exceeded');
@@ -55,7 +56,7 @@ export function createWorkforce(db,providers,{delay=1000,operations,integrations
    if(source){check(id);event(id,'research.started',null,null,source.repo+'/'+source.path+' @ '+source.ref);evidence=await research.read(source,agents);check(id);event(id,'research.completed',null,null,evidence.url+' · Git blob '+evidence.blob+' · '+evidence.bytes+' bayt'+(demo?' · Demo model kaynak analizi yapmaz.':''));}
    if(mcpChoice){check(id);if(notes.length)memory.resolve(notes,agents);if(source)research.authorize(source,agents);event(id,'mcp.started',null,null,'Onaylı MCP aracı çağrılıyor.');mcpResult=await mcp.execute(mcpChoice,agents,id,()=>check(id));check(id);event(id,'mcp.completed',null,null,mcpResult.server+' / '+mcpResult.tool+' · '+(demo?'Gerçek yerel araç yanıtı; model analizi simülasyon.':'Araç yanıtı alındı.'));}
    if(execChoice){const verify=()=>{check(id);if(notes.length)memory.resolve(notes,agents);if(source)research.authorize(source,agents);if(mcpChoice)mcp.authorize(mcpChoice,agents);};verify();event(id,'execution.started',null,null,'Onaylı kod çalıştırılıyor.');execResult=await execution.execute(execChoice,agents,id,verify);check(id);event(id,'execution.completed',null,null,'Çıkış kodu '+execResult.exitCode+' · SHA-256 '+execResult.sha+' · '+(demo?'Model analizi simülasyon.':'Test çıktısı alındı.'));}
-   if(autonomous){const result=await runAutonomous({title,agents,invoke,event:(...args)=>event(id,...args),pause:()=>pause(id)});check(id);db.prepare('UPDATE jobs SET status=? WHERE id=?').run(result.status,id);if(result.status==='completed')exportResult();event(id,result.status==='completed'?'task.completed':'task.needs_review',result.actor,null,result.status==='completed'?(demo?'Simülasyon tamamlandı.':'Denetim onayıyla teslim hazır.'):'İnsan incelemesi gerekli; otomatik revizyon sınırına ulaşıldı.');return;}
+   if(autonomous){const result=await runAutonomous({title,agents,contract,invoke,event:(...args)=>event(id,...args),pause:()=>pause(id)});check(id);db.prepare('UPDATE jobs SET status=? WHERE id=?').run(result.status,id);if(result.status==='completed')exportResult();event(id,result.status==='completed'?'task.completed':'task.needs_review',result.actor,null,result.status==='completed'?(demo?'Simülasyon tamamlandı.':'Denetim onayıyla teslim hazır.'):'İnsan incelemesi gerekli; otomatik revizyon sınırına ulaşıldı.');return;}
    for(let i=0;i<agents.length;i++){
     const a=agents[i],prev=agents[i-1];
     if(prev){
