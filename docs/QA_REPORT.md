@@ -7,8 +7,8 @@ Kaynak dal `audit/security-phase-3`, PR #22. Kanıtlar Linux Node 24.22.3 üzeri
 | QA-022-01 | Hedefli geçti; bağımsız QA bekliyor | Resmi npm `three@0.183.2` tarball SHA-512 değeri lock ile eşleşti. Dört dağıtım dosyasının SHA-256 değeri çıkarıldı. Kurulu modül ve portable manifest yeniden yazılsa bile değiştirilmiş modül reddedildi. |
 | I-013 | Hedefli geçti; bağımsız QA bekliyor | Bilinmeyen ad denemeleri gerçek hesabı kilitlemiyor; hesap adının farklı harf biçimleri limiti aşmıyor; pencere süresi doluyor. |
 | I-012 | Sentetik Linux tatbikatı geçti | Gerçek SQLite backup/verify/restore; kaynak hash'i ve kayıtları değişmedi, mevcut hedef sentinel'i korundu, restore yeni dizine yapıldı, oturumlar silindi, çalışan iş kesildi. |
-| I-004 | Linux uygulanabilir kontroller hedefli geçti | PE x64 mimari ve manifest/Three.js hash doğrulaması. Gerçek Windows başlatma ve ACL çalıştırılmadı. |
+| I-004 | Linux uygulanabilir kontroller ve birleştirme geçti | Kaynak `31d809e` Git snapshot'ından resmi Windows x64 Node ikilisi ve eşleşen LICENSE ile 69 dosyalı paket birleştirildi, manifest doğrulandı; .env/data/qa-reports dışlandı. PE x64 mimari ve Three.js hash doğrulaması geçti. Gerçek Windows başlatma ve ACL çalıştırılmadı. |
 | I-014 | İnceleme tamamlandı; karar açık | `npm audit --omit=dev`: 0 bildirilen açık; Three.js MIT bildirimi ve Node imzalı checksum incelendi. Kök uygulama lisansı yok. |
-| Tam yerel QA | Bekliyor | Değişiklikler commit edildikten sonra exact-head `npm run qa:local`; sonuç TEST_MATRIX.md'ye eklenecek. |
+| Tam yerel QA | Geçti; bağımsız QA/kabul bekliyor | Kaynak `31d809e7579961a518a9e94a389baacf9f319109` üzerinde izole `npm run qa:local`: syntax 142/0, Node 238/238, setup, beta smoke, 8/8 Chromium. `qa-reports/run-sXcDyE/report.json`. |
 
-Önceki Phase 3 kaynak commit'i `dcb2277` tam yerel QA'da 235/235 Node ve 8/8 Chromium geçti. Bu sonuç yeni değişiklikler için kabul sayılmaz. Windows, gerçek kullanıcı verisi ve canlı sağlayıcı testleri yapılmadı. QA raporu bağımsız QA kararının yerine geçmez.
+Önceki Phase 3 kaynak commit'i `dcb2277` tam yerel QA'da 235/235 Node ve 8/8 Chromium geçti; yeni kaynak için yukarıdaki ayrı koşu esas alınır. Windows, gerçek kullanıcı verisi ve canlı sağlayıcı testleri yapılmadı. QA raporu bağımsız QA kararının yerine geçmez.

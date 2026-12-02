@@ -2,6 +2,8 @@
 
 Durum: PR #22 incelemeye açık; PR #21 bağımsız Phase 2 QA için açık. Merge ve yayın yapılmadı. Geliştirme dalı `audit/security-phase-3`.
 
+Kaynak commit'i `31d809e` tam yerel QA'da geçti: 238/238 Node, 8/8 Chromium, beta smoke ve syntax 142/0. Resmi Windows x64 Node ikilisiyle Linux'ta paket birleştirme/doğrulama geçti; Windows ortamında çalıştırma yapılmadı. Kanıt QA_REPORT.md ve TEST_MATRIX.md'de.
+
 ## Tamamlanan çalışma
 
 - QA-022-01: güvenilir npm paketinin SHA-512 doğrulamasından türetilen sabit Three.js dosya hash'leriyle dağıtım içeriği kontrolü.

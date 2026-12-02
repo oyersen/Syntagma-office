@@ -4,13 +4,13 @@ Kaynak dal: `audit/security-phase-3`; inceleme PR #22, hedef `release/v1-beta-lo
 
 | ID | Sorumlu / durum | Kanıt ve sonraki kapı |
 |---|---|---|
-| QA-022-01 (P2) | Geliştirme: tamamlandı; bağımsız QA: bekliyor | İmzalı Node değil, Three.js npm tarball SHA-512 ve dağıtılan dört dosyanın SHA-256 değerleri kontrol ediliyor. Tam exact-head QA ve PR incelemesi. |
+| QA-022-01 (P2) | Geliştirme: tamamlandı; yerel QA: geçti; bağımsız QA: bekliyor | Three.js npm tarball SHA-512 ve dağıtılan dört dosyanın SHA-256 değerleri doğrulandı; exact-head QA `31d809e` geçti. PR incelemesi. |
 | I-013 | Geliştirme: tamamlandı; bağımsız QA: bekliyor | Hesap kimliği başına 8 başarısız giriş/60 sn, bilinmeyen adlar ortak sınırlı kova; hedefli auth/HTTP testleri. |
 | I-012 | Linux sentetik tatbikat: geçti; kullanıcı makinesi: bekliyor | `node tools/recovery-drill.mjs`: gerçek SQLite create/verify/restore, kaynak ve mevcut hedef korundu. Gerçek veriyle cutover yapılmadı. |
 | I-004 | Linux doğrulanabilir bölüm: tamamlandı; Windows: bekliyor | PE mimari, manifest ve Three.js sabit hash testleri; resmi Windows Node zip imza/checksum doğrulaması ve Linux paket birleştirme. Windows çalıştırma/ACL gerekli. |
 | I-014 | İnceleme: tamamlandı; sahip kararı: bekliyor | Three.js MIT ve npm audit, Node dağıtım kökeni incelendi. Uygulama LICENSE seçimi sahibin kararı. |
 | ADR-012 | Belgeleme: tamamlandı; süreç gözden geçirme: bekliyor | DECISIONS.md ve DEVELOPMENT_RULES.md. |
-| I-003 | Yerel exact-head tam QA: bekliyor; Windows: bekliyor | TEST_MATRIX.md ve QA_REPORT.md; gerçek Windows kabulü ayrı. |
+| I-003 | Linux exact-head tam QA: geçti; Windows: bekliyor | `31d809e`: 238/238 Node, 8/8 Chromium. TEST_MATRIX.md ve QA_REPORT.md; gerçek Windows kabulü ayrı. |
 
 ## GitHub ajan koordinasyonu
 

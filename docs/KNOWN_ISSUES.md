@@ -3,7 +3,7 @@
 |---|---|---|
 | I-001 | F-018 güvenlik | Phase 2 hedefli HTTP/RBAC ve oturum iptali kapsamı yerel inceleme dalında giderildi; kaynak commit'i a5f1a31 exact-head core QA geçti. Tam browser/Windows güvenlik kabulü I-003 kapsamında bekliyor. |
 | I-002 | F-018 güvenlik | Phase 3 demo/outbound, backup/portable ve kilitli bağımlılık kontrolleri ayrı inceleme dalında; kaynak HEAD `dcb2277` tam yerel QA 235/235 Node, 8/8 Chromium geçti. PR incelemesi ve manuel Windows/provenance/lisans kararları I-004/I-014 açık. |
-| I-003 | F-019 QA | Açık: exact-head tüm core ve browser, Linux/Windows; geçmiş ortam checkout/DNS ve bağımlılık kısıtı |
+| I-003 | F-019 QA | Linux kaynak `31d809e` exact-head tam QA geçti (238/238 Node, 8/8 Chromium); gerçek Windows tam QA ve bağımsız kabul açık. |
 | I-004 | F-016 Windows | Linux PE mimari/manifest/Three.js bütünlük ve resmi Node ZIP köken kontrolü yapıldı; Windows hedef makinede gerçek başlangıç, ACL ve kullanıcı kabulü açık. |
 | I-005 | F-017 performans | Açık: gerçek cihaz CPU/GPU/memory ölçümü, 3/7/12 ajan |
 | I-006 | F-012,F-013 | Açık: gerçek sağlayıcı/CLI/worker kabulü yok; maliyet politikası ve açık izin zorunlu |
@@ -15,5 +15,5 @@
 | I-012 | F-015 | Sentetik Linux gerçek create/verify/restore tatbikatı geçti; kaynak ve mevcut hedef değişmedi. Kullanıcı makinesi/Windows ACL ve gerçek veri cutover kabulü açık. |
 | I-013 | F-018 güvenlik | Global limiter hesap başına sınıra dönüştürüldü; bilinmeyen ad akışı admini kilitlemiyor. Bilinen hesabın 60 sn kilitlenmesi ve yerel kötü niyetli süreç riski kalır; bağımsız QA bekliyor. Önceden kabul edilmiş çalışan iş oturum iptalinde durmaz. |
 | I-014 | F-022 lisans | Three.js MIT/npm advisory ve resmi Node v24.22.3 x64 ZIP imza/checksum incelendi. Kök uygulama LICENSE yok; kamuya dağıtım için sahip seçimi, katkı/asset hakları ve gerçek Windows paket kaynağı kabulü açık. |
-| QA-022-01 | PR #22 P2 | Resmi npm tarball SHA-512 doğrulamasından dört Three.js dosya SHA-256 değeri türetildi; kurulu ve portable içerik değiştirilmesi reddediliyor. Hedefli test geçti; bağımsız QA ve tam exact-head QA bekliyor. |
+| QA-022-01 | PR #22 P2 | Resmi npm tarball SHA-512 doğrulamasından dört Three.js dosya SHA-256 değeri türetildi; kurulu ve portable içerik değiştirilmesi reddediliyor. Kaynak `31d809e` tam QA geçti; bağımsız QA bekliyor. |
 Sorunu kapanmış saymadan önce exact-head kanıtını ve ilgili test ID'sini ekle; ertelenen kapsamı silme.

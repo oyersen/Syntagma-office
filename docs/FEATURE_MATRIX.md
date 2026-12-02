@@ -19,8 +19,8 @@ Başlangıç envanteri: 2026-12-02, kaynak dal HEAD 96455ebfacf422e6a4ee6ba65438
 | F-015 | Yerel başlatıcı ve yedek/kurtarma | K | T | Bekliyor | LOCAL_BETA_LAUNCH.md, BACKUP_RECOVERY.md; sentetik gerçek Linux drill geçti, Windows/gerçek kullanıcı cutover yok |
 | F-016 | Windows portable | P | T | Bekliyor | PORTABLE_WINDOWS.md; Linux PE/manifest/paket köken hedefli, gerçek Windows başlangıç/ACL yok |
 | F-017 | Render performansı | K | T | Bekliyor | RENDER_PERFORMANCE.md; ölçüm bekliyor |
-| F-018 | Kimlik, RBAC, veri ve güvenlik | P | T | Bekliyor | SECURITY_AUDIT.md; Phase 2/3 hedefli kontroller, tam kabul ve lisans kararı bekliyor |
-| F-019 | Tam yerel kabul ve beta yayın | P | T | Bekliyor | USER_ACCEPTANCE.md, ZERO_COST_DEVELOPMENT.md |
+| F-018 | Kimlik, RBAC, veri ve güvenlik | P | T | Bekliyor | SECURITY_AUDIT.md; hesap bazlı giriş limiti ve paket dosya hash'leri testli, bağımsız QA/Windows/lisans kabulü açık |
+| F-019 | Tam yerel kabul ve beta yayın | P | T | Bekliyor | USER_ACCEPTANCE.md, ZERO_COST_DEVELOPMENT.md; Linux `31d809e` 238 Node + 8 Chromium geçti, Windows/nihai kabul açık |
 | F-020 | Çoklu ofis, bağımsız oda instance/izolasyonu | H | — | Bekliyor | VISION.md; mevcut oda geometri/ortak workspace bunu sağlamaz |
 | F-021 | Tam Workflow Studio, paralel/hibrit DAG, yönetici opsiyonelliği | H | — | Bekliyor | VISION.md; mevcut sıralı delegasyon kapsamı aşılmalı |
 | F-022 | Ticari tenant/ölçek, lisans ve dağıtım (F07,F10) | H | — | Bekliyor | ROADMAP.md; yerel beta dışı, ödeme/CI eski hedefi ADR-010'a tabi |

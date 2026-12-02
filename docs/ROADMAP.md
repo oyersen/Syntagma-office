@@ -26,7 +26,7 @@ Eski 0.1–1.0 planı tarihsel olarak korunur. Tamamlanma için FEATURE_MATRIX.m
 - [x] Security Phase 3 hedefli sertleştirme (I-002; demo/outbound, backup, portable, dependency/license; tam kabul değil)
 - [ ] Tam integration/regression (F-019)
 - [ ] Windows, browser, performans ve recovery (I-003–005,I-012)
-- [x] RC2 final hardening kodu ve Linux hedefli kontrol (QA-022-01, I-013, I-012 sentetik, I-004 Linux bölümü, I-014 inceleme, ADR-012); bağımsız QA ve tam yeni HEAD QA ayrı.
+- [x] RC2 final hardening kodu ve Linux exact-head QA (QA-022-01, I-013, I-012 sentetik, I-004 Linux bölümü, I-014 inceleme, ADR-012); bağımsız QA ayrı.
 - [ ] Sahip uygulama lisans kararı; gerçek Windows portable/ACL ve kullanıcı makinesi recovery kabulü.
 - [ ] Beta release: tüm kapılar ve ayrı sürüm kararı; merge/yayın yok
 - [ ] Nihai vizyon boşlukları: F-020/F-021, gerçek entegrasyonlar, ticari kapsam (F-022); ADR-010 geçerli, ücretli hizmet/CI hedefi aktif değil.
