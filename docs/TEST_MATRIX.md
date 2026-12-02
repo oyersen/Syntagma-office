@@ -5,7 +5,7 @@ Başlangıç 2026-12-02; kaynak HEAD 96455eb. Bu kayıt yeni test çalıştırma
 | T-001 | Native/provider/workforce (F-005,F-012,F-013) | 27 hedefli Node 22.16 Linux test; fixture (INTEGRATED_ACCEPTANCE.md) | gerçek CLI/hesap ayrı |
 | T-002 | Backup ve yerel QA (F-015,F-019) | 39 ve 43 hedefli Linux test raporları (ZERO_COST_DEVELOPMENT.md) | tam core/browser ve gerçek backup drill |
 | T-003 | Beta kabul harness (F-019) | 48 hedefli Linux test; gerçek loopback fixture, tam uygulama değil (USER_ACCEPTANCE.md) | gerçek beta process smoke |
-| T-004 | Security Phase 1 (F-018) | 7 hedefli Linux SQLite/header fixture testi; SECURITY_AUDIT.md | tam HTTP/RBAC, revocation, workspace sınırı |
+| T-004 | Security Phase 1+2 (F-018) | Phase 1: 7 SQLite/header fixture. Phase 2: 3 gerçek loopback HTTP/SQLite testi; ad değişiminde eski oturumun 200 dönmesi önce yeniden üretildi, düzeltme sonrası 3/3 ve mevcut auth/v2 ile 14/14 geçti. Node 24.22.3 Linux, `audit/security-phase-2`, parent 95a9173; SECURITY_AUDIT.md | browser/Windows, I-002 ve tam güvenlik kabulü |
 | T-005 | Önceki CI | BETA_RELEASE.md: eski head Node matrix geçti; memory browser başarısız, diğerleri atlandı | güncel head kabulü değildir; CI tekrar yok |
 | T-006 | Tarayıcı ve WebGL | 8 Playwright config mevcut | tam gerçek tarayıcı çalıştırılmadı |
 | T-007 | Windows ve portable | test/portable.test.mjs ve kılavuz mevcut | gerçek Windows kurulum/paket/kabul |
@@ -13,3 +13,9 @@ Başlangıç 2026-12-02; kaynak HEAD 96455eb. Bu kayıt yeni test çalıştırma
 | T-009 | Diğer modüller | test/ altında modüler testler; FEATURE_MATRIX.md | exact-head tam regresyon |
 ## Çalıştırma
 Temiz checkout, Node 22.16+ veya 24 LTS, yerel bağımlılıklar; ZERO_COST_DEVELOPMENT.md ve USER_ACCEPTANCE.md takip edilir. Windows: npm.cmd run qa:local -- --core; tam npm.cmd run qa:local. Test çalıştırıcı ağ/OS sandbox değildir. Aktif gerçek uygulama/veri kullanılmaz. Yeni sonuçlarda komut, ortam, tam SHA, pass/fail/skip, kanıt yolu ve çalıştırılmayan kapılar belirtilir.
+
+## Phase 2 yerel çalışma kanıtı (2026-12-02)
+
+- Başlangıç: temiz parent `95a91738fb1a9f6b922862ff560f0ad77d8c26b1`, Node 24.22.3 Linux; ücretsiz sabit `three@0.183.2` bağımlılığı kuruldu. `npm test`: **229/229 geçti**.
+- Kod ve test değişiklikleri çalışma ağacındayken `node --test test/security-phase2.test.mjs test/auth-boundary.test.mjs test/v2.test.mjs`: **14/14 geçti**. İlk Phase 2 denemesinde ad değiştirme testi beklenen şekilde 200/401 farkıyla başarısızdı; oturum iptali düzeltildi. Tam regresyonun ilk denemesinde yeni test, çalışan demo işi sırasında yapı değişikliğine verilen beklenen 409 yüzünden 231/232 oldu; işin tamamlanmasını bekleme adımı eklendi. Son `npm test`: **232/232 geçti**. Komut sonucu `/tmp/syntagma-phase2-npm-test.log` yerel geçici kaydında.
+- Bu çalışma ağacı testi nihai exact-head QA değildir. `qa:local -- --core`, tarayıcı, Windows, gerçek sağlayıcı, performans ve backup drill bu kayıt sırasında çalıştırılmadı; tam kabul bekliyor. Testler yalnız demo ve yerel fixture kullandı; harici model, CI ve ücretli servis yok.

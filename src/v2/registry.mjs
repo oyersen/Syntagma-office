@@ -47,7 +47,7 @@ export function updateUser(db,b,id,actor){
  if(id===actor&&role!=='ADMIN')throw fail(409,'Kendi yönetici yetkinizi kaldıramazsınız.');
  if(db.prepare('SELECT 1 FROM users WHERE name=? AND id<>?').get(name,id))throw fail(409,'Kullanıcı adı mevcut.');
  const password=b.password?passwordHash(b.password):user.password;
- db.exec('BEGIN');try{db.prepare('UPDATE users SET name=?,role=?,password=? WHERE id=?').run(name,role,password,id);if(password!==user.password||role!==user.role)db.prepare('DELETE FROM sessions WHERE user_id=?').run(id);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}
+ db.exec('BEGIN');try{db.prepare('UPDATE users SET name=?,role=?,password=? WHERE id=?').run(name,role,password,id);if(name!==user.name||password!==user.password||role!==user.role)db.prepare('DELETE FROM sessions WHERE user_id=?').run(id);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}
  return id;
 }
 export function remove(db,type,id,actor){

@@ -1,7 +1,7 @@
 # Açık sorunlar ve teknik borç
 | ID | Alan | Durum / sonraki işlem |
 |---|---|---|
-| I-001 | F-018 güvenlik | Açık: bütünleşik HTTP/RBAC, kullanıcı/oturum iptali, ortak workspace sınırı; global login limiter riskini incele |
+| I-001 | F-018 güvenlik | Phase 2 hedefli HTTP/RBAC ve oturum iptali kapsamı yerel inceleme dalında giderildi; exact-head QA ile nihai kapanış, browser/Windows kabulü bekliyor |
 | I-002 | F-018 güvenlik | Açık: demo/outbound, backup/portable bütünlüğü ve lisans/bağımlılık incelemesi |
 | I-003 | F-019 QA | Açık: exact-head tüm core ve browser, Linux/Windows; geçmiş ortam checkout/DNS ve bağımlılık kısıtı |
 | I-004 | F-016 Windows | Açık: gerçek paket ve kullanıcı kabulü |
@@ -13,4 +13,5 @@
 | I-010 | Süreklilik | Önceki sohbetin tam dökümü erişilemedi; yeni kayıtlardaki hedefler kaynaklarla karşılaştırılmalı |
 | I-011 | Maliyet | Actions kullanıcı tarafından kapatılmış; önceki kuyruk/bütçe bağımsız doğrulanmadı |
 | I-012 | F-015 | Gerçek ayrı non-overwriting backup/recovery drill bekliyor |
+| I-013 | F-018 güvenlik | Açık: süreç genelindeki sekiz başarısız giriş/dakika sınırı meşru yerel kullanıcıları geçici engelleyebilir; ayrı politika ve test incelemesi gerekli. Oturum iptali önceden kabul edilmiş çalışan işi durdurmaz. |
 Sorunu kapanmış saymadan önce exact-head kanıtını ve ilgili test ID'sini ekle; ertelenen kapsamı silme.

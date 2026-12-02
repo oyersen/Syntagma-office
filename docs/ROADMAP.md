@@ -22,7 +22,7 @@
 Eski 0.1–1.0 planı tarihsel olarak korunur. Tamamlanma için FEATURE_MATRIX.md ve TEST_MATRIX.md esas. Başlangıç planı: Foundation → Immersive Workforce → Avatar Engine → Autonomous Workforce → Company Builder → Integration Hub → Agent Memory → Visual Excellence I–III → Live Integration I–II → Native Runtime → Native Runtime Acceptance → User Acceptance & Release. Modüler kod mevcut; tüm aşamalar kabul edilmiş değildir.
 - [x] Governance & Development Continuity (dokümantasyon katmanı; ürün kabulü değil)
 - [x] Security Audit Phase 1 (hedefli fixture kanıtı)
-- [ ] Security Audit Phase 2 (F-018/I-001; aktif)
+- [x] Security Audit Phase 2 (F-018/I-001; yerel HTTP/RBAC ve oturum iptali hedefli kanıt; tam kabul değil)
 - [ ] Security kalan (I-002)
 - [ ] Tam integration/regression (F-019)
 - [ ] Windows, browser, performans ve recovery (I-003–005,I-012)

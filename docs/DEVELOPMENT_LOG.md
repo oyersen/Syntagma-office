@@ -7,4 +7,5 @@ Yeni kayıtlar tarih, HEAD/parent, özellik ID, değişiklik, kanıt, engel ve s
 | 2026-12-01 | USER_ACCEPTANCE.md | 48 hedefli test raporu; gerçek uygulama ve browser/Windows bekliyor |
 | 2026-12-01 | 96455eb (parent 543c472) | F-018 Security Phase 1; 7 hedefli test; tam HTTP kabulü yok |
 | 2026-12-02 | Bu dokümantasyon commit'i; parent 96455eb | Kullanıcı onaylı Governance & Continuity: vizyon, özellik, durum, kurallar, test, sorun, devir, yol haritası ve ajan talimatları; ürün kodu değişmedi, test çalıştırılmadı. Sonraki F-018 Phase 2. |
+| 2026-12-02 | `audit/security-phase-2`, parent 95a9173 | F-018/I-001/T-004: gerçek HTTP rol/ortak workspace ve kullanıcı yaşam döngüsü testleri; ad değişimi eski oturumları açık bırakıyordu, atomik iptal düzeltildi. Node 24.22.3 Linux başlangıç `npm test` 229/229; düzeltme sonrası hedefli 14/14 ve tam çalışma ağacı regresyonu 232/232. Yeni testin ilk tam koşudaki 409 zamanlama hatası iş bitişi beklenerek düzeltildi. Exact-head QA bekliyor; I-013 açık, sıradaki I-002. Hosted CI, gerçek model ve ücretli servis yok. |
 Eski sohbetin tam dökümü mevcut olmadığı için geçmişe ilişkin eksik ayrıntılar tahmin edilmemiştir.
