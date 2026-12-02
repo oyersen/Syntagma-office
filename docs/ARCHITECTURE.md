@@ -120,3 +120,5 @@ Otonom akışta isteğe bağlı Task Contract `job_contracts` içine iş oluştu
 ### Devir ve kabul sınırı
 
 [DEVELOPER_PLAYBOOK.md](DEVELOPER_PLAYBOOK.md) başlangıç ve yetki; [FEATURE_MATRIX.md](FEATURE_MATRIX.md) F-001–023 kod envanteri; [TEST_MATRIX.md](TEST_MATRIX.md) SHA'lı kanıt; [KNOWN_ISSUES.md](KNOWN_ISSUES.md) açık boşluklar; [AGENT_QUALITY_ENGINE.md](AGENT_QUALITY_ENGINE.md) AQE sözleşmesi; [SECURITY_AUDIT.md](SECURITY_AUDIT.md) güvenlik ayrıntısı; [ROADMAP.md](ROADMAP.md) aşamalar için esas kayıtlardır. Kod varlığı bağımsız QA veya nihai ürün kabulü anlamına gelmez. Gerçek Windows, Ollama, kullanıcı verisi kurtarma, güvenlik/performance ve lisans kapıları açık kalır.
+
+F-020 ayrı fazın **henüz uygulanmamış** ofis/instance modeli ve migration taslağı [MULTI_OFFICE_ARCHITECTURE.md](MULTI_OFFICE_ARCHITECTURE.md) içindedir; yukarıdaki v2 mevcut uygulama haritasını değiştirmez.

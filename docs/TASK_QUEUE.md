@@ -51,3 +51,15 @@ Release hedefli AQE PR #23 incelemeye açık; RC2 henüz merge edilmediğinden b
 | F-019.4 | Yetkisiz 401, viewer yazma 403, sahip iptali, admin dashboard ve paylaşılan okuma doğrulandı | Tenant izolasyonu bu beta kapsamında yok |
 | F-019.5 | Sentetik AQE SQLite backup/verify/ayrı restore; kayıtlar eşleşti, kaynak ve mevcut hedef korunuyor | Gerçek kullanıcı verisi/Windows recovery kabulü ayrı |
 | QA-023-03 (P2) | Runtime 90 sn varsayılan çağrı sınırı korunarak geç sağlayıcı yanıtı yok sayıldı; hedefli 13/13 ve kaynak `a217111` tam yerel QA 264/264 Node, 8/8 Chromium geçti | Bağımsız yeniden inceleme, Windows/Ollama kabulü |
+
+## F-020 — ayrı dalda çoklu ofis mimarisi
+
+Taban PR #23 `ccf1366`; dal `feature/multi-office-architecture`. Phase 1 yalnız teknik tasarım; [MULTI_OFFICE_ARCHITECTURE.md](MULTI_OFFICE_ARCHITECTURE.md) §9 ürün sahibi açık kararları ve §7 kabul senaryoları esas. PR #21/#22/#23 ve beta değişmez.
+
+| ID | Durum | Sonraki kapı |
+|---|---|---|
+| MO-01 | Office Registry ve kayıpsız default ofis migration tasarlandı; kod/şema yok | D-MO-01/04/06 kararları, sentetik migration/backup kanıtı |
+| MO-02 | Sunucu/API, FK ve veri kapsamı tasarlandı; uygulama yok | MO-01 sonrası çapraz ofis negatif HTTP/DB testleri |
+| MO-03 | Sürümlü prototip ve güncelleme etkisi önerildi; uygulama yok | D-MO-03 sahibi kararı, eski ajan eşleme testi |
+| MO-04 | Ofis/oda/şirket/masa bağlı instance ve görev snapshot'ı tasarlandı; uygulama yok | MO-02/03, bağlam ve geçmiş regresyonu |
+| MO-05–08 | Şirket/3D, proje/hafıza/entegrasyon, AQE/Inspector, migration/kabul bağımlılık sırası taslağı | MO-01–04 ve ayrı uygulama/QA yetkisi; Windows/Ollama/bağımsız QA açık |

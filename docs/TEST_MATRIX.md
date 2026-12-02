@@ -1,5 +1,7 @@
 # Test ve kabul matrisi
 
+F-020 Phase 1 / MO-01–04: yalnız teknik tasarım ve §7 pozitif/negatif senaryo listesi [MULTI_OFFICE_ARCHITECTURE.md](MULTI_OFFICE_ARCHITECTURE.md) içindedir. Yeni ürün, migration, browser, Windows veya Ollama testi çalıştırılmadı; eski QA sonuçları bu tasarıma aktarılmaz. F-020 matrisinde kod **H**, test **—**, kabul **Bekliyor** kalır.
+
 I-009 belge kontrolü: ARCHITECTURE, REQUIREMENTS ve ROADMAP güncel kaynak `0acc0c1` ile eşlendi. Yerel salt okunur kontrol: F-001–023 **23/23**, tarihsel F01–F10 **10/10**, Markdown yerel bağlantıları ve dört Mermaid fence **PASS**. İlk kontrol dört yerine üç Mermaid varsaydığı için başarısızdı; tarihsel v0.1 diyagramı dahil edilerek kontrol düzeltildi, belgede yapısal hata yoktu. Bu dokümantasyon işi yeni Node, browser, Windows veya Ollama testi değildir; önceki SHA'lı sonuçlar aynen korunur.
 Başlangıç 2026-12-02; kaynak HEAD 96455eb. Bu kayıt yeni test çalıştırmadı. Sayılar farklı tarih/kapsamlara ait, toplanmaz ve güncel tüm test sonucu değildir.
 | ID | Kapsam | Belgelenen kanıt | Kalan |

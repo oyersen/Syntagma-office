@@ -7,7 +7,7 @@
 | I-004 | F-016 Windows | Linux PE mimari/manifest/Three.js bütünlük ve resmi Node ZIP köken kontrolü yapıldı; Windows hedef makinede gerçek başlangıç, ACL ve kullanıcı kabulü açık. |
 | I-005 | F-017 performans | Açık: gerçek cihaz CPU/GPU/memory ölçümü, 3/7/12 ajan |
 | I-006 | F-012,F-013 | Açık: gerçek sağlayıcı/CLI/worker kabulü yok; maliyet politikası ve açık izin zorunlu |
-| I-007 | F-020,F-021 | Ürün hedefi boşluğu: çoklu ofis, oda izolasyonu, instance/prototip, paralel/hibrit, yönetici opsiyonelliği; mevcut beta bunları kanıtlamaz |
+| I-007 | F-020,F-021 | F-020 MO-01–04 tasarımı MULTI_OFFICE_ARCHITECTURE.md'de; çoklu ofis, oda/instance izolasyonu henüz kodlanmadı veya test edilmedi. D-MO-01–06 ürün sahibi incelemesi açık. F-021 paralel/hibrit ve yönetici opsiyonelliği bu fazın dışında; mevcut beta bunları kanıtlamaz. |
 | I-008 | F-022 | Ticari tenant, lisans/SBOM, public güvenlik beta dışında; ödeme/CI eski hedefleri ADR-010'a tabi |
 | I-009 | Doküman | PR #23 üzerinde ARCHITECTURE/REQUIREMENTS v0.1 korunup güncel v2 kaynak haritası, F01–F10 ↔ F-001–023 eşlemesi ve ROADMAP durum ayrımı eklendi. Yerel bağlantı/kimlik kontrolü geçti; bağımsız inceleme açık. Bu işlem ürün kabulü değildir. |
 | I-010 | Süreklilik | Önceki sohbetin tam dökümü erişilemedi; yeni kayıtlardaki hedefler kaynaklarla karşılaştırılmalı |

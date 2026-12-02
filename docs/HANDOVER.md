@@ -20,3 +20,7 @@ Tarih: 2026-12-02. Bu dosya sohbet yerine kalıcı giriş noktasıdır. Önce ge
 - Sıfır ek ücret, demo varsayılan, canlı kapalı; hosted CI/merge/release yok. QA salt okunur, bağımsız.
 Başlangıç komutu: “AGENTS.md, docs/DEVELOPER_PLAYBOOK.md ve docs/HANDOVER.md dosyalarını oku; gerçek HEAD, QA, kurallar ve vizyonu doğrula, aktif görevden devam et.”
 Sonraki oturum, bu dosyayı günceller; tamamlanan işin kanıtını DEVELOPMENT_LOG.md ve TEST_MATRIX.md'ye işler. 
+
+## F-020 ayrı tasarım dalı — 2026-12-02
+
+`feature/multi-office-architecture` dalı PR #23 HEAD `ccf13661db9b5199b914e4c8bf7bdc9a6a32b27f` üzerinden ayrı worktree'de açıldı. [MULTI_OFFICE_ARCHITECTURE.md](MULTI_OFFICE_ARCHITECTURE.md) MO-01–04 ofis registry/kapsam, sürümlü prototip/instance, FK ve API sınırları, kayıpsız default ofis migration/rollback tasarımını; MO-05–08 bağımlılık ve henüz çalıştırılmamış kabul senaryolarını içerir. Ürün kodu, SQLite şeması, beta adayı ve PR #21/#22/#23 değişmedi. §9'daki ofis varsayımı, şirket bağı, prototip güncellemesi, yaşam döngüsü, hafıza paylaşımı ve cutover kararları ürün sahibi incelemesine açık. Bu belge commit'i yeni ürün QA sonucu değildir; Windows/Ollama/bağımsız QA kapıları sürer. Sonraki somut adım: tasarım kararlarını inceleyip yetkilendirilmiş MO-01 uygulamasını ayrı görev olarak başlatmak.

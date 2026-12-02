@@ -1,0 +1,176 @@
+# F-020 — Multi-Office Architecture / Phase 1
+
+**Durum:** MO-01–04 teknik tasarım; uygulama, migration ve ürün kabulü yapılmadı.
+
+**Kaynak:** `feature/multi-office-architecture`, taban PR #23 `ccf13661db9b5199b914e4c8bf7bdc9a6a32b27f`, 2026-12-02.
+**Sınır:** Yerel, tek SQLite dosyalı ve ortak kullanıcı/workspace beta. Ofis kapsamı veri ve çalışma bağlamıdır; ticari tenant, ayrı güvenlik alanı veya kullanıcıya özel ofis üyeliği değildir. F-021 paralel/hibrit akış bu faza dahil değildir. [VISION.md](VISION.md), [ARCHITECTURE.md](ARCHITECTURE.md), [REQUIREMENTS.md](REQUIREMENTS.md), [FEATURE_MATRIX.md](FEATURE_MATRIX.md) ve [DEVELOPER_PLAYBOOK.md](DEVELOPER_PLAYBOOK.md) geçerlidir.
+
+## 1. Mevcut durum ve kırılma noktaları
+
+`src/v2/db.mjs` tek bir `objects`, `rooms`, `agents`, `companies`, `projects`, `jobs` kümesi açar; `snapshot()` hepsini ofis filtresi olmadan okur. `company.mjs` planlama/kapasite/geometriyi tüm oda, mobilya ve ajanlara göre hesaplar. `registry.mjs` yerleşim çakışmalarını ve masa doluluğunu global kontrol eder; `agents.desk` global `UNIQUE` alanıdır, oda ilişkisi yoktur. `server.mjs` `/api/state`, proje, görev, job, artifact ve dashboard uçlarında ofis seçmez. `workforce.mjs` ajanları ID ile alır; `company_members` üzerinden brief ekler; yalnız bir aktif iş kuyruğu vardır. `auth.mjs` ADMIN/OPERATOR/VIEWER rollerini ortak workspace içinde uygular. Bu davranışlar bugün çoklu ofis sınırı sağlamaz.
+
+| Güncel tablo/modül | Mevcut bağ | Çoklu ofis riski |
+|---|---|---|
+| `rooms`, `objects`, `agents`; `registry`, `company`, `public/v2/scene.js` | Global geometri, masa ve ajan listesi; oda–nesne FK yok | Diğer ofisin mobilyası geometri/kapasiteyi etkiler; sahneler karışır. |
+| `companies`, `company_members` | Ajan ID'si şirket üyeliğinde birincil anahtar; ofis yok | Başka ofisin ajanı şirkete eklenebilir; şirket adı ve kurulum global çakışır. |
+| `projects`, `project_tasks`, `project_runs`, `project_docs` | Proje ekibi ve görev bağımlılıkları JSON; kabul `accepted_job` ID'si | Bağımlılık, run, doküman ve teslim başka ofise bağlanabilir. |
+| `jobs`, `job_contracts`, `events`, `usage_log`, `artifacts` | Contract/artifact job'a bağlı; events/usage için DB düzeyinde job FK yok | Inspector, dashboard ve export başka ofis içeriğini okuyabilir; olay/usage yanlış işe yazılabilir. |
+| `memories` | `workspace/agent/company` kapsamı ve `scope_id`; ofis yok | “workspace” hafızası tüm ofislere sızar; kaynak iş veya ajan başka ofisten seçilebilir. |
+| `research_grants`, `mcp_presets/runs`, `execution_presets/runs`, `audit` | Ajan/preset/job ID ve bazı JSON ajan listeleri; ofis yok | İzinler ve araç çıktıları ofis değişiminde taşınabilir. Global admin eylemi ofis eyleminden ayrılmıyor. |
+
+`src/v2/projects.mjs` zaten görev bağımlılığını aynı proje ile sınırlar; bu kural korunup proje/ofis bağı da veritabanında zorlanmalıdır. `workforce.mjs` iptal, günlük çağrı bütçesi, 90 sn runtime timeout, AQE validator ve stale kuralları korunur. İlk fazda **kod veya şema değişikliği yoktur**.
+
+## 2. Hedef ofis ve instance modeli (tasarım, henüz uygulanmadı)
+
+`offices(id, name, status, created_at, archived_at)` temel kayıt olur. `id` değişmez; ad benzersizliği yerel workspace içinde yönetilir. Tek varsayılan ofis, mevcut verinin sahibi olarak migration sırasında oluşturulur. `status`: `active` veya `archived`; arşivlenmiş ofis okunabilir, yeni görev/yazma/entegrasyon çağrısı almaz. Çalışan/queued iş varken arşivleme reddedilir; aktif referansları olan ofis fiziksel silinmez. Kullanıcı hesabı, oturumu, genel sağlayıcı kataloğu ve günlük ücret sınırı **workspace genelinde** kalır; arşiv ofis ayırma veya yeni tenant yetkisi sağlamaz.
+
+`agent_prototypes(id, current_version, status)` ve değişmez `agent_prototype_versions(prototype_id, version, name, default_role, default_provider, default_department, instructions, created_at)` yerel workspace kütüphanesidir. `agents` tablosu geriye uyum için **çalışan instance** tablosu olarak kalır: `id`, `office_id`, `(prototype_id, prototype_version)`, etkin ad/rol/sağlayıcı/bölüm, `desk`, isteğe bağlı `room_id`, durum. Bir prototip birden fazla ofiste farklı ID'li instance üretebilir. Aynı instance iki ofise ait olamaz. Mevcut agent ID'leri değiştirilmez. Prototip kişisel/operasyonel hafıza veya görev çıktısı taşımaz.
+
+| Bağlam | Sahip ve çözümleme kuralı |
+|---|---|
+| Model/sağlayıcı, rol, genel talimat, ad/bölüm varsayılanı | Prototipin **sürümlü şablonu**; instance oluşturulduğunda etkin değerleri instance'a kopyalanır. Canlı onay/sağlayıcı hazır olma kontrolü iş başında yeniden yapılır. |
+| Ofis, oda, masa ve etkin avatar/şirket üyeliği | Instance'a aittir. Masa ve oda aynı `office_id` içinde olmalı; şirket brief/title `company_members` ilişkisinde kalır. Şirket bir ofise aittir. |
+| Hafıza | Ofis kapsamlı `workspace`, ofis içindeki belirli instance veya şirket ile sürüm/izin bağı. Prototipe otomatik hafıza kopyalanmaz. |
+| Görev | Seçilen ofis, instance ID'leri, proje bağı, isteğe bağlı AQE contract ve **o andaki etkin profil/şirket bağlamı snapshot'ı** ile kaydedilir. Sonraki prototip/instance değişikliği tarihsel olayı veya çıktıyı yeniden yazmaz. |
+
+**Önerilen prototip sürüm kararı:** Güncelleme yeni immutable sürüm yaratır; var olan instance'ın `prototype_version` ve etkin profil değerleri **kendiliğinden değişmez**. Yönetici her instance için ayrı “yeni sürümü uygula” işlemiyle farkı görüp kabul eder; çalışan/queued işte uygulanmaz. Böylece geçmiş görev tekrar üretilebilir ve provider/instruction değişimi sessizce canlı çağrı riskini değiştirmez. Ürün sahibinin onayı gereken stratejik nokta §9'da kayıtlıdır. İlk migration'da her mevcut ajan için bire bir legacy prototip v1 oluşturulur; bugün ayrı ajan talimatı olmadığı için boş genel talimat icat edilmez, `company_members.brief` aynen korunur.
+
+### Hedef ER (yalnız mantıksal model)
+
+```mermaid
+erDiagram
+  OFFICES ||--o{ ROOMS : contains
+  OFFICES ||--o{ OBJECTS : contains
+  OFFICES ||--o{ COMPANIES : contains
+  OFFICES ||--o{ AGENTS : contains
+  OFFICES ||--o{ PROJECTS : contains
+  OFFICES ||--o{ JOBS : contains
+  OFFICES ||--o{ MEMORIES : contains
+  AGENT_PROTOTYPES ||--o{ AGENT_PROTOTYPE_VERSIONS : versions
+  AGENT_PROTOTYPE_VERSIONS ||--o{ AGENTS : instantiates
+  ROOMS o|--o{ OBJECTS : locates
+  ROOMS o|--o{ AGENTS : locates
+  OBJECTS o|--o| AGENTS : desk
+  COMPANIES ||--o{ COMPANY_MEMBERS : employs
+  AGENTS ||--o| COMPANY_MEMBERS : assigned
+  PROJECTS ||--o{ PROJECT_TASKS : owns
+  PROJECTS ||--o{ PROJECT_AGENTS : assigns
+  AGENTS ||--o{ PROJECT_AGENTS : participates
+  PROJECT_TASKS ||--o{ TASK_DEPENDENCIES : depends
+  PROJECT_TASKS ||--o{ PROJECT_RUNS : attempts
+  JOBS ||--o| JOB_CONTRACTS : contract
+  JOBS ||--o{ JOB_AGENTS : team_snapshot
+  AGENTS ||--o{ JOB_AGENTS : participates
+  JOBS ||--o{ EVENTS : history
+  JOBS ||--o{ USAGE_LOG : calls
+  JOBS ||--o| ARTIFACTS : export
+  JOBS ||--o| PROJECT_RUNS : project_link
+  OFFICES {
+    text id PK
+    text status
+  }
+  AGENT_PROTOTYPES {
+    text id PK
+    integer current_version
+  }
+  AGENT_PROTOTYPE_VERSIONS {
+    text prototype_id PK,FK
+    integer version PK
+  }
+  AGENTS {
+    text id PK
+    text office_id FK
+    text prototype_id FK
+    integer prototype_version FK
+  }
+  JOBS {
+    text id PK
+    text office_id FK
+    text status
+  }
+```
+
+Her ofis varlığında `office_id NOT NULL REFERENCES offices(id)` ve `UNIQUE(id, office_id)` gerekir. Çocuk→ebeveyn bağlantıları `(parent_id, office_id) REFERENCES parent(id, office_id)` biçimindedir; böylece global benzersiz UUID tek başına ofisler arası bağa izin vermez. `project_runs` hem task hem job için, `project_tasks.accepted_job` task/proje ofisi için, `artifacts`/`job_contracts`/`events`/`usage_log`/`job_agents` job için aynı ofis bileşik FK kullanır. `job_agents` seçili instance ve sınırlı etkin profil snapshot'ını tutar; talimat snapshot'ı sır içermemeli ve genel state API'sine açılmamalıdır. `company_members` şirket ve instance'ı aynı ofiste eşler; masa ilişkisi `(desk, office_id)` ile `objects` tablosuna bağlanır ve `type='desk'` uygulama/trigger doğrulamasıyla korunur. İsteğe bağlı oda bağı aynı ofiste doğrulanır; boş oda ataması `NULL` olabilir. Mevcut mobilyaya migration sırasında doğrulanmamış bir oda **atanmaz**. `companies` için ad benzersizliği globalden ofis bazına taşınır; mevcut Türkçe harf davranışını koruyan normalize ad anahtarı ve `UNIQUE(office_id, name_key)` tasarlanır. Instance masa benzersizliği `UNIQUE(office_id, desk)` olur.
+
+`projects.agents` ve `project_tasks.depends` JSON alanları tek güven kaynağı olamaz: `project_agents(office_id, project_id, agent_id)` ve `task_dependencies(office_id, task_id, depends_on)` ilişkileri kanonik olur; eski JSON alanları API yanıt uyumu için geçişte türetilir. AQE contract, plan, bağımlılık ve event metinlerindeki tarihsel agent ID'leri **yeniden yazılmaz**. Yeni yazımlarda sözleşme içindeki tüm ID'ler ofisle birlikte doğrulanır; tarihsel kayıtlar salt okunur ve kendi ofisleri üzerinden okunur. SQLite `CHECK`/FK JSON içindeki keyfi ID'yi güvenle doğrulayamayacağı için API doğrulaması ve ilişki tabloları zorunludur.
+
+## 3. MO-02 kapsam haritası
+
+| Varlık | Ofis sahipliği / erişim kuralı |
+|---|---|
+| Şirket, oda, mobilya | Her biri tek ofise ait. Geometri, kapasite, şirket adı ve kurulum yalnız seçilen ofisin kayıtlarıyla hesaplanır. Şirket/oda taşıma otomatik değildir. |
+| Ajan instance | Tek ofis; şirket/oda/masa bağlantıları aynı ofis. Prototip workspace kütüphanesinden alınabilir, ancak instance veya talimat/hafıza başka ofise otomatik taşınmaz. |
+| Proje, proje ajanı, proje görevi, bağımlılık, proje belgesi | Proje bir ofise ait; ajan/bağımlılık/belge ve kabul edilen job aynı ofiste olmalı. Proje başka ofise sessizce aktarılamaz. |
+| Bağımsız job, project run, Task Contract | Job oluştururken etkin ofis sabitlenir. Tüm seçili instance'lar aynı ofiste; contract requiredExperts/deliverables/CEO planı bu kümenin içindedir. |
+| Events, çıktı sürümleri, revizyon, normalization/validator, usage, artifact | Job ofisinden türetilir; bağımsız erişim ve ekleme `office_id` + `job_id` ile kısıtlanır. Inspector/dashboard/export filtreleri aynı ofisi kullanır. Eski çıktı başka ofise kopyalanmaz. |
+| Hafıza | `workspace` bugünkü anlamını koruyacak şekilde **seçili ofisin ortak hafızası** olur; `agent` ve `company` kapsamları aynı ofisin ID'sine bağlanır. `source_job`, seçili takım ve sürüm aynı ofiste doğrulanır. Ofisler arası paylaşım bu fazda yoktur. |
+| GitHub izni, MCP/execution preset ve run | Agent bağlı izinler ofis+instance'a, preset ve izinli ekip listesi seçili ofise bağlı; dış araç/çıktı yeni ofise otomatik açılmaz. Güvenilir MCP sunucu kataloğu/sağlayıcı kataloğu workspace genelinde kalabilir; etkin preset ofise özgüdür. |
+| Kullanıcı, session, global günlük çağrı bütçesi | Ortak yerel workspace'de kalır; mevcut ADMIN/OPERATOR/VIEWER yetkileri bütün ofislerde aynıdır. Ofis seçmek yeni kullanıcı yetkisi veya ticari tenant güvenliği vermez. |
+| Audit | Yönetim eyleminde `office_id` kaydedilir; hesap/giriş gibi global eylemde `NULL`. Global admin audit erişimi korunur. |
+
+## 4. Sunucu ve API sınırı
+
+Önerilen merkezi `resolveOffice(request, user)` katmanı kimlik doğrulamasından **sonra** çalışır. Yeni istek açık `officeId` taşır; legacy istekte eksikse **yalnız varsayılan ofis** seçilir. Başka ofis otomatik seçilmez. ID var, aktif ve yazma için uygun değilse reddedilir. Tek istekte query/body/path içindeki ofis kimlikleri çelişirse 400; varlığı gizlenmesi gereken çapraz ofis nesne ID'si 404; yetkisiz rol 403; eski/çakışan sürüm 409. Bu statüler API sözleşmesi olarak tasarım önerisidir, uygulama/test öncesi kesin kabul değildir.
+
+- `/api/state?officeId=...`, `/api/projects?officeId=...`, `/api/jobs/:id?officeId=...`, `/api/artifacts?officeId=...`, `/api/admin/dashboard?officeId=...` ve yeni `/api/offices` envanteri ofis bağlamlı olur. Mevcut URL ve gövde biçimleri ofis parametresi yoksa varsayılan ofiste aynı davranır. `/api/admin/agents|objects|rooms|company|memory|mcp|execution` yazımlarında `officeId` kabul edilse bile ilişkili ID'ler sunucuda/FK ile doğrulanır. Proje/task/job gibi yol ID'lerinden ofis seçimi **çıkarılmaz**; istek ofisiyle eşleşmeleri aranır.
+- Yetki önce mevcut rol/oturum, sonra ofis kapsamı, sonra nesne sahipliği/izin sırasıyla uygulanır. Mevcut job cancel owner veya ADMIN kuralı; artifact sahibi, hafıza ve preset açık onayı; MCP read-only allowlist, execution sandbox, live onay, günlük bütçe ve timeout değişmez. Ofis bağlamı request boyunca workforce'a sabit parametre olarak iletilir; async sağlayıcı dönüşünde yeniden doğrulanmadan başka ofise yazılmaz.
+- Her SQL listesi ve dashboard aggregate `office_id` filtresi taşır. `snapshot`, company preview/install, registry geometri sorguları, project list/accept/readDoc, job history, artifact list/download, memory metadata/resolve, research grant, MCP/execution choices ve event/usage sorguları denetim envanteridir. Yalnız UI filtresi güvenlik sınırı sayılmaz.
+- Tarayıcı seçilen ofis ID'sini açıkça gösterir ve ofis değişiminde sahne, avatar, proje, Inspector ve cache durumunu sıfırlar. Eşzamanlı sekmeler farklı ofis seçebilir; seçim server session içine gizli global değişken olarak yazılmaz. İlk aşamada tek global iş kuyruğu/çağrı bütçesi korunur; ofis başına paralel çalışma F-021'e kaymaz.
+
+## 5. Migration ve geriye uyumluluk tasarımı
+
+1. **Ön koşul:** Uygulamayı durdur; gerçek kullanıcı dosyasını izole yedekle (`tools/backup.mjs`), doğrula, kaynak ve yedek SHA/SQLite integrity ve satır sayılarını kaydet. Kullanıcı verisine dokunmadan önce ayrı sentetik kopyada prova. WAL/checkpoint ve tek süreç şartı. İşler `running/queued` ise mevcut açılış davranışıyla `interrupted` kayıtları korunur; tekrar model çağrısı yapılmaz.
+2. **Tek varsayılan ofis:** Sabit/değişmez ID ile `offices` kaydı. Var olan `rooms`, `objects`, `agents`, `companies`, `projects`, `jobs`, `memories` ve tüm çocuk kayıtları aynı ofise bağlanır. Orijinal ID, metin, koordinat, tarih, status, token, kontrat, event sıra numarası ve blob byte'ları aynen korunur. Her legacy agent için v1 prototip snapshot'ı oluşturulur; instance ID aynı kalır. Eksik oda ilişkileri `NULL` kalır; geometri tahmini yapılmaz. Bugünkü `jobs` tablosunda tam ekip listesi bulunmadığından eski işler için `job_agents` veya profil snapshot'ı olay metninden tahmin edilmez; yeni işlerde zorunlu, legacy geçmişte “bilinmiyor” kalır.
+3. **Şema kurulumu:** SQLite `PRAGMA user_version` ile sürüm; `foreign_keys=OFF` yalnız tablo yeniden kurma öncesi ve transaction dışındayken, `BEGIN IMMEDIATE` içinde yeni tablolar/indeksler, veri kopyası ve ilişkilerin türetilmesi. `foreign_key_check`, `integrity_check`, orphan/cross-office sorguları ve tablo bazlı count/hash karşılaştırması geçmeden commit yok; rollback transaction'ı eski dosyayı korur. İşlem bittikten sonra `foreign_keys=ON` geri açılıp yeniden kontrol edilir. Migration idempotent sürüm geçişi olmalı; yarım durumu sessiz devam ettirmemeli.
+4. **JSON alanları:** `projects.agents` → `project_agents`, `project_tasks.depends` → `task_dependencies` bire bir dönüştürülür. Eksik/bozuk/çakışan referans varsa migration **durur**, kayıt atılmaz veya başka ofise eşlenmez. Contract/events içeriği değişmez; yeni yazma yolları ilişkili ID'leri doğrular. Eski API aynı ID ve yanıt biçimini korur; `officeId` yoksa varsayılan ofis, başka ofis için açık seçim gerekir. Yeni ofis oluşturulmadan önce eski API ve UI regresyonu ayrıca çalıştırılır.
+5. **Kurtarma:** Başarısız transaction `ROLLBACK`; veri dosyası hasarı/yarım dış işlem durumunda yalnız durmuş uygulamada doğrulanmış yedeği **ayrı hedefe** restore et, kaynağı ve başarısız kopyayı sakla; manuel onaylı cutover ile dosya yolunu değiştir. Canlı veriye otomatik üzerine yazma yok. Downgrade kodu yeni şemayı anlamıyorsa eski şemaya in-place dönüş yok; yalnız migration öncesi yedekle ayrı kopyaya geri dönüş. Restore sonrası gerçek ofis/iş sayısı, FK, audit, AQE contract/events/usage ve artifact hash'i karşılaştırılır.
+
+Bu adımlar uygulama kodu veya çalıştırılmış migration değildir. `db.mjs` şu an `CREATE TABLE IF NOT EXISTS` kullanır, otomatik sürüm migration'ı yoktur; tablo yeniden kurma ve UI/API uyumu sonraki görevlerde tasarlanıp test edilmelidir.
+
+## 6. MO-01–08 görev ve bağımlılık sırası
+
+| ID | Teslimat | Ön koşul / doğrulama |
+|---|---|---|
+| MO-01 | Office Registry: şema, lifecycle, default ofis ve migration | Bu Phase 1 tasarımı ve §9 kararları → sentetik backup, FK/count/hash, idempotent migration testleri. |
+| MO-02 | Office Scope: merkezi request kapsamı, FK/SQL/API ve UI seçim sınırları | MO-01; negatif çapraz ofis API/SQLite testleri, legacy default API regresyonu. |
+| MO-03 | Agent Prototype: sürümlü, yeniden kullanılabilir şablon ve güncelleme politikası | MO-01 ve §9 prototip kararı; v1 legacy eşleme, sürüm/izin testleri. |
+| MO-04 | Agent Instance: ofis/oda/şirket/masa ve snapshot bağlamı | MO-02 + MO-03; farklı ofiste aynı prototipten instance, profil snapshot ve çalışma geçmişi testleri. |
+| MO-05 | Şirket/oda/mobilya/3D ofis seçimi ve kapasite kapsamı | MO-02 + MO-04; çakışma yalnız ofis içinde, sahne/cache ofis değişiminde sıfırlanır. |
+| MO-06 | Proje/görev/teslimat/Integration Hub ve Agent Memory kapsamı | MO-02 + MO-04; JSON ilişki geçişi, cross-office job/artifact/memory/preset ret testleri. |
+| MO-07 | AQE/Inspector/dashboard ve iş yaşam döngüsü kapsamı | MO-04 + MO-06; contract, stale/revizyon, usage, iptal, timeout, restart ve audit ofis regresyonu. |
+| MO-08 | Bütünleşik migration, recovery ve release kabul kanıtı | MO-01–07; sentetik/gerçek cihaz ayrı, tam Linux/Windows QA ve bağımsız QA. Ürün sahibi kabulü ayrıca gerekir. |
+
+MO-01–04 bu belgede **tasarlandı**, kodlanmadı veya test edilmedi. MO-05–08 sıra ve kabul taslağıdır; kapsam genişletme/yayın onayı değildir. F-021 orkestrasyon biçimi değişmez.
+
+## 7. Pozitif ve negatif kabul senaryoları (henüz çalıştırılmadı)
+
+| ID | Beklenen kanıt |
+|---|---|
+| MO-P1 | Eski SQLite kopyası migration sonrası default ofiste bire bir ID/satır/token/contract/event/artifact hash eşleşir; eski ofis parametresiz API akışı aynı sonucu verir. |
+| MO-P2 | İki ofisin şirket, oda ve mobilyaları ayrı sahne/kapasiteyle listelenir; eş adlı şirket ve aynı koordinat farklı ofiste çakışmaz. |
+| MO-P3 | Tek prototip v1 iki ofiste iki ayrı instance üretir; sürüm v2 yeni instance'a uygulanır, eski instance/görev snapshot'ı değişmez. |
+| MO-P4 | Her ofiste proje→görev→AQE→reviewer→Inspector ve ayrı backup/restore kayıtları tutarlı kalır; ortak günlük canlı çağrı limiti korunur. |
+| MO-N1 | Ofis A isteği, B'nin job/artifact/contract/event/usage/proje belgesi veya hafızasını ID tahmin ederek okuyamaz/yazamaz; 404/ret, olay veya çağrı yok. |
+| MO-N2 | A'nın ajanı/masası/şirket brief'i, B'nin project team, company member, Task Contract requiredExperts, hafıza sourceJob veya preset ekip listesine bağlanamaz; transaction ve FK kontrolü geçmez. |
+| MO-N3 | Yanlış officeId + doğru nesne ID, query/body çelişkisi, arşivlenmiş ofiste yazma, çalışan işte ofis arşivleme, bozuk JSON bağımlılığı migration'ı güvenli biçimde reddeder. |
+| MO-N4 | İptal/timeout sonrası geç model yanıtı başka ofiste veya eski ofiste teslimat yaratamaz; queued/running restart `interrupted` olur, otomatik tekrar yoktur. |
+| MO-N5 | Migration yarıda kesildiğinde eski kaynak/yedek değişmeden kalır; ayrı restore yeni hedefte doğrulanır; önceki kod yeni şemayı sessizce açmaz. |
+
+Kontroller hem izinli rol hem yetkisiz rol, doğrudan HTTP hem SQLite FK/transaction düzeyinde olmalı. Demo/fixture kanıtı gerçek Windows, Ollama, kullanıcı verisi cutover veya tenant güvenliği kabulü değildir. F-018 ve AQE kalite kapıları gevşetilmez.
+
+## 8. Uygulama dosyaları ve inceleme haritası
+
+İlk kod fazında `src/v2/db.mjs` ve ayrı migration modülü, `server.mjs`/`request-policy.mjs`/`auth.mjs` bağlam çözücüsü, `registry.mjs`/`company.mjs`/`projects.mjs`/`workforce.mjs`/`memory.mjs`/`integrations.mjs` ve `github-research.mjs`/`mcp.mjs`/`execution.mjs` kapsam sorguları gerekecek. `public/v2/app.js`, `scene.js`, `office-view.js`, şirket/proje/Inspector/Integration Hub panelleri seçili ofisi açık taşımalı. `tools/backup.mjs`, `tools/local-qa.mjs`, güvenlik, proje, AQE ve browser testlerinin mevcut API/dosya uyumluluğu korunarak yeni senaryolar eklenmeli. Bu liste kod değişikliği emri değildir; her MO görevi ayrıca küçük commit ve kanıt üretir.
+
+## 9. Açık mimari kararlar — ürün sahibi incelemesi
+
+| Karar | Öneri / etkisi | Bu fazın durumu |
+|---|---|---|
+| D-MO-01 Varsayılan ofis | Parametresiz eski API daima sabit default ofise gider; UI'da seçim açık. Sessiz “son kullanılan ofis” sunucu varsayımı veri sızıntısı doğurabilir. | Öneri; API sözleşmesi uygulama öncesi onaylanmalı. |
+| D-MO-02 Şirket/ofis ilişkisi | Şirket tek ofise, instance tek şirkete bağlanır. Çapraz ofis şirket taşıma otomatik yapılmaz; gelecekte açık export/import ayrı iş. | Öneri; ürün davranışı onayı açık. |
+| D-MO-03 Prototip güncellemesi | Değişmez sürüm, instance pinned; güncelleme yalnız açık yönetici eylemiyle ve çalışan iş yokken. Tarihsel görev snapshot'ı korunur. | Öneri; kullanıcı deneyimi/varsayılan etki kararı açık. |
+| D-MO-04 Ofis lifecycle | Arşivle/oku; aktif referanslı hard delete yok. Arşivden geri açma ADMIN eylemi ve audit gerektirir. | Öneri; silme/geri açma politikası açık. |
+| D-MO-05 Hafıza ve araç izinleri | Eski `workspace` hafızası default ofis içinde kalır. Yeni ofisler arasında otomatik hafıza/preset paylaşımı yok; küresel prototip yalnız şablon. | Öneri; paylaşım politikası açık. |
+| D-MO-06 Migration cutover | Önce doğrulanmış ayrı backup; transaction + FK/check; rollback ve yalnız manuel doğrulanmış cutover. Eski kodla in-place downgrade yok. | Uygulama ve gerçek veri tatbikatı bekliyor. |
+
+Bu kararlar bu dokümanda **tasarım önerisi** olarak kaydedilir; yeni ADR veya ürün sahibi adına stratejik kabul değildir. Onay gerekene dek MO-01–04 kod uygulamasına geçilmez. Mevcut PR #21/#22/#23, beta ve AQE kabul kapıları değişmez; gerçek Windows/Ollama, bağımsız QA, lisans ve sıfır ek ücret koşulları açık kalır.

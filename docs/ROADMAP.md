@@ -43,3 +43,7 @@ Durumlar birbirine eşit değildir: **geliştirildi** kaynakta bulunur; **kısmi
 ### Ayrı faz gerektiren gelecek hedefler
 
 F-020 çoklu ofis, oda instance izolasyonu ve ajan prototipleri; F-021 tam Workflow Studio, paralel/hibrit DAG ve isteğe bağlı yönetici; I-006 gerçek API/CLI/worker entegrasyon kabulü; F-022 ticari tenant/ölçek/lisans/dağıtım. Bunlar mevcut beta tamamlanmış işleri değildir. Aralarındaki kesin geliştirme sırası, maliyet veya lisans kararı bu belgeyle onaylanmaz; yeni fazın kapsamı ürün sahibi tarafından belirlenir. Ürün fikirleri havuzu bu yol haritasının kaynağı değildir.
+
+### F-020 ayrı faz — Phase 1 tasarım başlangıcı (2026-12-02)
+
+Ürün sahibi F-020 teknik tasarımına izin verdi. PR #23 `ccf1366` tabanlı ayrı `feature/multi-office-architecture` dalında [MULTI_OFFICE_ARCHITECTURE.md](MULTI_OFFICE_ARCHITECTURE.md) MO-01–04 ofis registry/kapsam ve prototip/instance modelini, MO-05–08 bağımlılık ve kabul taslağını içerir. **Yalnız belgelendirme:** şema, API, UI, migration veya ürün kabulü uygulanmadı. §9 açık kararları sahibi incelemelidir. F-021 ve F-022 kapsamı, PR #21/#22/#23 ile beta yayın kapıları değişmez.
