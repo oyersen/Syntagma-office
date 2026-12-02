@@ -1,0 +1,20 @@
+# RC2 görev kuyruğu
+
+Kaynak dal: `audit/security-phase-3`; inceleme PR #22, hedef `release/v1-beta-local-only`. Phase 2 PR #21 bağımsız QA için açık kalır. Bu tablo kodlamayı, QA'yı ve nihai kabulü ayrı izler.
+
+| ID | Sorumlu / durum | Kanıt ve sonraki kapı |
+|---|---|---|
+| QA-022-01 (P2) | Geliştirme: tamamlandı; bağımsız QA: bekliyor | İmzalı Node değil, Three.js npm tarball SHA-512 ve dağıtılan dört dosyanın SHA-256 değerleri kontrol ediliyor. Tam exact-head QA ve PR incelemesi. |
+| I-013 | Geliştirme: tamamlandı; bağımsız QA: bekliyor | Hesap kimliği başına 8 başarısız giriş/60 sn, bilinmeyen adlar ortak sınırlı kova; hedefli auth/HTTP testleri. |
+| I-012 | Linux sentetik tatbikat: geçti; kullanıcı makinesi: bekliyor | `node tools/recovery-drill.mjs`: gerçek SQLite create/verify/restore, kaynak ve mevcut hedef korundu. Gerçek veriyle cutover yapılmadı. |
+| I-004 | Linux doğrulanabilir bölüm: tamamlandı; Windows: bekliyor | PE mimari, manifest ve Three.js sabit hash testleri; resmi Windows Node zip imza/checksum doğrulaması ve Linux paket birleştirme. Windows çalıştırma/ACL gerekli. |
+| I-014 | İnceleme: tamamlandı; sahip kararı: bekliyor | Three.js MIT ve npm audit, Node dağıtım kökeni incelendi. Uygulama LICENSE seçimi sahibin kararı. |
+| ADR-012 | Belgeleme: tamamlandı; süreç gözden geçirme: bekliyor | DECISIONS.md ve DEVELOPMENT_RULES.md. |
+| I-003 | Yerel exact-head tam QA: bekliyor; Windows: bekliyor | TEST_MATRIX.md ve QA_REPORT.md; gerçek Windows kabulü ayrı. |
+
+## GitHub ajan koordinasyonu
+
+- Her görev için tek ID ve PR #22 üzerinde kısa durum notu kullanılır: `ID | commit SHA | kodlama/test/kabul durumu | kanıt | engel/sonraki adım`.
+- Geliştirme ajanı kod ve ilgili Markdown kayıtlarını commit eder; QA ajanı bağımsız, salt okunur doğrular ve bulguyu `QA-PR-NN` kimliğiyle bildirir; yönetim ajanı açık karar ve kabul kapılarını izler. QA ref, test veya kabul kriterini değiştirmez.
+- Bir bulguya yanıtta aynı ID ve düzeltme commit'i kullanılır. Başarısız/çalıştırılmamış test başarı diye bildirilmez. PR #21 ve #22 geçmişi korunur; merge, yayın ve Actions ayrı sahip yetkisi ve kapıları gerektirir.
+- Kısa yorumlar belgelerin yerine geçmez; kalıcı durum HANDOVER, TEST_MATRIX, KNOWN_ISSUES ve bu kuyrukta tutulur. Gizli bilgi veya kullanıcı verisi yorumlara eklenmez.

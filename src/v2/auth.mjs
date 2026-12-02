@@ -15,25 +15,28 @@ export function initialize(db,env){
  if(!env.SYNTAGMA_ADMIN_PASSWORD)throw Error('İlk kurulum: SYNTAGMA_ADMIN_PASSWORD ortam değişkenini belirleyin (en az 12 karakter).');
  db.prepare('INSERT INTO users VALUES(?,?,?,?)').run(randomUUID(),'admin',passwordHash(env.SYNTAGMA_ADMIN_PASSWORD),'ADMIN');
 }
-export function createAuth(db){
- let failures=0,windowStart=0;const dummy=passwordHash(randomBytes(24).toString('hex'));
+export function createAuth(db,{now=Date.now}={}){
+ const attempts=new Map(),windowMs=60000,limit=8,unknown='unknown';const dummy=passwordHash(randomBytes(24).toString('hex'));
  function token(req){return /(?:^|;\s*)syntagma_session=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie||'')?.[1];}
  function current(req){const t=token(req);if(!t)return null;return db.prepare('SELECT u.id,u.name,u.role FROM sessions s JOIN users u ON s.user_id=u.id WHERE s.id=? AND s.expires>?').get(digest(t),Date.now())||null;}
  function login(req,res,body){
-  if(Date.now()-windowStart>60000){windowStart=Date.now();failures=0;}
-  if(failures>=8)throw fail(429,'Çok fazla giriş denemesi. Daha sonra tekrar deneyin.');
   const name=typeof body?.name==='string'&&body.name.length>=1&&body.name.length<=60?body.name:null;
   const user=name===null?null:db.prepare('SELECT * FROM users WHERE name=?').get(name);
+  const key=user?.id??unknown,clock=now();
+  for(const [id,b] of attempts)if(clock<b.start||clock-b.start>=windowMs)attempts.delete(id);
+  const prior=attempts.get(key);
+  const bucket=!prior||clock<prior.start||clock-prior.start>=windowMs?{start:clock,count:0}:prior;
+  if(bucket.count>=limit)throw fail(429,'Çok fazla giriş denemesi. Daha sonra tekrar deneyin.');
   const validRecord=validHash(user?.password);
-  if(!verifyPassword(body?.password,validRecord?user.password:dummy)||!validRecord){failures++;throw fail(401,'Kullanıcı adı veya parola hatalı.');}
-  const old=token(req),t=randomBytes(32).toString('hex'),now=Date.now();
+  if(!verifyPassword(body?.password,validRecord?user.password:dummy)||!validRecord){bucket.count++;attempts.set(key,bucket);throw fail(401,'Kullanıcı adı veya parola hatalı.');}
+  const old=token(req),t=randomBytes(32).toString('hex'),issued=now();
   db.exec('BEGIN');try{
    if(old)db.prepare('DELETE FROM sessions WHERE id=?').run(digest(old));
-   db.prepare('DELETE FROM sessions WHERE expires<=?').run(now);
-   db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(t),user.id,now+8*3600000);
+   db.prepare('DELETE FROM sessions WHERE expires<=?').run(issued);
+   db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(t),user.id,issued+8*3600000);
    db.exec('COMMIT');
   }catch(e){db.exec('ROLLBACK');throw e;}
-  failures=0;res.setHeader('Set-Cookie','syntagma_session='+t+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800');
+  attempts.delete(key);res.setHeader('Set-Cookie','syntagma_session='+t+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800');
   return {id:user.id,name:user.name,role:user.role};
  }
  function logout(req,res){const t=token(req);if(t)db.prepare('DELETE FROM sessions WHERE id=?').run(digest(t));res.setHeader('Set-Cookie','syntagma_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');}

@@ -12,6 +12,7 @@ Başlangıç 2026-12-02; kaynak HEAD 96455eb. Bu kayıt yeni test çalıştırma
 | T-008 | Render ve navigasyon | RENDER_PERFORMANCE.md, WORKSPACE_NAV_UX.md; hedefli testler | gerçek GPU/CPU/UX ölçümü |
 | T-009 | Diğer modüller | test/ altında modüler testler; FEATURE_MATRIX.md | exact-head tam regresyon |
 | T-010 | Security Phase 3 (F-015,F-016,F-018) | Node 24.22.3 Linux: `npm ci` kilitli kurulum; hedefli backup/portable/beta/QA/release 36/36; çalışma ağacı `npm test` 235/235; kaynak HEAD `dcb2277` üzerinde tam yerel QA geçti: syntax, 235/235 Node, setup, beta smoke, 8/8 Chromium Playwright. SECURITY_AUDIT.md. | gerçek Windows/ACL/portable, backup drill, uygulama lisansı/provenance kararı |
+| T-011 | RC2 hardening QA-022-01/I-013/I-012/I-004/I-014 | Çalışma ağacında hedefli altı dosyalı Node koşusu 44/44; sentetik gerçek recovery drill geçti. Resmi Three.js tarball SHA-512 ve dört dosya SHA-256; Node Windows ZIP imzalı checksum incelendi. QA_REPORT.md. | Yeni exact-head tam QA, bağımsız QA, gerçek Windows/ACL, uygulama lisans kararı |
 
 Phase 3 ilk exact-head tam QA (`aea5a273bf85c33ecedf096e1b7443468276a27a`, Linux/Chromium) core kapılarını ve 8 tarayıcı yapılandırmasının 6'sını geçti; `qa-reports/run-NQE6eH/report.json`. V2 görünmeyen etiket üründeki değişken gölgelemesi, memory hatası gizli preview ile çakışan test seçicisiydi. Düzeltme sonrası tam QA sonucu aşağıda; ilk başarısız sonuç silinmez.
 

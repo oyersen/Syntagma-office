@@ -4,7 +4,7 @@
 | I-001 | F-018 güvenlik | Phase 2 hedefli HTTP/RBAC ve oturum iptali kapsamı yerel inceleme dalında giderildi; kaynak commit'i a5f1a31 exact-head core QA geçti. Tam browser/Windows güvenlik kabulü I-003 kapsamında bekliyor. |
 | I-002 | F-018 güvenlik | Phase 3 demo/outbound, backup/portable ve kilitli bağımlılık kontrolleri ayrı inceleme dalında; kaynak HEAD `dcb2277` tam yerel QA 235/235 Node, 8/8 Chromium geçti. PR incelemesi ve manuel Windows/provenance/lisans kararları I-004/I-014 açık. |
 | I-003 | F-019 QA | Açık: exact-head tüm core ve browser, Linux/Windows; geçmiş ortam checkout/DNS ve bağımlılık kısıtı |
-| I-004 | F-016 Windows | Açık: gerçek paket ve kullanıcı kabulü |
+| I-004 | F-016 Windows | Linux PE mimari/manifest/Three.js bütünlük ve resmi Node ZIP köken kontrolü yapıldı; Windows hedef makinede gerçek başlangıç, ACL ve kullanıcı kabulü açık. |
 | I-005 | F-017 performans | Açık: gerçek cihaz CPU/GPU/memory ölçümü, 3/7/12 ajan |
 | I-006 | F-012,F-013 | Açık: gerçek sağlayıcı/CLI/worker kabulü yok; maliyet politikası ve açık izin zorunlu |
 | I-007 | F-020,F-021 | Ürün hedefi boşluğu: çoklu ofis, oda izolasyonu, instance/prototip, paralel/hibrit, yönetici opsiyonelliği; mevcut beta bunları kanıtlamaz |
@@ -12,7 +12,8 @@
 | I-009 | Doküman | ARCHITECTURE/REQUIREMENTS v0.1 tarihsel; güncel matrise bağlantı eklendi; tam yeniden modelleme sonraki ayrı iş |
 | I-010 | Süreklilik | Önceki sohbetin tam dökümü erişilemedi; yeni kayıtlardaki hedefler kaynaklarla karşılaştırılmalı |
 | I-011 | Maliyet | Actions kullanıcı tarafından kapatılmış; önceki kuyruk/bütçe bağımsız doğrulanmadı |
-| I-012 | F-015 | Gerçek ayrı non-overwriting backup/recovery drill bekliyor |
-| I-013 | F-018 güvenlik | Açık: süreç genelindeki sekiz başarısız giriş/dakika sınırı meşru yerel kullanıcıları geçici engelleyebilir; ayrı politika ve test incelemesi gerekli. Oturum iptali önceden kabul edilmiş çalışan işi durdurmaz. |
-| I-014 | F-022 lisans | Açık: depo kökünde uygulama LICENSE yok. Three.js MIT bildirimi ve kilitli paket doğrulandı; bu, SYNTAGMA kodunun public dağıtım hakkını veya resmi Node binary/license kökenini kanıtlamaz. Sahip kararı ve Windows provenance kontrolü gerekli. |
+| I-012 | F-015 | Sentetik Linux gerçek create/verify/restore tatbikatı geçti; kaynak ve mevcut hedef değişmedi. Kullanıcı makinesi/Windows ACL ve gerçek veri cutover kabulü açık. |
+| I-013 | F-018 güvenlik | Global limiter hesap başına sınıra dönüştürüldü; bilinmeyen ad akışı admini kilitlemiyor. Bilinen hesabın 60 sn kilitlenmesi ve yerel kötü niyetli süreç riski kalır; bağımsız QA bekliyor. Önceden kabul edilmiş çalışan iş oturum iptalinde durmaz. |
+| I-014 | F-022 lisans | Three.js MIT/npm advisory ve resmi Node v24.22.3 x64 ZIP imza/checksum incelendi. Kök uygulama LICENSE yok; kamuya dağıtım için sahip seçimi, katkı/asset hakları ve gerçek Windows paket kaynağı kabulü açık. |
+| QA-022-01 | PR #22 P2 | Resmi npm tarball SHA-512 doğrulamasından dört Three.js dosya SHA-256 değeri türetildi; kurulu ve portable içerik değiştirilmesi reddediliyor. Hedefli test geçti; bağımsız QA ve tam exact-head QA bekliyor. |
 Sorunu kapanmış saymadan önce exact-head kanıtını ve ilgili test ID'sini ekle; ertelenen kapsamı silme.

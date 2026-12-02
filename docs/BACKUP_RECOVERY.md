@@ -26,4 +26,6 @@ For v2, explicitly select data/v2.sqlite instead. Backup creation requires Node.
 
 ## Verified tests
 
+2026-12-02 I-012 Linux/Node 24.22.3 sentetik gerçek tatbikat: `node tools/recovery-drill.mjs` geçici özel dizinde gerçek v2 SQLite veritabanı oluşturdu; create/verify/restore API'lerini çalıştırdı. Kaynağın SHA-256 değeri ve kayıtları değişmedi, mevcut hedef dizindeki sentinel korundu ve restore yalnız yeni dizine yapıldı. Yedek kaynaktaki çalışır işi/oturumu korudu; restore kopyasında oturum temizlendi, iş `interrupted` oldu, SQLite integrity_check `ok`. Betik geçici veriyi sildi. Gerçek kullanıcı verisi, hedef Windows ACL ve uygulama cutover'ı denenmedi.
+
 Node 22.16.0 Linux, actual RC2 db.mjs blob efe10b26455813b3128b5a07a74873fe9f15a87d. Eight new tests passed, including committed WAL vs uncommitted transaction, restore with sessions cleared only on new copy, no overwrite, tamper rejection, invalid database cleanup, manifest path validation, POSIX modes/symlink rejection, and sidecar rejection. Combined targeted local suite 35/35 (27 prior + 8 new); no full checkout or complete CI, Windows ACL/behavior, actual user database, live model or recovery cutover tested. Existing beta and native gates unchanged. Reference: https://nodejs.org/download/release/v22.18.0/docs/api/sqlite.html#sqlitebackup-source-destination-options .
