@@ -24,6 +24,6 @@ Başlangıç envanteri: 2026-12-02, kaynak dal HEAD 96455ebfacf422e6a4ee6ba65438
 | F-020 | Çoklu ofis, bağımsız oda instance/izolasyonu | H | — | Bekliyor | VISION.md; mevcut oda geometri/ortak workspace bunu sağlamaz |
 | F-021 | Tam Workflow Studio, paralel/hibrit DAG, yönetici opsiyonelliği | H | — | Bekliyor | VISION.md; mevcut sıralı delegasyon kapsamı aşılmalı |
 | F-022 | Ticari tenant/ölçek, lisans ve dağıtım (F07,F10) | H | — | Bekliyor | ROADMAP.md; yerel beta dışı, ödeme/CI eski hedefi ADR-010'a tabi |
-| F-023 | Agent Quality Engine (AQE-01–07) | P | T | Bekliyor | AGENT_QUALITY_ENGINE.md; QA-023-01/02 düzeltmeleri `50de0dd` tam yerel QA geçti; gerçek Ollama/bağımsız QA bekliyor |
+| F-023 | Agent Quality Engine (AQE-01–09) | P | T | Bekliyor | AGENT_QUALITY_ENGINE.md; QA-023-01/02 tam yerel QA geçti; AQE-08/09 hedefli fixture, gerçek Ollama/bağımsız QA bekliyor |
 ## İzleme
 Yeni gereksinime yeni ID ver; mevcut ID'yi yeniden kullanma. K/P/H ve T yalnız envanter; TEST_MATRIX.md kesin kanıtları, KNOWN_ISSUES.md açık boşlukları taşır. Birleşik kabul olmadan hiçbir satır nihai kabul olarak işaretlenmez.

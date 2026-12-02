@@ -25,7 +25,7 @@ export function createExtraProviders(env={},request=fetch){
  const requireReady=id=>{if(!ready(id))throw Error('Sağlayıcı etkin veya yapılandırılmış değil.');};
  const routerHeaders={Authorization:'Bearer '+key};
  const base='http://127.0.0.1:'+port;
- async function run(id,prompt,onUsage){
+ async function run(id,prompt,onUsage,{structured=false}={}){
   requireReady(id);if(typeof prompt!=='string'||Buffer.byteLength(prompt,'utf8')>MAX_PROMPT)throw Error('Model girdi sınırı aşıldı.');
   const messages=[{role:'user',content:prompt}];let output,usage;
   if(id==='openrouter'){
@@ -33,7 +33,7 @@ export function createExtraProviders(env={},request=fetch){
    usage={input:r.usage?.prompt_tokens,output:r.usage?.completion_tokens};onUsage?.(usage);
    const c=r.choices?.[0];if(r.model!==routerModel||c?.finish_reason!=='stop'||!noTools(c.message)||typeof r.usage?.cost==='number'&&r.usage.cost!==0)throw Error('OpenRouter model, bitiş veya maliyet denetimi başarısız.');output=c.message.content;
   }else{
-   const r=await jsonRequest(request,base+'/api/chat',{method:'POST',timeout:90000,body:{model:localModel,messages,stream:false,options:{num_predict:2048}}});
+   const r=await jsonRequest(request,base+'/api/chat',{method:'POST',timeout:90000,body:{model:localModel,messages,stream:false,...(structured?{format:'json'}:{}),options:{num_predict:2048}}});
    usage={input:r.prompt_eval_count,output:r.eval_count};onUsage?.(usage);
    if(r.model!==localModel||r.done!==true||r.done_reason!=='stop'||!noTools(r.message))throw Error('Ollama model veya bitiş denetimi başarısız.');output=r.message.content;
   }

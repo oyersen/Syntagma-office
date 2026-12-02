@@ -11,6 +11,7 @@
 - AQE kaynak `9c56e85` tam yerel QA'da syntax 146/0, Node 247/247, beta smoke ve 8/8 Chromium geçti; ilk 7/8 browser koşusu saklıdır. TEST_MATRIX.md. Kod ve yerel QA tamam; bağımsız QA, gerçek Ollama ve ürün sahibi teknik kabulü bekliyor.
 - AQE PR #23 release hedefli incelemeye açık; PR #21/#22 geçmişi korundu. AQE kodlaması ve Linux yerel QA tamam, gerçek Ollama/bağımsız QA/ürün sahibi teknik kabulü açık.
 - QA-023-01/02 düzeltmeleri PR #23 kaynak `50de0dd` üzerinde: SQL FK hedef anahtarı ve değişen üst çıktıya bağlı stale teslimat kapısı. Hedefli 26/26 ve exact-head tam QA 251/251 Node, 8/8 Chromium geçti; bağımsız QA ve gerçek Ollama kabulü ayrı izlenir.
+- AQE-08/09 ve LOCAL-QA-001 PR #23 devamı: tek JSON fence/ham JSON sözleşmesi, Ollama yapılandırılmış çağrılarında JSON modu, snapshot kanonik yol düzeltmesi. Hedefli Linux fixture 58/58; tam QA ve Antigravity gerçek Ollama/Windows kabulü ayrı bekler.
 - Sıradaki: PR #22 bağımsız QA, I-003/I-004 gerçek Windows portable/ACL kabulü, I-012 kullanıcı makinesi kurtarma, I-014 ürün lisansı için sahip kararı. Ancak tüm kapılar geçince ayrı sürüm kararı.
 - Engeller: tam checkout/bağımlılık ve tarayıcı ortamı geçmişte eksik; Windows kullanıcı testi yapılmadı; gerçek sağlayıcı/CLI doğrulanmadı. QA otomasyonu bağımsız ve salt okunur; saatlik. Actions kapalı kullanıcı bildirimi, eski kuyruk bağımsız doğrulanmadı.
 - Maliyet: ADR-010. Hiçbir gerçek model çağrısı, hosted CI, merge/yayın yok.

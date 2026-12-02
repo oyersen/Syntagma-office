@@ -1,4 +1,5 @@
 import {spawnSync} from 'node:child_process';
+import {normalizeJsonResponse} from './response-normalizer.mjs';
 const error=message=>Object.assign(new Error(message),{status:422});
 const ident=/^[A-Za-z_][A-Za-z0-9_]*$/;
 function sqlCheck(source,requiredTables){
@@ -40,7 +41,7 @@ function sqlCheck(source,requiredTables){
 export function validateDeliverables(raw,contract,agentId){
  if(typeof raw!=='string'||Buffer.byteLength(raw)>131072)throw error('Uzman çıktısı boyut sınırını aşıyor.');
  if(!contract.explicit){if(!raw.trim())throw error('Boş uzman çıktısı.');return [{id:'legacy-'+agentId,format:'text',content:raw,check:{mode:'legacy-text'}}];}
- let envelope;try{envelope=JSON.parse(raw);}catch{throw error('Uzman teslimatı geçerli JSON zarfı değil.');}
+ let envelope;try{envelope=JSON.parse(normalizeJsonResponse(raw).normalized);}catch{throw error('Uzman teslimatı geçerli JSON zarfı değil.');}
  if(!envelope||!Array.isArray(envelope.deliverables))throw error('Uzman teslimat zarfı eksik.');
  const expected=contract.deliverables.filter(d=>d.agentId===agentId),seen=new Set(),results=[];
  for(const item of envelope.deliverables){const spec=expected.find(d=>d.id===item?.id);if(!spec||seen.has(item.id)||typeof item.content!=='string'||!item.content.trim())throw error('Eksik, mükerrer veya beklenmeyen teslimat.');seen.add(item.id);if(Buffer.byteLength(item.content)>spec.maxBytes)throw error('Teslimat boyut sınırını aşıyor: '+spec.id);let check={mode:'format'};

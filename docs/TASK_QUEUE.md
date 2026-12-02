@@ -35,3 +35,6 @@ Release hedefli AQE PR #23 incelemeye açık; RC2 henüz merge edilmediğinden b
 | AQE-07 | NEXORA sentetik benchmark | Kaynak `9c56e85` tam Linux QA 247/247 Node, 8/8 Chromium geçti; gerçek Ollama UAT Antigravity Local, bağımsız QA açık; Cloud'da model çağrısı yok |
 | QA-023-01 | Kodlama ve yerel tam QA geçti; bağımsız QA bekliyor | `50de0dd`: FK hedefi tam sıralı PRIMARY KEY/UNIQUE (bileşik dahil); desteklenmeyen SQL reddedilir |
 | QA-023-02 | Kodlama ve yerel tam QA geçti; bağımsız QA bekliyor | `50de0dd`: sürüm/bağımlılık/stale, bütçe içinde yenileme ve ikinci denetim kapısı; Inspector ayrımı |
+| AQE-08 | Kodlama ve hedefli fixture geçti; tam QA bekliyor | Tek tam JSON fence/ham JSON, şema kapıları ve SHA-256 normalizasyon geçmişi; Antigravity gerçek Ollama kabulü açık |
+| AQE-09 | Kodlama ve hedefli fixture geçti; tam QA bekliyor | Ollama yalnız yapılandırılmış AQE çağrısında JSON modu; profil aktarımı, sınırlı hata akışı; gerçek model uyumluluğu açık |
+| LOCAL-QA-001 | Linux alias regresyonu geçti; Windows kabulü bekliyor | `realpathSync.native`, kanonik sınır ve symlink; gerçek Windows 8.3 ile üç başarısız koşu yeniden çalıştırılmalı |

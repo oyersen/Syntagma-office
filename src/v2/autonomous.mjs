@@ -1,9 +1,11 @@
 // Bounded CEO orchestration. Inference and cancellation remain owned by workforce.
 import {taskContract,contractPrompt} from './task-contract.mjs';
 import {validateDeliverables} from './quality-gates.mjs';
+import {normalizeJsonResponse} from './response-normalizer.mjs';
+import {createHash} from 'node:crypto';
 const error=message=>Object.assign(new Error(message),{status:422});
 function text(value,max){return typeof value==='string'&&value.trim()&&value.length<=max;}
-function parse(raw){if(typeof raw!=='string'||raw.length>24000)throw error('Yapılandırılmış model çıktısı geçersiz.');try{return JSON.parse(raw.trim());}catch{throw error('Model geçerli JSON döndürmedi; görev güvenli biçimde durduruldu.');}}
+function parse(raw){if(typeof raw!=='string'||raw.length>24000)throw error('Yapılandırılmış model çıktısı geçersiz.');return JSON.parse(normalizeJsonResponse(raw).normalized);}
 export function validateTeam(agents){if(agents.length<3||agents.length>8||agents[0].role!=='planner'||agents.at(-1).role!=='reviewer'||agents.slice(1,-1).some(a=>a.role!=='maker'))throw error('CEO (planlama), 1–6 uzman (üretim) ve denetçi (denetim) sırasıyla seçilmeli.');}
 export function parsePlan(raw,workers,contract={requiredExperts:[],deliverables:[]}){
  const p=parse(raw),ids=new Set(workers.map(a=>a.id));if(!p||!Array.isArray(p.steps)||p.steps.length<1||p.steps.length>workers.length)throw error('CEO planı geçersiz.');
@@ -16,7 +18,10 @@ export async function runAutonomous({title,agents,invoke,event,pause,contract:gi
  validateTeam(agents);const ceo=agents[0],reviewer=agents.at(-1),workers=agents.slice(1,-1),demo=ceo.provider==='demo';let calls=0;
  const contract=givenContract??taskContract(title,undefined,workers),label=demo?'[SİMÜLASYON] ':'';
  const ctx=artifacts=>artifacts.map(a=>({role:'maker',output:a.deliverables?.map(d=>d.content).join('\n\n')??'Önceki teslimat doğrulanamadı; içeriği kullanılmıyor.'}));
- async function call(a,task,context,suffix){if(calls>=agents.length+2)throw error('Otonom çağrı bütçesi doldu.');calls++;event('task.assigned',a.id,null,label+task.slice(0,1200));await pause();event('agent.working',a.id,null,'Model çalışıyor.');const output=await invoke(a,task,context,suffix);event('agent.output',a.id,null,output);await pause();return output;}
+ async function call(a,task,context,suffix){if(calls>=agents.length+2)throw error('Otonom çağrı bütçesi doldu.');calls++;event('task.assigned',a.id,null,label+task.slice(0,1200));await pause();event('agent.working',a.id,null,'Model çalışıyor.');const output=await invoke(a,task,context,suffix);event('agent.output',a.id,null,output);if(!demo&&(suffix==='ceo-plan'||suffix.startsWith('review-')||contract.explicit)){
+  try{const result=normalizeJsonResponse(output);event('response.normalized',a.id,null,JSON.stringify({call:suffix,accepted:true,format:result.format,rawSha256:result.rawSha256,normalizedSha256:result.normalizedSha256}));}
+  catch{event('response.normalized',a.id,null,JSON.stringify({call:suffix,accepted:false,reason:'invalid-json-envelope',rawSha256:typeof output==='string'?createHash('sha256').update(output).digest('hex'):null}));}
+ }await pause();return output;}
  async function handoff(from,to,message){event('handoff.requested',from.id,to.id,'Görev aktarılıyor.');await pause();event('message.sent',from.id,to.id,label+message);await pause();event('message.received',to.id,from.id,'Bağlam alındı.');}
  const planPrompt='CEO görevi: '+title+'\n'+contractPrompt(contract)+'\nYalnızca geçerli JSON döndür: {"steps":[{"agentId":"izinli-id","task":"somut alt görev"}]}. Her uzman en fazla bir kez. İzinli uzmanlar: '+JSON.stringify(workers.map(({id,name,department})=>({id,name,department})));
  const rawPlan=await call(ceo,planPrompt,[],'ceo-plan');

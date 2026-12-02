@@ -12,11 +12,13 @@ export function qaEnv(source=process.env){return {...Object.fromEntries(Object.e
 export function plan(full=true){return [['syntax',['tools/check-sources.mjs']],['node-tests',['--test']],['setup',['tools/setup-local.mjs']],['beta-smoke',['tools/ci-beta-smoke.mjs']],...(full?configs.map(c=>[c,['node_modules/@playwright/test/cli.js','test','--config='+c]]):[])];}
 function git(root,args,binary=false){const r=spawnSync('git',args,{cwd:root,...(binary?{}:{encoding:'utf8'}),env:{...qaEnv(),GIT_NO_REPLACE_OBJECTS:'1'},windowsHide:true,maxBuffer:16*1024*1024});if(r.error||r.status!==0)throw Error('Git kontrolü başarısız. Temiz bir Git çalışma kopyası gerekli.');return r.stdout;}
 function outside(root,target){const p=relative(root,target);return p==='..'||p.startsWith('..'+(process.platform==='win32'?'\\':'/'))||isAbsolute(p);}
+const canonical=path=>realpathSync.native(path);
+function canonicalCandidate(path){let current=resolve(path),tail=[];while(!existsSync(current)){const parent=dirname(current);if(parent===current)throw Error('Test yolu çözümlenemedi.');tail.unshift(current.slice(parent.length).replace(/^[/\\]/,''));current=parent;}return resolve(canonical(current),...tail);}
 export function snapshot(root,target){
- root=realpathSync(root);target=resolve(target);
- if(!outside(root,target))throw Error('Test kopyası depo dışında olmalı.');
+ root=canonical(root);target=resolve(target);
+ if(!outside(root,canonicalCandidate(target)))throw Error('Test kopyası depo dışında olmalı.');
  const head=git(root,['rev-parse','HEAD']).trim();if(!/^[a-f0-9]{40}$/.test(head)||git(root,['status','--porcelain','--untracked-files=no']).trim())throw Error('Önce takip edilen dosyaları commit edin; temiz kaynak gerekli.');
- if(realpathSync(git(root,['rev-parse','--show-toplevel']).trim())!==root)throw Error('Git depo kökü gerekli.');
+ if(relative(root,canonical(git(root,['rev-parse','--show-toplevel']).trim()))!=='')throw Error('Git depo kökü gerekli.');
  const entries=[],paths=new Set();
  for(const row of new TextDecoder('utf-8',{fatal:true}).decode(git(root,['ls-tree','-r','-z','--full-tree',head],true)).split('\0').filter(Boolean)){
   const m=/^(100644|100755) blob ([a-f0-9]{40})\t([^\r\n]+)$/.exec(row);if(!m)throw Error('Sadece normal Git blob dosyaları desteklenir.');
@@ -24,7 +26,7 @@ export function snapshot(root,target){
   if(parts.some(x=>!x||x==='.'||x==='..'||/[\\:\x00-\x1f]/.test(x))||['data','backups','recoveries','node_modules','qa-reports','.git'].includes(parts[0].toLowerCase())||parts.some(x=>x.toLowerCase().startsWith('.env')&&x!=='.env.example')||paths.has(key))throw Error('Test kopyasında hassas veya geçersiz takip edilen yol.');paths.add(key);entries.push({mode,sha,parts});
  }
  if(!existsSync(target))mkdirSync(target,{mode:0o700});
- if(lstatSync(target).isSymbolicLink()||!lstatSync(target).isDirectory()||!outside(root,realpathSync(target))||readdirSync(target).length)throw Error('Boş ve depo dışında gerçek test dizini gerekli.');
+ if(lstatSync(target).isSymbolicLink()||!lstatSync(target).isDirectory()||!outside(root,canonical(target))||readdirSync(target).length)throw Error('Boş ve depo dışında gerçek test dizini gerekli.');
  for(const {mode,sha,parts} of entries){
   const bytes=git(root,['cat-file','blob',sha],true),actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');if(actual!==sha)throw Error('Git blob bütünlüğü uyuşmuyor.');
   const dest=join(target,...parts);mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,bytes,{flag:'wx',mode:mode==='100755'?0o700:0o600});
