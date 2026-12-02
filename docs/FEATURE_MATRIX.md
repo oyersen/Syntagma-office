@@ -1,0 +1,28 @@
+# Özellik ve kabul matrisi
+Başlangıç envanteri: 2026-12-02, kaynak dal HEAD 96455ebfacf422e6a4ee6ba65438f18d1db0d5f8. Kod durumu dosya ağacı ve modül belgeleri üzerinden; bu çalışma test çalıştırmadı. IDs kalıcıdır; F01–F10 eski REQUIREMENTS.md kimlikleri korunur. **K**: kod mevcut (tam kapsam değil); **P**: kısmi; **H**: hedef/doğrulanmadı. **T**: hedefli test belgesi/dosyası var (geçti anlamına gelmez); **—**: kanıt yok. Tüm nihai kabul bekliyor.
+| ID | Özellik | Kod | Test | Kabul | Kaynak / kapsam |
+|---|---|---|---|---|---|
+| F-001 | Temel görev/sağlayıcı/kalıcılık (F01–F06) | K | T | Bekliyor | V2_IMPLEMENTATION.md; test/office.test.mjs |
+| F-002 | 3D ofis, oda ve mobilya (F04,F08) | P | T | Bekliyor | LIVING_OFFICE.md; sabit tek kat, çoklu ofis yok |
+| F-003 | Avatar davranışı | K | T | Bekliyor | AVATAR_BEHAVIOR.md; test/avatar-motion.test.mjs |
+| F-004 | Ajan düzenleme ve rol/model seçimi (F02) | P | T | Bekliyor | V2_IMPLEMENTATION.md; tam Agent Studio/prototip ayrımı doğrulanmadı |
+| F-005 | CEO delegasyonu, review ve orkestrasyon | P | T | Bekliyor | AUTONOMOUS_WORKFORCE.md; sıralı CEO/reviewer; isteğe bağlı yönetici ve paralel/hibrit DAG hedef |
+| F-006 | Şirket kurucu | P | T | Bekliyor | COMPANY_BUILDER.md; 6 şablon, ortak workspace |
+| F-007 | Kapsam kontrollü hafıza | P | T | Bekliyor | AGENT_MEMORY.md; workspace/agent/company, tenant gizliliği değil |
+| F-008 | GitHub araştırma, entegrasyon merkezi (F09) | K | T | Bekliyor | GITHUB_RESEARCH.md, INTEGRATION_HUB.md; canlı kapalı |
+| F-009 | MCP ve güvenli araç yürütme (F09) | P | T | Bekliyor | MCP_MANAGER.md, SECURE_EXECUTION.md; gerçek çalıştırma ayrı |
+| F-010 | Proje, bağımlılık ve teslimat | K | T | Bekliyor | PROJECT_WORKSPACE.md; test/projects.test.mjs |
+| F-011 | Görsel kalite I–III | K | T | Bekliyor | VISUAL_EXCELLENCE*.md; gerçek görsel kabul bekliyor |
+| F-012 | Canlı model/gateway entegrasyonları (F03,F08) | P | T | Bekliyor | LIVE_INTEGRATION_READINESS.md, LIVE_INTEGRATION_PHASE_2.md; gerçek hesap yok |
+| F-013 | Native CLI/worker | P | T | Bekliyor | NATIVE_AGENT_RUNTIME.md, INTEGRATED_ACCEPTANCE.md; fixture, gerçek CLI yok |
+| F-014 | Command Center, geçmiş, gezinme | K | T | Bekliyor | COMMAND_CENTER.md, TASK_HISTORY_UX.md, WORKSPACE_NAV_UX.md |
+| F-015 | Yerel başlatıcı ve yedek/kurtarma | K | T | Bekliyor | LOCAL_BETA_LAUNCH.md, BACKUP_RECOVERY.md |
+| F-016 | Windows portable | P | T | Bekliyor | PORTABLE_WINDOWS.md; gerçek paket/test yok |
+| F-017 | Render performansı | K | T | Bekliyor | RENDER_PERFORMANCE.md; ölçüm bekliyor |
+| F-018 | Kimlik, RBAC, veri ve güvenlik | P | T | Bekliyor | SECURITY_AUDIT.md; Phase 2 sırada |
+| F-019 | Tam yerel kabul ve beta yayın | P | T | Bekliyor | USER_ACCEPTANCE.md, ZERO_COST_DEVELOPMENT.md |
+| F-020 | Çoklu ofis, bağımsız oda instance/izolasyonu | H | — | Bekliyor | VISION.md; mevcut oda geometri/ortak workspace bunu sağlamaz |
+| F-021 | Tam Workflow Studio, paralel/hibrit DAG, yönetici opsiyonelliği | H | — | Bekliyor | VISION.md; mevcut sıralı delegasyon kapsamı aşılmalı |
+| F-022 | Ticari tenant/ölçek, lisans ve dağıtım (F07,F10) | H | — | Bekliyor | ROADMAP.md; yerel beta dışı, ödeme/CI eski hedefi ADR-010'a tabi |
+## İzleme
+Yeni gereksinime yeni ID ver; mevcut ID'yi yeniden kullanma. K/P/H ve T yalnız envanter; TEST_MATRIX.md kesin kanıtları, KNOWN_ISSUES.md açık boşlukları taşır. Birleşik kabul olmadan hiçbir satır nihai kabul olarak işaretlenmez.

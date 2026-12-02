@@ -15,3 +15,6 @@
 
 ## ADR-010 — Sıfır ek ücret / yerel kabul (2026-12-01)
 Kullanıcı talimatı: ücretli servis, bulut runner, yeni abonelik, ücretli model/API ve harcama doğuran otomatik işlemler yasak. Bu karar önceki 'en düşük maliyet' kararının yerini alır. GitHub kaynak kodu için; testler mevcut yerel donanımda. Demo varsayılan, canlı adaptörler saklı ve kapalı. Ücretsiz olduğu kesinleşmeyen gerçek sağlayıcı çağrıları yapılmaz. Claude opsiyonel ve devre dışı. Actions workflow bu adayda arşivlenir; eski dallar ve kuyruklar depo sahibinin kontrolü gerektirir. Yerel tam kabul ve gerçek sistem güvenlik doğrulaması olmadan merge/yayın yapılmaz. Ayrıntılar: ZERO_COST_DEVELOPMENT.md.
+
+## ADR-011 — Documentation-first / geliştirme sürekliliği (2026-12-02)
+Kullanıcı onayı: GitHub kalıcı proje hafızası; AGENTS.md, VISION, FEATURE_MATRIX, PROJECT_STATE, DEVELOPMENT_LOG, DEVELOPMENT_RULES, TEST_MATRIX, KNOWN_ISSUES, HANDOVER ve mevcut dokümanlar üzerinden takip. Her değişiklikte etkilenen kayıtlar güncellenir; kod/test/nihai kabul ayrılır. QA otomasyonu salt okunur tutarlılık denetimi yapar; mevcut maliyet ve release kapıları korunur. Önceki sohbetin tam dökümü bulunmadığı için doğrulanmamış hedefler ayrı işaretlenir.

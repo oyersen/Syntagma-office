@@ -37,3 +37,6 @@ Temiz Git kopyasında `npm.cmd run beta:prepare` bağımlılık kontrolü/eksik 
 ## Taşınabilir Windows paketi (yerel aday)
 
 Önceki temiz Git kopyasından, Windows x64/ARM64 üzerinde çekirdek kabulü geçtikten sonra yerel Node çalıştırıcısı ve Three.js dosyalarını içeren bir klasör üretmek için [Portable Windows kılavuzuna](docs/PORTABLE_WINDOWS.md) bakın. Hedeflenen kullanım `start-syntagma.cmd` ile çevrimdışı demo başlangıcıdır. Gerçek Windows paketi henüz üretilmedi/test edilmedi; imzalı veya dağıtıma onaylı sürüm değildir.
+
+## Geliştirme sürekliliği
+[Ajan talimatları](AGENTS.md) · [Devir](docs/HANDOVER.md) · [Vizyon](docs/VISION.md) · [Güncel durum](docs/PROJECT_STATE.md) · [Özellik matrisi](docs/FEATURE_MATRIX.md) · [Test matrisi](docs/TEST_MATRIX.md) · [Geliştirme kuralları](docs/DEVELOPMENT_RULES.md) · [Açık sorunlar](docs/KNOWN_ISSUES.md) · [Günlük](docs/DEVELOPMENT_LOG.md). Tarihsel MVP belgeleri güncel kabulü göstermez.

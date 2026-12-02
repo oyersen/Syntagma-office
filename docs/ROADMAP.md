@@ -17,3 +17,14 @@
 - [ ] React/Ant Design ve 3D ofis düzenleyici
 ## 1.0 — Commercial
 - [ ] Tenant izolasyonu, kimlik ve RBAC, ödeme, lisans/SBOM/asset denetimi, gizlilik, penetrasyon testi, CI/CD.
+
+## 2026-12-02 — Güncel yürütme sırası (yerel beta)
+Eski 0.1–1.0 planı tarihsel olarak korunur. Tamamlanma için FEATURE_MATRIX.md ve TEST_MATRIX.md esas. Başlangıç planı: Foundation → Immersive Workforce → Avatar Engine → Autonomous Workforce → Company Builder → Integration Hub → Agent Memory → Visual Excellence I–III → Live Integration I–II → Native Runtime → Native Runtime Acceptance → User Acceptance & Release. Modüler kod mevcut; tüm aşamalar kabul edilmiş değildir.
+- [x] Governance & Development Continuity (dokümantasyon katmanı; ürün kabulü değil)
+- [x] Security Audit Phase 1 (hedefli fixture kanıtı)
+- [ ] Security Audit Phase 2 (F-018/I-001; aktif)
+- [ ] Security kalan (I-002)
+- [ ] Tam integration/regression (F-019)
+- [ ] Windows, browser, performans ve recovery (I-003–005,I-012)
+- [ ] Beta release: tüm kapılar ve ayrı sürüm kararı; merge/yayın yok
+- [ ] Nihai vizyon boşlukları: F-020/F-021, gerçek entegrasyonlar, ticari kapsam (F-022); ADR-010 geçerli, ücretli hizmet/CI hedefi aktif değil.

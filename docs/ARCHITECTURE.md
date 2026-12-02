@@ -23,3 +23,6 @@ Atlas (planner) → Nova (maker) → Iris (reviewer). Bir önceki adımların me
 GET /health, GET /api/state, POST /api/tasks {task,providers:{planner,maker,reviewer},confirmLive}. 202 kabul; 400 geçersiz görev/sağlayıcı; 409 aktif görev veya dolu arşiv; 403 yabancı origin/host.
 ## Sınırlar
 Çok kiracılı güvenlik, gerçek zamanlı WebSocket, serbest ajan-ajan görüşmesi, dosya üretimi/komut yürütme, Claw3D runtime protokolü ve gerçek 3D bu sürümde yoktur. OpenClaw'ın Gateway tokenı operatör yetkisidir: yalnızca özel, sandbox'lı yerel gateway kullanılır. Prompt talimatları güvenlik sınırı değildir. API sağlayıcılarına görev verisi aktarılır. Birden fazla Node süreci aynı depoyu açmamalıdır.
+
+## 2026-12-02 — Sürüm notu
+Bu belge tarihsel v0.1 temelini korur. Güncel yerel beta kapsamı için V2_IMPLEMENTATION.md, INTEGRATED_ACCEPTANCE.md, VISION.md, FEATURE_MATRIX.md, PROJECT_STATE.md ve DECISIONS.md (ADR-010/011) kullanılır. Mevcut kod varlığı nihai kabul değildir; önceki maliyet/CI veya gerçek hesap beklentileri ADR-010'a tabidir.
