@@ -1,7 +1,7 @@
 # Açık sorunlar ve teknik borç
 | ID | Alan | Durum / sonraki işlem |
 |---|---|---|
-| I-001 | F-018 güvenlik | Phase 2 hedefli HTTP/RBAC ve oturum iptali kapsamı yerel inceleme dalında giderildi; exact-head QA ile nihai kapanış, browser/Windows kabulü bekliyor |
+| I-001 | F-018 güvenlik | Phase 2 hedefli HTTP/RBAC ve oturum iptali kapsamı yerel inceleme dalında giderildi; kaynak commit'i a5f1a31 exact-head core QA geçti. Tam browser/Windows güvenlik kabulü I-003 kapsamında bekliyor. |
 | I-002 | F-018 güvenlik | Açık: demo/outbound, backup/portable bütünlüğü ve lisans/bağımlılık incelemesi |
 | I-003 | F-019 QA | Açık: exact-head tüm core ve browser, Linux/Windows; geçmiş ortam checkout/DNS ve bağımlılık kısıtı |
 | I-004 | F-016 Windows | Açık: gerçek paket ve kullanıcı kabulü |
