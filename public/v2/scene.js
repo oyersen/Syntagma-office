@@ -85,7 +85,7 @@ export function createScene(container,labels,onSelect,onCameraMode=()=>{},onPerf
  function frame(now,dt){const started=monitor.measuring?performance.now():null;const anchors=[],w=container.clientWidth,h=container.clientHeight;if(cameraMode==='focus'){const focus=actors.get(selected);if(focus){goal={...goal,x:focus.g.position.x,z:focus.g.position.z};}else setView('overview');}view=cameraStep(view,goal,dt,reduced.matches);cameraPos();
   for(const actor of actors.values()){const {g,rig}=actor;if(!active&&!reduced.matches&&!actor.route.length&&now>actor.idle){const h=home(actor.a),atHome=Math.hypot(h.x-g.position.x,h.z-g.position.z)<.4;actor.motion=initialMotion();move(actor,atHome?{x:(Math.random()-.5)*16,z:0}:h,atHome?'Ofiste dolaşıyor':'Hazır');actor.idle=now+9000;}
    const target=actor.route[0];let walking=false;if(target){const dx=target.x-g.position.x,dz=target.z-g.position.z,len=Math.hypot(dx,dz);if(len<.06||reduced.matches){g.position.copy(target);actor.route.shift();}else{walking=true;g.rotation.y=turnYaw(g.rotation.y,Math.atan2(dx,dz),dt,reduced.matches);const speed=Math.min(len,dt*7);g.position.x+=dx/len*speed;g.position.z+=dz/len*speed;}}
-   const desk=objectById.get(actor.a.desk),h=home(actor.a),atDesk=!!desk&&Math.hypot(h.x-g.position.x,h.z-g.position.z)<.4&&!actor.route.length;
+   const desk=objectById.get(actor.a.desk),homePosition=home(actor.a),atDesk=!!desk&&Math.hypot(homePosition.x-g.position.x,homePosition.z-g.position.z)<.4&&!actor.route.length;
    const mode=poseMode(actor.motion,{walking:walking||actor.route.length>0,atDesk,now});const seated=mode==='sit'||mode==='type';const blend=damping(dt,10,reduced.matches);let offset={x:0,z:0};
    if(seated&&desk){
     const r=desk.rotation*Math.PI/180,yaw=r+Math.PI;g.rotation.y=yaw;
