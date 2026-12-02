@@ -29,3 +29,16 @@ Değişiklik odaklı hedefli testler önce gelir; tüm değişiklikler tamamland
 
 ## ADR-014 — Geliştirici devir teslim rehberi (2026-12-02)
 Ürün sahibi `docs/DEVELOPER_PLAYBOOK.md` dosyasının mevcut PR #23 üzerinde yalnız dokümantasyon değişikliği olarak entegrasyonunu onayladı. Rehber ADR-010/011/012/013, VISION, ROADMAP ve mevcut resmi kayıtları birleştiren zorunlu başlangıç noktasıdır; kaynak gerçekliği, aktif TASK_QUEUE ve güncel kabul kanıtları yeniden doğrulanır. Var olan roller, sıfır ek maliyet, local-first/model bağımsızlık, mevcut tasarımın korunması, küçük modüler değişiklikler ve kod/test/kabul ayrımı sürer. Öneri olarak işaretlenen gelecek faz sırası ve yeni tasarım/teknik standartlar ayrıca sahip onayı gerektirir. Ürün fikirleri arşivi depo ve geliştirme bağlamı dışında kalır; yalnız ayrı açık onayla resmi kayıtlar üzerinden kapsam değişebilir. Bu karar ürün kodu, gereksinim, lisans, nihai kabul, merge veya yayın onayı değildir. Ayrı mimari ve gereksinim dokümanı modernizasyonu bu commit'in kapsamı dışındadır.
+
+## ADR-015 — F-020 ofis ve prototip sınırları (2026-12-02)
+
+Ürün sahibi [MULTI_OFFICE_ARCHITECTURE.md](MULTI_OFFICE_ARCHITECTURE.md) §9'daki D-MO-01–06 kararlarını onayladı:
+
+- D-MO-01: Ofis belirtilmeyen mevcut API yalnız sabit varsayılan ofise gider; “son kullanılan ofis” sunucu varsayımı yoktur.
+- D-MO-02: Şirket ve çalışan instance tek ofise aittir; sessiz çapraz ofis taşıma yoktur.
+- D-MO-03: Prototip sürümleri değişmez; mevcut instance sürümü sabitler. Güncelleme ancak açık yönetici işlemiyle ve çalışan iş yokken uygulanır; tarihsel görev snapshot'ı değişmez.
+- D-MO-04: Ofis arşivlenerek salt okunur olur; etkin referansları olan ofis fiziksel silinmez. Geri açma yönetici/audit işlemidir.
+- D-MO-05: `workspace` hafızası seçili ofisin ortak hafızasıdır; hafıza ve araç izinleri ofisler arasında kendiliğinden paylaşılmaz.
+- D-MO-06: Migration öncesi doğrulanmış ayrı yedek, transaction/FK/bütünlük kontrolü ve manuel doğrulanmış cutover gerekir; otomatik kaynak üstüne restore veya in-place eski sürüme dönüş yoktur.
+
+MO-01 bu kararların **varsayılan ofis registry ve sürümlü migration** bölümünü uygular. Mevcut tabloların ofis FK'leri, ofis seçen API ve ikinci ofis kullanımı MO-02 ve devamında kalır. Bu ADR tenant izolasyonu, gerçek veri cutover kabulü, F-021, merge veya yayın kararı değildir. ADR-010 maliyet ve mevcut AQE/RBAC güvenlik kuralları sürer.

@@ -47,3 +47,7 @@ F-020 çoklu ofis, oda instance izolasyonu ve ajan prototipleri; F-021 tam Workf
 ### F-020 ayrı faz — Phase 1 tasarım başlangıcı (2026-12-02)
 
 Ürün sahibi F-020 teknik tasarımına izin verdi. PR #23 `ccf1366` tabanlı ayrı `feature/multi-office-architecture` dalında [MULTI_OFFICE_ARCHITECTURE.md](MULTI_OFFICE_ARCHITECTURE.md) MO-01–04 ofis registry/kapsam ve prototip/instance modelini, MO-05–08 bağımlılık ve kabul taslağını içerir. **Yalnız belgelendirme:** şema, API, UI, migration veya ürün kabulü uygulanmadı. §9 açık kararları sahibi incelemelidir. F-021 ve F-022 kapsamı, PR #21/#22/#23 ile beta yayın kapıları değişmez.
+
+ADR-015 ile D-MO-01–06 onaylandı. MO-01 sabit varsayılan ofis, geçiş üyelikleri ve `user_version=1` migration kodu geliştirildi; sentetik hedefli test ve tam izole Linux QA kanıtı TEST_MATRIX'de ayrı izlenir. MO-02–08, ofis seçimi, bileşik FK, prototip/instance ve gerçek çoklu ofis **uygulanmadı**. Bu kayıt önceki yalnız tasarım notunu tarihsel olarak korur; beta/AQE kabul kapıları değişmez.
+
+MO-01 gerçek eski dosyada otomatik açılış migration'ı yapmaz; doğrulanmış backup → ayrı restore → migration aracı ve manuel cutover gerektirir. Kaynak dosya korunur. Bu operasyonel ön koşul, eski veriyi yedeksiz dönüştürmeme kararının sonucudur.

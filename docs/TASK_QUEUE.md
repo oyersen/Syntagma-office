@@ -63,3 +63,5 @@ Taban PR #23 `ccf1366`; dal `feature/multi-office-architecture`. Phase 1 yalnız
 | MO-03 | Sürümlü prototip ve güncelleme etkisi önerildi; uygulama yok | D-MO-03 sahibi kararı, eski ajan eşleme testi |
 | MO-04 | Ofis/oda/şirket/masa bağlı instance ve görev snapshot'ı tasarlandı; uygulama yok | MO-02/03, bağlam ve geçmiş regresyonu |
 | MO-05–08 | Şirket/3D, proje/hafıza/entegrasyon, AQE/Inspector, migration/kabul bağımlılık sırası taslağı | MO-01–04 ve ayrı uygulama/QA yetkisi; Windows/Ollama/bağımsız QA açık |
+
+MO-01 uygulama devamı (ADR-015): `office-migration.mjs` ile default ofis/üyelik, idempotent transaction, integrity/FK/orphan kontrolü ve ikinci ofis engeli geliştirildi. D-MO-06 için `tools/migrate-office.mjs` doğrulanmış backup → ayrı restore → migration yapar; legacy dosya doğrudan açılışta dönüştürülmez. Başlangıç ilgili 15/15, ilk yeni fixture koşusu trigger temizleme hatasıyla 15/19, düzeltme sonrası genişletilmiş hedefli 20/20 geçti (5 yeni). Exact-head tam Linux QA ve bağımsız inceleme ayrı kaydedilecek. MO-02 kapsamı ve ikinci ofis kullanımı kapalı.

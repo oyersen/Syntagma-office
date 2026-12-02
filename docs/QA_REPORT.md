@@ -1,5 +1,7 @@
 # RC2 QA raporu — Phase 3 devamı
 
+MO-01 / F-020 ayrı dal başlangıç kanıtı: `feature/multi-office-architecture` parent `2382c3c`, Linux Node v24.22.3; mevcut backup/v2/project API hedefli başlangıç **15/15**. Yeni sentetik migration fixture'ının ilk koşusu trigger temizleme eksikliği nedeniyle **15/19**; fixture düzeltildi. Son `node --test test/office-migration.test.mjs test/backup.test.mjs test/v2.test.mjs test/projects-api.test.mjs` **20/20** (5 yeni) geçti. 25 legacy tablo satırları, AQE contract/event/usage/artifact, transaction rollback, idempotency, bozuk/orphan veri reddi, doğrulanmış backup → ayrı hedef restore/migration, kaynak korunumu ve legacy API kapsandı. Bu sonuçlar çalışma ağacında hedefli testtir; temiz kaynak commit'i tam izole QA ve bağımsız QA ayrıca bekler. İkinci ofis/MO-02+, Windows, Ollama ve gerçek kullanıcı verisi cutover çalıştırılmadı.
+
 Kaynak dal `audit/security-phase-3`, PR #22. Kanıtlar Linux Node 24.22.3 üzerinde sentetik ve demo verilerle üretildi. Kodlama, test ve sürüm kabulü ayrı durumlardır.
 
 | Kapı | Durum | Kanıt |

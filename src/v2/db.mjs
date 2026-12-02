@@ -1,9 +1,12 @@
 import {DatabaseSync} from 'node:sqlite';
-import {mkdirSync} from 'node:fs';
+import {existsSync,mkdirSync} from 'node:fs';
 import {dirname} from 'node:path';
+import {migrateOfficeRegistry,verifyOfficeRegistry} from './office-migration.mjs';
 export function openDb(path){
+ const existing=path!==':memory:'&&existsSync(path);
  if(path!==':memory:')mkdirSync(dirname(path),{recursive:true,mode:0o700});
  const db=new DatabaseSync(path);
+ if(existing){try{verifyOfficeRegistry(db);}catch(e){db.close();throw Error('Mevcut SQLite dosyası açılamadı: doğrulanmış yedek ve ayrı hedefe Office Registry migration veya onarım gerekli. '+e.message);}}
  db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;
  CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, name TEXT UNIQUE NOT NULL COLLATE NOCASE, password TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('ADMIN','OPERATOR','VIEWER')));
  CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
@@ -49,6 +52,7 @@ export function openDb(path){
    db.prepare("INSERT INTO meta VALUES('seeded','1')").run();db.exec('COMMIT');
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
+ if(!existing)try{migrateOfficeRegistry(db);}catch(e){db.close();throw e;}
  db.prepare("UPDATE jobs SET status='interrupted' WHERE status IN ('running','queued')").run();
  db.prepare("UPDATE usage_log SET status='interrupted' WHERE status='started'").run();
  db.prepare("UPDATE mcp_runs SET status='interrupted' WHERE status='started'").run();

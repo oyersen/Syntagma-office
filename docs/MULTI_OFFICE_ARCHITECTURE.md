@@ -1,9 +1,11 @@
 # F-020 — Multi-Office Architecture / Phase 1
 
-**Durum:** MO-01–04 teknik tasarım; uygulama, migration ve ürün kabulü yapılmadı.
+**Durum:** D-MO-01–06 ürün sahibi onaylı (ADR-015). MO-01 varsayılan ofis registry/migration kodu geliştirildi; MO-02–08 uygulanmadı, ürün kabulü açık.
 
 **Kaynak:** `feature/multi-office-architecture`, taban PR #23 `ccf13661db9b5199b914e4c8bf7bdc9a6a32b27f`, 2026-12-02.
 **Sınır:** Yerel, tek SQLite dosyalı ve ortak kullanıcı/workspace beta. Ofis kapsamı veri ve çalışma bağlamıdır; ticari tenant, ayrı güvenlik alanı veya kullanıcıya özel ofis üyeliği değildir. F-021 paralel/hibrit akış bu faza dahil değildir. [VISION.md](VISION.md), [ARCHITECTURE.md](ARCHITECTURE.md), [REQUIREMENTS.md](REQUIREMENTS.md), [FEATURE_MATRIX.md](FEATURE_MATRIX.md) ve [DEVELOPER_PLAYBOOK.md](DEVELOPER_PLAYBOOK.md) geçerlidir.
+
+**MO-01 uygulama aşaması:** `src/v2/office-migration.mjs` `PRAGMA user_version=1` ile sabit `default` ofisi, `active/archived` şema sözleşmesini ve yedi ana tablo için `office_*` üyelik kayıtlarını transaction içinde oluşturur. Mevcut kayıtlar aynı ID ve içerikle eşlenir; yeni legacy yazımlar trigger ile varsayılan ofise bağlanır. Yeni boş DB veya bellek DB `openDb()` içinde başlatılır; **mevcut legacy dosya açılışta otomatik değiştirilmez**. Operatör `tools/migrate-office.mjs <eski-sqlite> <yeni-yedek-dizini> <yeni-hedef-dizini>` ile online backup/verify, ayrı restore ve migration yapar; kaynağın cutover'ı ayrıca manuel olur. Tekrar açılış üyelik, integrity ve FK doğrular. Varsayılan ofis arşivlenemez/silinemez, ikinci ofis insert'i engellenir. Bu **geçiş şemasıdır**: hedef `office_id` sütunları, bileşik FK'ler, ofis seçimi ve prototip/instance modeli henüz yoktur; MO-02/03/04 kapsamıdır.
 
 ## 1. Mevcut durum ve kırılma noktaları
 
@@ -33,7 +35,7 @@
 | Hafıza | Ofis kapsamlı `workspace`, ofis içindeki belirli instance veya şirket ile sürüm/izin bağı. Prototipe otomatik hafıza kopyalanmaz. |
 | Görev | Seçilen ofis, instance ID'leri, proje bağı, isteğe bağlı AQE contract ve **o andaki etkin profil/şirket bağlamı snapshot'ı** ile kaydedilir. Sonraki prototip/instance değişikliği tarihsel olayı veya çıktıyı yeniden yazmaz. |
 
-**Önerilen prototip sürüm kararı:** Güncelleme yeni immutable sürüm yaratır; var olan instance'ın `prototype_version` ve etkin profil değerleri **kendiliğinden değişmez**. Yönetici her instance için ayrı “yeni sürümü uygula” işlemiyle farkı görüp kabul eder; çalışan/queued işte uygulanmaz. Böylece geçmiş görev tekrar üretilebilir ve provider/instruction değişimi sessizce canlı çağrı riskini değiştirmez. Ürün sahibinin onayı gereken stratejik nokta §9'da kayıtlıdır. İlk migration'da her mevcut ajan için bire bir legacy prototip v1 oluşturulur; bugün ayrı ajan talimatı olmadığı için boş genel talimat icat edilmez, `company_members.brief` aynen korunur.
+**Onaylı prototip sürüm kararı (MO-03'te uygulanacak):** Güncelleme yeni immutable sürüm yaratır; var olan instance'ın `prototype_version` ve etkin profil değerleri **kendiliğinden değişmez**. Yönetici her instance için ayrı “yeni sürümü uygula” işlemiyle farkı görüp kabul eder; çalışan/queued işte uygulanmaz. Böylece geçmiş görev tekrar üretilebilir ve provider/instruction değişimi sessizce canlı çağrı riskini değiştirmez. ADR-015/§9 onayı ürün testinin yerini almaz. MO-03 migration'ında her mevcut ajan için bire bir legacy prototip v1 oluşturulacak; MO-01 bu işi henüz yapmaz. Bugün ayrı ajan talimatı olmadığı için boş genel talimat icat edilmez, `company_members.brief` aynen korunur.
 
 ### Hedef ER (yalnız mantıksal model)
 
@@ -120,18 +122,18 @@ Her ofis varlığında `office_id NOT NULL REFERENCES offices(id)` ve `UNIQUE(id
 ## 5. Migration ve geriye uyumluluk tasarımı
 
 1. **Ön koşul:** Uygulamayı durdur; gerçek kullanıcı dosyasını izole yedekle (`tools/backup.mjs`), doğrula, kaynak ve yedek SHA/SQLite integrity ve satır sayılarını kaydet. Kullanıcı verisine dokunmadan önce ayrı sentetik kopyada prova. WAL/checkpoint ve tek süreç şartı. İşler `running/queued` ise mevcut açılış davranışıyla `interrupted` kayıtları korunur; tekrar model çağrısı yapılmaz.
-2. **Tek varsayılan ofis:** Sabit/değişmez ID ile `offices` kaydı. Var olan `rooms`, `objects`, `agents`, `companies`, `projects`, `jobs`, `memories` ve tüm çocuk kayıtları aynı ofise bağlanır. Orijinal ID, metin, koordinat, tarih, status, token, kontrat, event sıra numarası ve blob byte'ları aynen korunur. Her legacy agent için v1 prototip snapshot'ı oluşturulur; instance ID aynı kalır. Eksik oda ilişkileri `NULL` kalır; geometri tahmini yapılmaz. Bugünkü `jobs` tablosunda tam ekip listesi bulunmadığından eski işler için `job_agents` veya profil snapshot'ı olay metninden tahmin edilmez; yeni işlerde zorunlu, legacy geçmişte “bilinmiyor” kalır.
-3. **Şema kurulumu:** SQLite `PRAGMA user_version` ile sürüm; `foreign_keys=OFF` yalnız tablo yeniden kurma öncesi ve transaction dışındayken, `BEGIN IMMEDIATE` içinde yeni tablolar/indeksler, veri kopyası ve ilişkilerin türetilmesi. `foreign_key_check`, `integrity_check`, orphan/cross-office sorguları ve tablo bazlı count/hash karşılaştırması geçmeden commit yok; rollback transaction'ı eski dosyayı korur. İşlem bittikten sonra `foreign_keys=ON` geri açılıp yeniden kontrol edilir. Migration idempotent sürüm geçişi olmalı; yarım durumu sessiz devam ettirmemeli.
+2. **Tek varsayılan ofis:** Sabit/değişmez ID ile `offices` kaydı. MO-01 var olan `rooms`, `objects`, `agents`, `companies`, `projects`, `jobs`, `memories` kayıtlarını üyelik tablolarıyla eşler; çocuk kayıtları mevcut ebeveyn ilişkisiyle varsayılan ofise aittir. Orijinal ID, metin, koordinat, tarih, status, token, kontrat, event sıra numarası ve blob byte'ları aynen korunur. Her legacy agent için v1 prototip snapshot'ı **MO-03'te** oluşturulacak; MO-01 agent ID'lerini değiştirmez. Eksik oda ilişkileri tahmin edilmez. Bugünkü `jobs` tablosunda tam ekip listesi bulunmadığından eski işler için `job_agents` veya profil snapshot'ı olay metninden tahmin edilmez; yeni işlerde zorunlu, legacy geçmişte “bilinmiyor” kalır.
+3. **Şema kurulumu:** MO-01 `PRAGMA user_version` ve `BEGIN IMMEDIATE` ile yeni registry tabloları/trigger'ları, backfill, `foreign_key_check`, `integrity_check`, orphan ve üyelik sayımı yapar; mevcut tablolar yeniden kurulmadığı için `foreign_keys=ON` kalır. MO-02 hedef bileşik FK için tablo yeniden kurarsa `foreign_keys=OFF` yalnız transaction dışında, kontrollü tek süreçte kullanılmalı; commit öncesi ve sonrası FK/check/count/hash doğrulanmalı. Her sürüm idempotent olmalı; yarım durumu sessiz devam ettirmemeli.
 4. **JSON alanları:** `projects.agents` → `project_agents`, `project_tasks.depends` → `task_dependencies` bire bir dönüştürülür. Eksik/bozuk/çakışan referans varsa migration **durur**, kayıt atılmaz veya başka ofise eşlenmez. Contract/events içeriği değişmez; yeni yazma yolları ilişkili ID'leri doğrular. Eski API aynı ID ve yanıt biçimini korur; `officeId` yoksa varsayılan ofis, başka ofis için açık seçim gerekir. Yeni ofis oluşturulmadan önce eski API ve UI regresyonu ayrıca çalıştırılır.
 5. **Kurtarma:** Başarısız transaction `ROLLBACK`; veri dosyası hasarı/yarım dış işlem durumunda yalnız durmuş uygulamada doğrulanmış yedeği **ayrı hedefe** restore et, kaynağı ve başarısız kopyayı sakla; manuel onaylı cutover ile dosya yolunu değiştir. Canlı veriye otomatik üzerine yazma yok. Downgrade kodu yeni şemayı anlamıyorsa eski şemaya in-place dönüş yok; yalnız migration öncesi yedekle ayrı kopyaya geri dönüş. Restore sonrası gerçek ofis/iş sayısı, FK, audit, AQE contract/events/usage ve artifact hash'i karşılaştırılır.
 
-Bu adımlar uygulama kodu veya çalıştırılmış migration değildir. `db.mjs` şu an `CREATE TABLE IF NOT EXISTS` kullanır, otomatik sürüm migration'ı yoktur; tablo yeniden kurma ve UI/API uyumu sonraki görevlerde tasarlanıp test edilmelidir.
+MO-01 varsayılan ofis için ayrı sürümlü migration modülünü ve sentetik backup/restore testlerini uygular. Var olan v0 dosyada uygulama açılışı yedek/cutover eksikse açıklayıcı hatayla durur; operatör aracı kaynak dosyayı değiştirmeden doğrulanmış yedek ve ayrı v1 hedef üretir. Bu güvenli işletim adımı sonrası eski API/UI biçimi aynı kalır. Yukarıdaki hedef tablo yeniden kurma, prototip ve ofis kapsamlı API adımları **uygulanmadı**; MO-02–04 ve sonraki görevlerde ayrıca test edilecek. Gerçek kullanıcı verisi cutover yapılmadı.
 
 ## 6. MO-01–08 görev ve bağımlılık sırası
 
 | ID | Teslimat | Ön koşul / doğrulama |
 |---|---|---|
-| MO-01 | Office Registry: şema, lifecycle, default ofis ve migration | Bu Phase 1 tasarımı ve §9 kararları → sentetik backup, FK/count/hash, idempotent migration testleri. |
+| MO-01 | Office Registry: geçiş şeması, sabit default ofis ve migration geliştirildi | Sentetik backup, FK/count/hash, idempotency ve negatif rollback hedefli testleri; exact-head tam QA ve bağımsız inceleme ayrı. |
 | MO-02 | Office Scope: merkezi request kapsamı, FK/SQL/API ve UI seçim sınırları | MO-01; negatif çapraz ofis API/SQLite testleri, legacy default API regresyonu. |
 | MO-03 | Agent Prototype: sürümlü, yeniden kullanılabilir şablon ve güncelleme politikası | MO-01 ve §9 prototip kararı; v1 legacy eşleme, sürüm/izin testleri. |
 | MO-04 | Agent Instance: ofis/oda/şirket/masa ve snapshot bağlamı | MO-02 + MO-03; farklı ofiste aynı prototipten instance, profil snapshot ve çalışma geçmişi testleri. |
@@ -140,7 +142,7 @@ Bu adımlar uygulama kodu veya çalıştırılmış migration değildir. `db.mjs
 | MO-07 | AQE/Inspector/dashboard ve iş yaşam döngüsü kapsamı | MO-04 + MO-06; contract, stale/revizyon, usage, iptal, timeout, restart ve audit ofis regresyonu. |
 | MO-08 | Bütünleşik migration, recovery ve release kabul kanıtı | MO-01–07; sentetik/gerçek cihaz ayrı, tam Linux/Windows QA ve bağımsız QA. Ürün sahibi kabulü ayrıca gerekir. |
 
-MO-01–04 bu belgede **tasarlandı**, kodlanmadı veya test edilmedi. MO-05–08 sıra ve kabul taslağıdır; kapsam genişletme/yayın onayı değildir. F-021 orkestrasyon biçimi değişmez.
+MO-01'in yalnız geçiş registry/migration kısmı kodlandı; MO-02–04 hâlâ tasarım, MO-05–08 sıra ve kabul taslağıdır. F-021 orkestrasyon biçimi değişmez.
 
 ## 7. Pozitif ve negatif kabul senaryoları (henüz çalıştırılmadı)
 
@@ -162,15 +164,15 @@ Kontroller hem izinli rol hem yetkisiz rol, doğrudan HTTP hem SQLite FK/transac
 
 İlk kod fazında `src/v2/db.mjs` ve ayrı migration modülü, `server.mjs`/`request-policy.mjs`/`auth.mjs` bağlam çözücüsü, `registry.mjs`/`company.mjs`/`projects.mjs`/`workforce.mjs`/`memory.mjs`/`integrations.mjs` ve `github-research.mjs`/`mcp.mjs`/`execution.mjs` kapsam sorguları gerekecek. `public/v2/app.js`, `scene.js`, `office-view.js`, şirket/proje/Inspector/Integration Hub panelleri seçili ofisi açık taşımalı. `tools/backup.mjs`, `tools/local-qa.mjs`, güvenlik, proje, AQE ve browser testlerinin mevcut API/dosya uyumluluğu korunarak yeni senaryolar eklenmeli. Bu liste kod değişikliği emri değildir; her MO görevi ayrıca küçük commit ve kanıt üretir.
 
-## 9. Açık mimari kararlar — ürün sahibi incelemesi
+## 9. Onaylı mimari kararlar — ADR-015
 
 | Karar | Öneri / etkisi | Bu fazın durumu |
 |---|---|---|
-| D-MO-01 Varsayılan ofis | Parametresiz eski API daima sabit default ofise gider; UI'da seçim açık. Sessiz “son kullanılan ofis” sunucu varsayımı veri sızıntısı doğurabilir. | Öneri; API sözleşmesi uygulama öncesi onaylanmalı. |
-| D-MO-02 Şirket/ofis ilişkisi | Şirket tek ofise, instance tek şirkete bağlanır. Çapraz ofis şirket taşıma otomatik yapılmaz; gelecekte açık export/import ayrı iş. | Öneri; ürün davranışı onayı açık. |
-| D-MO-03 Prototip güncellemesi | Değişmez sürüm, instance pinned; güncelleme yalnız açık yönetici eylemiyle ve çalışan iş yokken. Tarihsel görev snapshot'ı korunur. | Öneri; kullanıcı deneyimi/varsayılan etki kararı açık. |
-| D-MO-04 Ofis lifecycle | Arşivle/oku; aktif referanslı hard delete yok. Arşivden geri açma ADMIN eylemi ve audit gerektirir. | Öneri; silme/geri açma politikası açık. |
-| D-MO-05 Hafıza ve araç izinleri | Eski `workspace` hafızası default ofis içinde kalır. Yeni ofisler arasında otomatik hafıza/preset paylaşımı yok; küresel prototip yalnız şablon. | Öneri; paylaşım politikası açık. |
-| D-MO-06 Migration cutover | Önce doğrulanmış ayrı backup; transaction + FK/check; rollback ve yalnız manuel doğrulanmış cutover. Eski kodla in-place downgrade yok. | Uygulama ve gerçek veri tatbikatı bekliyor. |
+| D-MO-01 Varsayılan ofis | Parametresiz eski API daima sabit default ofise gider; UI'da seçim açık. Sessiz “son kullanılan ofis” sunucu varsayımı veri sızıntısı doğurabilir. | Onaylı; default registry MO-01'de, API seçimi MO-02'de. |
+| D-MO-02 Şirket/ofis ilişkisi | Şirket tek ofise, instance tek şirkete bağlanır. Çapraz ofis şirket taşıma otomatik yapılmaz; gelecekte açık export/import ayrı iş. | Onaylı; MO-02/04 bekliyor. |
+| D-MO-03 Prototip güncellemesi | Değişmez sürüm, instance pinned; güncelleme yalnız açık yönetici eylemiyle ve çalışan iş yokken. Tarihsel görev snapshot'ı korunur. | Onaylı; MO-03/04 bekliyor. |
+| D-MO-04 Ofis lifecycle | Arşivle/oku; aktif referanslı hard delete yok. Arşivden geri açma ADMIN eylemi ve audit gerektirir. | Onaylı; MO-01 default aktif/silinemez; diğer ofis lifecycle MO-02 sonrası. |
+| D-MO-05 Hafıza ve araç izinleri | Eski `workspace` hafızası default ofis içinde kalır. Yeni ofisler arasında otomatik hafıza/preset paylaşımı yok; küresel prototip yalnız şablon. | Onaylı; kapsam MO-02/06 bekliyor. |
+| D-MO-06 Migration cutover | Önce doğrulanmış ayrı backup; transaction + FK/check; rollback ve yalnız manuel doğrulanmış cutover. Eski kodla in-place downgrade yok. | Onaylı; sentetik MO-01 tatbikatı, gerçek veri cutover yapılmadı. |
 
-Bu kararlar bu dokümanda **tasarım önerisi** olarak kaydedilir; yeni ADR veya ürün sahibi adına stratejik kabul değildir. Onay gerekene dek MO-01–04 kod uygulamasına geçilmez. Mevcut PR #21/#22/#23, beta ve AQE kabul kapıları değişmez; gerçek Windows/Ollama, bağımsız QA, lisans ve sıfır ek ücret koşulları açık kalır.
+Kararlar ADR-015 ile onaylandı. Bu onay MO-02–08'in uygulandığı veya test edildiği anlamına gelmez. Mevcut PR #21/#22/#23, beta ve AQE kabul kapıları değişmez; gerçek Windows/Ollama, bağımsız QA, lisans ve sıfır ek ücret koşulları açık kalır.
