@@ -28,3 +28,5 @@ Bu biçim yapı ve sınır sözleşmesidir. Gerçek sağlayıcı onayı (`confir
 ## Kabul ayrımı
 
 Kod ve fixture testleri teknik ön kanıttır. Başarılı tam yerel QA ayrıca TEST_MATRIX.md'ye kaydedilir. Bağımsız QA, gerçek Antigravity Local Ollama UAT, gizlilik, Windows/RC2 yayın kapıları ve ürün sahibinin kabulü yapılmadan faz teknik olarak kabul edilmiş veya yayınlanabilir sayılmaz.
+
+Yerel kanıt: kaynak `9c56e85639b4dd520fb7bf48b5d3b0ace9902d5b` üzerinde syntax 146/0, Node 247/247, beta smoke ve 8/8 Chromium geçti; `qa-reports/run-pBki5F/report.json`. İlk `b97b75a` koşusu 7/8 Chromium ile başarısızdı ve ayrıca korunur. Browser şirket senaryosu Workflow Inspector görünümünü doğruladı. Bu sonuçlar gerçek model kabulü değildir.

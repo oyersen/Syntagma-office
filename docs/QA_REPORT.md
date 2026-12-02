@@ -12,3 +12,7 @@ Kaynak dal `audit/security-phase-3`, PR #22. Kanıtlar Linux Node 24.22.3 üzeri
 | Tam yerel QA | Geçti; bağımsız QA/kabul bekliyor | Kaynak `31d809e7579961a518a9e94a389baacf9f319109` üzerinde izole `npm run qa:local`: syntax 142/0, Node 238/238, setup, beta smoke, 8/8 Chromium. `qa-reports/run-sXcDyE/report.json`. |
 
 Önceki Phase 3 kaynak commit'i `dcb2277` tam yerel QA'da 235/235 Node ve 8/8 Chromium geçti; yeni kaynak için yukarıdaki ayrı koşu esas alınır. Windows, gerçek kullanıcı verisi ve canlı sağlayıcı testleri yapılmadı. QA raporu bağımsız QA kararının yerine geçmez.
+
+## AQE dalı — ayrı kabul
+
+Temel RC2 commit `30c6219`; AQE kaynak commit `9c56e85639b4dd520fb7bf48b5d3b0ace9902d5b`. Sentetik NEXORA/Verde fixture ve ilgili altı dosyada hedefli 31/31 Node testi geçti. İlk tam izole QA `b97b75a` üzerinde 247/247 Node ve 7/8 Chromium oldu; company başlangıcında 5 sn avatar bekleme hatası kaydedildi (`qa-reports/run-a83T31/report.json`). Company senaryosu tek başına geçti, diğer WebGL testleriyle uyumlu 15 sn canvas bekleme adımı eklendi. Düzeltme kaynak commit'inde tam `npm run qa:local` geçti: syntax 146/0, Node 247/247, setup/beta smoke ve 8/8 Chromium (`qa-reports/run-pBki5F/report.json`). Inspector şirket tarayıcı testinde görüldü. Bu testler gerçek Ollama inference veya bağımsız QA değildir; ürün sahibinin aktardığı 12 UAT sonucu AGENT_QUALITY_ENGINE.md'de ayrı tutulur. RC2 Windows, lisans ve yayın kapıları değişmedi.

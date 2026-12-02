@@ -31,4 +31,4 @@ Temel commit `30c6219f668f49339dea88ef17bb1af9554c2fca`; `feature/agent-quality-
 | AQE-04 | Deterministik statik gate | FK/JSON/JS, model onayı geçersiz sonucu aşamaz; gerçek model kalite kabulü açık |
 | AQE-05 | Sınırlı revizyon, sürüm/neden kaydı | needs_review ve kriter korunumu fixture; bağımlı semantik teslimatlar ayrıca incelenmeli |
 | AQE-06 | Workflow Inspector | Görev geçmişi UI/browser ve RBAC regresyonu |
-| AQE-07 | NEXORA sentetik benchmark | Gerçek Ollama UAT Antigravity Local; Cloud'da model çağrısı yok |
+| AQE-07 | NEXORA sentetik benchmark | Kaynak `9c56e85` tam Linux QA 247/247 Node, 8/8 Chromium geçti; gerçek Ollama UAT Antigravity Local, bağımsız QA açık; Cloud'da model çağrısı yok |
