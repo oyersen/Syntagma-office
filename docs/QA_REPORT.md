@@ -21,4 +21,6 @@ QA-023-01/02 düzeltme çalışması: FK hedefinde eksik, sırası bozuk veya be
 
 Kaynak `50de0dd` exact-head tam izole QA **geçti**: syntax 146/0, Node 251/251, setup/beta smoke, Chromium 8/8. Kanıt `qa-reports/run-Anf3IY/report.json`; Linux/Node v24.22.3, sentetik ve demo veriler. Bağımsız QA, gerçek Ollama ve ürün sahibi teknik kabulü bekliyor.
 
-AQE-08/09 ve LOCAL-QA-001 hedefli Linux fixture: ilgili sekiz test dosyasında **58/58** geçti. Markdown JSON fence, sözleşme kapıları, normalizasyon kayıtları, Ollama JSON modu/profil ve kanonik snapshot sınırı test edildi. Antigravity'nin 8 gerçek Ollama senaryosunda 6 PASS/2 PARTIAL ve %100 zorunlu uzman kapsaması kullanıcı aktarımıdır; bu düzeltmenin gerçek model veya Windows kabulü değildir. Yeni exact-head tam QA ayrı kaydedilecek.
+AQE-08/09 ve LOCAL-QA-001 hedefli Linux fixture: ilgili sekiz test dosyasında **58/58** geçti. Markdown JSON fence, sözleşme kapıları, normalizasyon kayıtları, Ollama JSON modu/profil ve kanonik snapshot sınırı test edildi. Antigravity'nin 8 gerçek Ollama senaryosunda 6 PASS/2 PARTIAL ve %100 zorunlu uzman kapsaması kullanıcı aktarımıdır; bu düzeltmenin gerçek model veya Windows kabulü değildir. Yeni exact-head tam QA sonucu aşağıdadır.
+
+Kaynak `7b05b6cecb2048ce674dfb185429e21b9a3b76fd` temiz exact-head Linux QA **geçti**: syntax 147/0, Node 259/259, setup/beta smoke ve Chromium 8/8; `qa-reports/run-pP93Gy/report.json`. Gerçek Windows 8.3, Ollama yeniden kabulü ve bağımsız QA çalıştırılmadı.
