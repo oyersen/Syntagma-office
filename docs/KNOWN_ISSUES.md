@@ -2,7 +2,7 @@
 | ID | Alan | Durum / sonraki işlem |
 |---|---|---|
 | I-001 | F-018 güvenlik | Phase 2 hedefli HTTP/RBAC ve oturum iptali kapsamı yerel inceleme dalında giderildi; kaynak commit'i a5f1a31 exact-head core QA geçti. Tam browser/Windows güvenlik kabulü I-003 kapsamında bekliyor. |
-| I-002 | F-018 güvenlik | Phase 3 hedefli demo/outbound, backup/portable ve kilitli bağımlılık kontrolleri ayrı inceleme dalında; exact-head core QA ve PR incelemesi bekliyor. Manuel Windows/provenance ve lisans kararı I-004/I-014. |
+| I-002 | F-018 güvenlik | Phase 3 demo/outbound, backup/portable ve kilitli bağımlılık kontrolleri ayrı inceleme dalında; kaynak HEAD `dcb2277` tam yerel QA 235/235 Node, 8/8 Chromium geçti. PR incelemesi ve manuel Windows/provenance/lisans kararları I-004/I-014 açık. |
 | I-003 | F-019 QA | Açık: exact-head tüm core ve browser, Linux/Windows; geçmiş ortam checkout/DNS ve bağımlılık kısıtı |
 | I-004 | F-016 Windows | Açık: gerçek paket ve kullanıcı kabulü |
 | I-005 | F-017 performans | Açık: gerçek cihaz CPU/GPU/memory ölçümü, 3/7/12 ajan |

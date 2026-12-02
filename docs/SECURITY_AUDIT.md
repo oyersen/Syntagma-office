@@ -31,3 +31,5 @@ Dependency audit: one declared runtime package, `three@0.183.2`, with MIT metada
 On Node 24.22.3 Linux, locked `npm ci` succeeded; targeted tests and full `npm test` passed 235/235 after these changes. See TEST_MATRIX.md for exact commit evidence when recorded. No paid model, hosted CI or merge.
 
 Full browser QA exposed a V2 label placement defect: `h` inside the actor loop referred to a home-position object and shadowed the canvas height, making projected label heights `NaN` and hiding every avatar label. The local variable now has a distinct name; the browser test asserts visible labels. The memory browser test now selects the rendered paragraph specifically, avoiding a hidden preview node with the same class. Browser rerun evidence is recorded in TEST_MATRIX.md.
+
+The subsequent full isolated QA of source commit `dcb2277` passed all core gates and all eight Chromium browser configurations (`qa-reports/run-JzGImZ/report.json`). This is Linux browser evidence, not Windows portable, ACL, real backup drill or public release approval.
