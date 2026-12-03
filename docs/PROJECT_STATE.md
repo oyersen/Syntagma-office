@@ -24,3 +24,7 @@
 ## AQE-11 durumu (2026-12-03)
 
 `feature/agent-quality-engine` PR #23: ortak manuel `N + 2` / otonom `2N - 1` bütçe, ikinci denetim rezervi ve canlı kota submit/pump/çağrı kontrolü kodlandı. Kaynak `57eb1454877a3236292133b0696cba29db7863da` exact-head Linux QA **PASS**: Node v24.22.3, syntax **150/0**, Node **273/273**, setup/beta smoke, Chromium **8/8**; `qa-reports/run-NownrR/report.json`. İlk kaynak `a549869` QA Node **271/273** ile **FAIL**; diğer kapılar ve Chromium 8/8 geçti; `qa-reports/run-1fnXhD/report.json` korunur. Gerçek Ollama, Windows, bağımsız QA ve yayın kabulü açık; PW-01 ve çoklu ofis ayrı kapsam.
+
+## PW-01 durumu (2026-12-03)
+
+PR #23 dalında Project Workspace görev başlatma artık Task Contract, açık onaylı Agent Memory ve etkin TXT Export seçimini workforce'a taşıyor. Kanban bağımlılık/kabul zinciri ve mevcut RBAC/hata kodları korunuyor. Kaynak `4624d5abebe8e42fc500f43cb3d0a62989f1a744` üzerinde exact-head izole Linux `npm run qa:local` **PASS**: Node v24.22.3, syntax **150/0**, Node **275/275**, setup/ci-beta-smoke, Chromium **8/8** (proje senaryosu **2/2**); `qa-reports/run-EhNTwN/report.json`. Hedefli `node --test test/projects.test.mjs test/projects-api.test.mjs` **9/9**, proje Chromium **2/2**. Kodlama ve Linux yerel QA tamam; bağımsız QA, gerçek Ollama/Windows ve ürün sahibi kabulü açık.

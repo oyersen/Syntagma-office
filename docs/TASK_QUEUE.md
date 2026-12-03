@@ -61,4 +61,12 @@ Kaynak `63888b4c72442a1ffc3ba7e8e85b2b5cb4546ba5` üzerinde exact-head izole Lin
 |---|---|---|
 | AQE-11 | Ortak bütçe, 4/8 ajan `2N - 1`, `review-2` rezervi, üç aşamalı canlı kota, iptal/gün/ADMIN limit; kaynak `57eb145` tam QA geçti | Bağımsız QA, gerçek Ollama ve Windows |
 
-Kaynak `57eb1454877a3236292133b0696cba29db7863da` exact-head Linux QA **PASS**: Node v24.22.3, syntax **150/0**, Node **273/273**, setup/beta smoke, Chromium **8/8**; `qa-reports/run-NownrR/report.json`. İlk kaynak `a549869` QA Node **271/273** ile **FAIL**; diğer kapılar ve Chromium 8/8 geçti; `qa-reports/run-1fnXhD/report.json` korunur. PW-01 ayrı pakettir.
+Kaynak `57eb1454877a3236292133b0696cba29db7863da` exact-head Linux QA **PASS**: Node v24.22.3, syntax **150/0**, Node **273/273**, setup/beta smoke, Chromium **8/8**; `qa-reports/run-NownrR/report.json`. İlk kaynak `a549869` QA Node **271/273** ile **FAIL**; diğer kapılar ve Chromium 8/8 geçti; `qa-reports/run-1fnXhD/report.json` korunur. PW-01 ayrı pakette tamamlandı.
+
+## PW-01 (2026-12-03)
+
+| ID | Kodlama / Linux QA | Açık kabul |
+|---|---|---|
+| PW-01 | Proje `run` sözleşme/hafıza/TXT, kullanıcı formu, 403/400/422 ve bağımlılık kilidi; kaynak `4624d5a`, hedefli Node 9/9 ve Chromium 2/2, tam QA geçti | Bağımsız QA, gerçek Windows/Ollama, ürün sahibi kabulü |
+
+Kaynak `4624d5abebe8e42fc500f43cb3d0a62989f1a744` üzerinde exact-head izole Linux `npm run qa:local` **PASS**: Node v24.22.3, syntax **150/0**, Node **275/275**, setup/ci-beta-smoke, Chromium **8/8** (proje senaryosu **2/2**); `qa-reports/run-EhNTwN/report.json`. Hedefli `node --test test/projects.test.mjs test/projects-api.test.mjs` **9/9**, proje Chromium **2/2**.
