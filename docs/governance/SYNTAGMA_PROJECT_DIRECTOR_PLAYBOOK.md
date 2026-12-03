@@ -132,7 +132,9 @@ Her görev tanımından ve her PR incelemesinden önce Project Director şu 8 so
 
 ---
 
-## 8. Görev Brifingi (Task Dispatch) Şablonu
+## 8. Görev Brifingi (Deliverable Contract) Şablonu
+
+> **Zorunlu Protokol (`SYNTAGMA_AGENT_MANAGEMENT.md` §5):** Her ajan görevinde `Görev ID/Rol`, `Amaç/Kapsam`, `Kaynak Dal/SHA`, `Yetkiler/Kapsam Dışı` (Artifact istisnası varsa açıkça belirtilir), `Zorunlu Teslimat Dosyaları`, `Teslimat Konumu/Formatı` (tam erişilebilir yol), `Ölçülebilir Kabul Kriterleri` ve `Standart Ajan Dönüş Formatı (≤120 kelime)` tanımlanır; Director dosyaları bizzat inceleyip `ACCEPTED / REVISION_REQUIRED / BLOCKED` kararı verir.
 
 Yetki devralındığında geliştirme veya kabul ajanlarına verilecek her görev bu standart şablonla üretilir:
 

@@ -75,3 +75,45 @@ AI Project Director her 3 görev döngüsünde (veya her ret/kriz sonrasında) k
 - **Karar İhtiyacı (Ürün Sahibi):** <Yalnız strateji/yetki/lisans/maliyet/merge gerekiyorsa seçenekli soru; yoksa "Karar gerekmiyor">
 - **Sıradaki Görev:** <ID + sorumlu ajan + beklenen çıktı>
 ```
+
+
+---
+
+## 5. Teslimat Sözleşmesi ve İletişim Protokolü (Deliverable Contract)
+
+### 5.1 Görev Sözleşmesi Zorunlu Alanları
+Ajanlara verilen her görevde şu 8 alan açıkça tanımlanır:
+1. **Görev ID ve Sorumlu Rol**
+2. **Amaç ve Kapsam**
+3. **Kaynak Dal ve Referans SHA**
+4. **Yetkiler ve Kapsam Dışı İşlemler** *(Artifact üretimi izinliyse bu istisna repo yazma yasağından ayrı ve açıkça belirtilir.)*
+5. **Zorunlu Teslimat Dosyaları**
+6. **Teslimat Konumu ve Formatı** *(Director tarafından doğrudan erişilebilir tam mutlak yol / sabit konum zorunludur; yalnız dosya adı yeterli değildir.)*
+7. **Ölçülebilir Kabul Kriterleri**
+8. **Raporlama Formatı**
+
+### 5.2 UI/UX & Three.js Engineer Teslimat Standardı
+Tasarım görevlerinde ihtiyaca göre şu teslimatlar istenir:
+- **`SPEC.md`:** Teknik tasarım ve bileşen/API sözleşmeleri.
+- **Görsel Mockup veya Wireframe:** Önerilen ekran tasarımı; görselin **konsept**, **prototip** veya **gerçek uygulama çıktısı** olduğu açıkça etiketlenir.
+- **`ACCEPTANCE.md`:** Fonksiyonel, görsel ve performans açısından ölçülebilir kabul kriterleri.
+- **Açık Kararlar:** Backend bağımlılıkları, riskler ve çözülmemiş tasarım kararları.
+
+### 5.3 Standart Ajan Dönüş Formatı (≤120 Kelime)
+Dosya içeriği sohbet ekranında tekrar edilmez; ajan yalnız şu şablonla yanıt verir:
+```text
+GÖREV: [ID]
+DURUM: READY_FOR_REVIEW / PARTIAL / BLOCKED
+REFERANS SHA: [SHA veya doğrulanamadı]
+TESLİMATLAR: [Director'ın doğrudan erişebileceği tam dosya yolları]
+TAMAMLANANLAR: [Kısa özet]
+AÇIK RİSKLER: [Varsa]
+KARAR İHTİYACI: [Varsa]
+YETKİ KONTROLÜ: [Yapılan yazma/kod/Git işlemleri]
+```
+
+### 5.4 Director Kabul Süreci
+- Teslimat dosyaları bizzat incelenmeden yalnızca ajanın beyanına göre kabul verilmez.
+- Sonuç **`ACCEPTED`**, **`REVISION_REQUIRED`** veya **`BLOCKED`** olarak kapatılır.
+- **Tasarım kabulü**, kodlama kabulü veya nihai ürün kabulü yerine geçmez.
+- Revizyonlarda tüm görev sıfırdan verilmez; **yalnız değişmesi gereken noktalar** hedefli olarak iletilir.
