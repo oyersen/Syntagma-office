@@ -152,7 +152,7 @@ MO-01 aracı v0→v1 için ayrı yedek/hedef üretir. MO-02 aracı v1→v2 için
 | MO-03 | Sürümlü, değişmez prototip registry, ADMIN servis/API ve v2→v3 legacy eşleme geliştirildi | ADR-015 D-MO-03; sentetik migration, sürüm/izin, restart testleri. Bağımsız QA açık. |
 | MO-04 | v4 Agent Instance: profil sürümü, oda/masa/şirket doğrulaması, ADMIN yaşam döngüsü ve yeni görev snapshot kaydı geliştirildi | MO-02/03; iki ofisli servis senaryosu yalnız izole fixture, genel ikinci ofis API kilidi açık. |
 | MO-05 | Şirket/oda/mobilya/3D ofis seçimi ve kapasite kapsamı geliştirildi | MO-02 + MO-04; son kaynak `20c4e21` exact-head tam `qa:local` **12/12** geçti (`qa-reports/run-p3aiwW/report.json`); önceki `36c0ae5` (`run-T0lyMJ`) RBAC ek kontrolü ile yenilendi; bağımsız QA ve MO-06/07 açık. |
-| MO-06 | Proje/görev/belge/hafıza/Integration Hub ve MCP/Execution kapsamı çalışma ağacında geliştirildi | MO-02 + MO-04; JSON ilişki geçişi (`project_agents`, `task_dependencies`), cross-office `404`/`409`/`403` hedefli Node 3/3 ve Playwright `company` 2/2 geçti; exact-head `qa:local` sıradadır. |
+| MO-06 | Proje/görev/belge/hafıza/Integration Hub ve MCP/Execution kapsamı geliştirildi | MO-02 + MO-04; kaynak `bec9c2a` exact-head tam `qa:local` **12/12** geçti (`qa-reports/run-g7Z5vg/report.json`); bağımsız QA ve MO-07 açık. |
 | MO-07 | AQE/Inspector/dashboard ve iş yaşam döngüsü kapsamı | MO-04 + MO-06; contract, stale/revizyon, usage, iptal, timeout, restart ve audit ofis regresyonu. |
 | MO-08 | Bütünleşik migration, recovery ve release kabul kanıtı | MO-01–07; sentetik/gerçek cihaz ayrı, tam Linux/Windows QA ve bağımsız QA. Ürün sahibi kabulü ayrıca gerekir. |
 
