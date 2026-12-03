@@ -4,6 +4,8 @@ MO-01 / F-020 ayrı dal başlangıç kanıtı: `feature/multi-office-architectur
 
 MO-02 (2026-12-03) çalışma ağacı: v1→v2 migration/ayrı recovery, 20 veri tablosu `office_id`, bileşik FK, 26 eski tablonun satır karşılaştırması, rollback/kısmi/bozuk JSON ve restart sentetik test edildi. ADMIN ofis metadata arşiv/geri açma, izinli rolün yanlış ofis isteği ve kapsamlandırılmamış API rota envanterinde 409, sıfır model çağrısı/teslimat negatif kanıtıdır. İlk tam Node **271/273** eski iki fixture INSERT kolon sayısıyla başarısız; fixture'lar güncellendi ve sonraki tam Node **273/273** geçti. Son genişletilmiş scope hedefli **6/6**; temiz kaynak commit'i exact-head QA ayrıca kaydedilecek. İkinci ofis veri/UI kullanımı bilerek kapalı; tenant izolasyonu iddia edilmez. Windows/Ollama/bağımsız ve gerçek kullanıcı verisi kabulü açık.
 
+MO-02 kaynak `9e0dab120a8eb5bd89552eb3f73192a9d762002f` exact-head `npm run qa:local` **geçti**: Linux Node v24.22.3, syntax 155/0, Node **275/275**, izole setup, beta smoke, Chromium **8/8**; `qa-reports/run-h9RfYb/report.json`. V2 WebGL 54,2 sn ile mevcut 120 sn sınırında geçti; assertion gevşetilmedi. Bağımsız QA ve gerçek Windows/Ollama kabulü ayrıca bekler.
+
 Kaynak dal `audit/security-phase-3`, PR #22. Kanıtlar Linux Node 24.22.3 üzerinde sentetik ve demo verilerle üretildi. Kodlama, test ve sürüm kabulü ayrı durumlardır.
 
 | Kapı | Durum | Kanıt |
