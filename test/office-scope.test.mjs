@@ -107,11 +107,11 @@ test('MO-02 authenticated API rejects second-office data, conflicts and archived
  const created=await req('admin/offices','POST',{name:'İkinci Ofis'},admin);assert.equal(created.status,201);const {id}=await created.json();
  assert.equal((await req('offices/'+id,'GET',{},operator)).status,200);
  const closed=[
-  ['state','GET'],['projects','GET'],['projects','POST'],['projects/00000000-0000-0000-0000-000000000000/tasks','POST'],
+  ['projects','GET'],['projects','POST'],['projects/00000000-0000-0000-0000-000000000000/tasks','POST'],
   ['project-tasks/00000000-0000-0000-0000-000000000000/run','POST'],['project-tasks/00000000-0000-0000-0000-000000000000/accept','POST'],
   ['project-documents/00000000-0000-0000-0000-000000000000','GET'],['jobs','POST'],['jobs/missing','GET'],['jobs/missing/cancel','POST'],
   ['artifacts','GET'],['artifacts/00000000-0000-0000-0000-000000000000','GET'],['admin/dashboard','GET'],
-  ['admin/agents','POST'],['admin/objects','POST'],['admin/rooms','POST'],['admin/company/preview','POST'],['admin/company/install','POST'],
+  ['admin/prototypes','GET'],['admin/prototypes','POST'],
   ['admin/memory','GET'],['admin/memory','POST'],['admin/research','PUT'],['admin/mcp','GET'],['admin/mcp/discover','POST'],['admin/mcp/presets','POST'],
   ['admin/execution','GET'],['admin/execution/presets','POST'],['admin/integrations','PUT'],['admin/usage','GET'],['admin/usage','PUT']
  ];

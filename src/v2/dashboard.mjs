@@ -1,7 +1,8 @@
 import {fail} from './auth.mjs';
 const DAY=86400000;
-export function dashboard(db,days=7,now=Date.now()){
+export function dashboard(db,days=7,now=Date.now(),officeId='default'){
  if(![7,30].includes(days))throw fail(400,'Rapor aralığı 7 veya 30 gün olmalı.');
+ const scoped=!!db.prepare("SELECT 1 FROM pragma_table_info('agents') WHERE name='office_id'").get();
  const start=Math.floor(now/DAY)*DAY-(days-1)*DAY;
  const jobs=db.prepare('SELECT status,count(*) n FROM jobs WHERE created>=? AND created<=? GROUP BY status ORDER BY status').all(start,now);
  const daily=db.prepare('SELECT CAST(created / 86400000 AS INTEGER)*86400000 day,count(*) n FROM jobs WHERE created>=? AND created<=? GROUP BY day ORDER BY day').all(start,now);
@@ -11,14 +12,14 @@ export function dashboard(db,days=7,now=Date.now()){
  coalesce(sum(CASE WHEN u.status='completed' THEN 1 ELSE 0 END),0) completed,
  coalesce(sum(CASE WHEN u.live=1 THEN 1 ELSE 0 END),0) live,
  coalesce(sum(CASE WHEN u.live=0 THEN 1 ELSE 0 END),0) demo
- FROM agents a LEFT JOIN usage_log u ON u.agent=a.id AND u.created>=? AND u.created<=?
- GROUP BY a.id ORDER BY a.department,a.name,a.id`).all(start,now);
+ FROM agents a LEFT JOIN usage_log u ON u.agent=a.id AND u.created>=? AND u.created<=?${scoped?' WHERE a.office_id=?':''}
+ GROUP BY a.id ORDER BY a.department,a.name,a.id`).all(...(scoped?[start,now,officeId]:[start,now]));
  const projects=db.prepare(`SELECT p.id,p.name,count(t.id) total,
  coalesce(sum(CASE WHEN t.accepted_job IS NOT NULL THEN 1 ELSE 0 END),0) accepted,
  coalesce(sum(CASE WHEN t.accepted_job IS NOT NULL AND r.demo=1 THEN 1 ELSE 0 END),0) demoAccepted
  FROM projects p LEFT JOIN project_tasks t ON t.project_id=p.id
  LEFT JOIN project_runs r ON r.job_id=t.accepted_job GROUP BY p.id ORDER BY p.created DESC,p.id`).all();
- const departments=db.prepare('SELECT department,count(*) agents FROM agents GROUP BY department ORDER BY department').all();
+ const departments=scoped?db.prepare('SELECT department,count(*) agents FROM agents WHERE office_id=? GROUP BY department ORDER BY department').all(officeId):db.prepare('SELECT department,count(*) agents FROM agents GROUP BY department ORDER BY department').all();
  const calls=db.prepare(`SELECT count(*) attempts,coalesce(sum(CASE WHEN live=1 THEN 1 ELSE 0 END),0) live,
  coalesce(sum(CASE WHEN live=0 THEN 1 ELSE 0 END),0) demo FROM usage_log WHERE created>=? AND created<=?`).get(start,now);
  const artifacts=db.prepare('SELECT count(*) n FROM artifacts WHERE created>=? AND created<=?').get(start,now).n;

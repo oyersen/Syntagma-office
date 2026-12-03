@@ -3,7 +3,7 @@ import {fail} from './auth.mjs';
 import {DEFAULT_OFFICE_ID} from './office-migration.mjs';
 
 const idPattern=/^(?:default|[a-f0-9-]{36})$/;
-const dataTables=['rooms','objects','agents','companies','projects','jobs','memories','research_grants','company_members','job_contracts','project_tasks','project_runs','project_docs','artifacts','mcp_presets','mcp_runs','execution_presets','execution_runs','events','usage_log'];
+const dataTables=['projects','jobs','memories','research_grants','job_contracts','project_tasks','project_runs','project_docs','artifacts','mcp_presets','mcp_runs','execution_presets','execution_runs','events','usage_log'];
 const unsupportedSql=dataTables.map(t=>`SELECT 1 FROM ${t} WHERE office_id<>'default'`).join(' UNION ALL ');
 const unsupportedStatements=new WeakMap();
 export function assertScopedDataReady(db){

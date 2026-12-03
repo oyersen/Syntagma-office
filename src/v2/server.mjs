@@ -79,16 +79,48 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(path==='/api/admin/offices'&&method==='POST')return send(201,createOffice(db,body,user));
    const officeAdmin=/^\/api\/admin\/offices\/([a-f0-9-]{36}|default)$/.exec(path);
    if(officeAdmin&&method==='PUT'){if((new URL(req.url,'http://localhost').searchParams.has('officeId')||Object.hasOwn(body,'officeId'))&&office.id!==officeAdmin[1])throw fail(400,'Çelişkili officeId.');return send(200,setOfficeStatus(db,officeAdmin[1],body.status,user));}
-   // Other-office data paths are withheld until MO-03–07 can scope every module.
-   if(office.id!=='default')throw fail(409,'İkinci ofis veri yolları henüz kapalı.');
    assertScopedDataReady(db);
-   if(path==='/api/state'&&method==='GET')return send(200,{...snapshot(db),companies:companySnapshot(db),active:workforce.active,queued:workforce.queued,cancelling:workforce.cancelling,providers:providers.list(),tools:integrations.catalog(),researchGrants:research.list(),memories:memory.metadata(),mcpChoices:mcp.choices(),executionChoices:execution.choices()});
+
+
+
+
+   if(path==='/api/state'&&method==='GET'){const isDefault=office.id==='default';return send(200,{...snapshot(db,office.id),companies:companySnapshot(db,office.id),active:isDefault?workforce.active:null,queued:isDefault?workforce.queued:0,cancelling:isDefault?workforce.cancelling:null,providers:providers.list(),tools:isDefault?integrations.catalog():[],researchGrants:isDefault?research.list():[],memories:isDefault?memory.metadata():[],mcpChoices:isDefault?mcp.choices():[],executionChoices:isDefault?execution.choices():[]});}
+   if(path==='/api/admin/company/templates'&&method==='GET')return send(200,templates());
+   if(path==='/api/admin/instances'&&method==='GET')return send(200,instances.list(user,office.id));
+   const instanceDetail=/^\/api\/admin\/instances\/([a-zA-Z0-9-]+)$/.exec(path);
+   if(instanceDetail&&method==='GET')return send(200,instances.detail(instanceDetail[1],user,office.id));
+   const instanceApply=/^\/api\/admin\/instances\/([a-zA-Z0-9-]+)\/apply$/.exec(path);
+
+
+
+
+   const busy=()=>{if(workforce.active||workforce.queued)throw fail(409,'Aktif görev sırasında yapı değiştirilemez.');};
+   if(path==='/api/admin/company/preview'&&method==='POST'){busy();return send(200,previewCompany(db,body,office.id));}
+   if(path==='/api/admin/company/install'&&method==='POST'){busy();return send(201,installCompany(db,body,providers,user.id,office.id));}
+   if(path==='/api/admin/instances'&&method==='POST'){busy();return send(201,instances.create(body,user,office.id));}
+   if(instanceDetail&&method==='PUT'){busy();return send(200,instances.edit(instanceDetail[1],body,user,office.id));}
+
+   if(instanceApply&&method==='POST'){busy();return send(200,instances.apply(instanceApply[1],body,user,office.id));}
+   const sceneMatch=/^\/api\/admin\/(agents|objects|rooms)(?:\/([a-zA-Z0-9-]+))?$/.exec(path);
+   if(sceneMatch){
+    busy();const [,type,id]=sceneMatch;let result;
+    if(method==='DELETE'&&id){remove(db,type,id,user.id,office.id);result=id;}
+    else if((method==='POST'&&!id||method==='PUT'&&id)&&type==='objects')result=saveObject(db,body,id,office.id);
+    else if((method==='POST'&&!id||method==='PUT'&&id)&&type==='rooms')result=saveRoom(db,body,id,office.id);
+    else if((method==='POST'&&!id||method==='PUT'&&id)&&type==='agents')result=saveAgent(db,body,id,providers,office.id);
+    else throw fail(405,'İşlem desteklenmiyor.');
+ 
+    audit(db,user.id,method+':'+type+':'+result,office.id);return send(200,{id:result});
+   }
+   // MO-06/07 and non-MO-05 data paths remain closed for second offices.
+   if(office.id!=='default')throw fail(409,'İkinci ofis veri yolları henüz kapalı.');
+
    if(path==='/api/projects'&&method==='GET')return send(200,projects.list());
    if(path==='/api/projects'&&method==='POST')return send(201,projects.create(body,user));
    const projectRoute=/^\/api\/projects\/([a-f0-9-]{36})\/(tasks|documents)$/.exec(path);
    if(projectRoute&&method==='POST')return send(201,projectRoute[2]==='tasks'?projects.addTask(projectRoute[1],body,user):projects.document(projectRoute[1],body,user));
    const taskRoute=/^\/api\/project-tasks\/([a-f0-9-]{36})\/(run|accept)$/.exec(path);
-   if(taskRoute&&method==='POST'){if(taskRoute[2]==='accept')return send(200,projects.accept(taskRoute[1],body,user));const plan=projects.prepare(taskRoute[1],body,user);const {id,done}=workforce.submit(plan.body,user,plan);done.catch(()=>console.error('Workflow persistence error'));return send(202,{id});}
+   if(taskRoute&&method==='POST'){if(taskRoute[2]==='accept')return send(200,projects.accept(taskRoute[1],body,user));const plan=projects.prepare(taskRoute[1],body,user);const {id,done}=workforce.submit(plan.body,user,plan,office.id);done.catch(()=>console.error('Workflow persistence error'));return send(202,{id});}
    const docRoute=/^\/api\/project-documents\/([a-f0-9-]{36})$/.exec(path);
    if(docRoute&&method==='GET')return send(200,projects.readDoc(docRoute[1]));
    if(method==='GET'&&path==='/api/artifacts')return send(200,integrations.list(user));
@@ -101,11 +133,11 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
     if(user.role==='VIEWER')throw fail(403,'Yazma yetkisi yok.');const id=path.split('/')[3],status=workforce.cancel(id,user);audit(db,user.id,'cancel:'+id);return send(200,{status});
    }
    if(path==='/api/jobs'&&method==='POST'){
-    if(user.role==='VIEWER')throw fail(403,'Yazma yetkisi yok.');const {id,done}=workforce.submit(body,user);done.catch(()=>console.error('Workflow persistence error'));audit(db,user.id,'job:'+id);return send(202,{id});
+    if(user.role==='VIEWER')throw fail(403,'Yazma yetkisi yok.');const {id,done}=workforce.submit(body,user,null,office.id);done.catch(()=>console.error('Workflow persistence error'));audit(db,user.id,'job:'+id,office.id);return send(202,{id});
    }
    if(!path.startsWith('/api/admin/'))throw fail(404,'Bulunamadı.');
    if(user.role!=='ADMIN')throw fail(403,'Admin yetkisi gerekli.');
-   if(path==='/api/admin/dashboard'&&method==='GET'){const days=new URL(req.url,'http://localhost').searchParams.get('days')??'7';if(!['7','30'].includes(days))throw fail(400,'Rapor aralığı 7 veya 30 gün olmalı.');return send(200,dashboard(db,Number(days)));}
+   if(path==='/api/admin/dashboard'&&method==='GET'){const days=new URL(req.url,'http://localhost').searchParams.get('days')??'7';if(!['7','30'].includes(days))throw fail(400,'Rapor aralığı 7 veya 30 gün olmalı.');return send(200,dashboard(db,Number(days),undefined,office.id));}
    if(path==='/api/admin/users'&&method==='GET')return send(200,db.prepare('SELECT id,name,role FROM users').all());
    if(path==='/api/admin/audit'&&method==='GET')return send(200,db.prepare('SELECT * FROM audit ORDER BY seq DESC LIMIT 100').all());
    if(path==='/api/admin/execution'&&method==='GET')return send(200,execution.registry(user));
@@ -124,33 +156,39 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(path==='/api/admin/provider-health'&&method==='POST'){const result=await health.probe(body);audit(db,user.id,'provider.probe:'+result.id+':'+result.status);return send(200,result);}
    if(path==='/api/admin/usage'&&method==='GET')return send(200,operations.summary());
    if(path==='/api/admin/usage'&&method==='PUT'){operations.setLimit(body.dailyLiveLimit);audit(db,user.id,'usage-limit:'+body.dailyLiveLimit);return send(200,operations.summary());}
-   if(path==='/api/admin/company/templates'&&method==='GET')return send(200,templates());
+
    if(path==='/api/admin/prototypes'&&method==='GET')return send(200,prototypes.list(user));
-   if(path==='/api/admin/instances'&&method==='GET')return send(200,instances.list(user,office.id));
-   const instanceDetail=/^\/api\/admin\/instances\/([a-zA-Z0-9-]+)$/.exec(path);
-   if(instanceDetail&&method==='GET')return send(200,instances.detail(instanceDetail[1],user,office.id));
+
+
+
    const prototypeDetail=/^\/api\/admin\/prototypes\/([a-zA-Z0-9:-]+)$/.exec(path);
    if(prototypeDetail&&method==='GET')return send(200,prototypes.detail(prototypeDetail[1],user));
    if(workforce.active||workforce.queued)throw fail(409,'Aktif görev sırasında yapı değiştirilemez.');
    if(path==='/api/admin/prototypes'&&method==='POST')return send(201,prototypes.create(body,user));
-   if(path==='/api/admin/instances'&&method==='POST')return send(201,instances.create(body,user,office.id));
-   if(instanceDetail&&method==='PUT')return send(200,instances.edit(instanceDetail[1],body,user,office.id));
-   const instanceApply=/^\/api\/admin\/instances\/([a-zA-Z0-9-]+)\/apply$/.exec(path);
-   if(instanceApply&&method==='POST')return send(200,instances.apply(instanceApply[1],body,user,office.id));
+
+
+
+
    const prototypeAction=/^\/api\/admin\/prototypes\/([a-zA-Z0-9:-]+)\/(versions|archive)$/.exec(path);
    if(prototypeAction&&method==='POST')return send(prototypeAction[2]==='versions'?201:200,prototypeAction[2]==='versions'?prototypes.revise(prototypeAction[1],body,user):prototypes.archive(prototypeAction[1],user));
-   if(path==='/api/admin/company/preview'&&method==='POST')return send(200,previewCompany(db,body));
-   if(path==='/api/admin/company/install'&&method==='POST')return send(201,installCompany(db,body,providers,user.id));
-   const match=/^\/api\/admin\/(agents|objects|rooms|users)(?:\/([a-zA-Z0-9-]+))?$/.exec(path);if(!match)throw fail(404,'Bulunamadı.');
-   const [,type,id]=match;let result;
-   if(method==='DELETE'&&id){remove(db,type,id,user.id);result=id;}
-   else if((method==='POST'&&!id||method==='PUT'&&id)&&type==='objects')result=saveObject(db,body,id);
-   else if((method==='POST'&&!id||method==='PUT'&&id)&&type==='rooms')result=saveRoom(db,body,id);
-   else if((method==='POST'&&!id||method==='PUT'&&id)&&type==='agents')result=saveAgent(db,body,id,providers);
-   else if(method==='POST'&&!id&&type==='users')result=createUser(db,body);
-   else if(method==='PUT'&&id&&type==='users')result=updateUser(db,body,id,user.id);
+
+
+   const match=/^\/api\/admin\/users(?:\/([a-zA-Z0-9-]+))?$/.exec(path);if(!match)throw fail(404,'Bulunamadı.');
+   const [,id]=match;let result;
+   if(method==='DELETE'&&id){remove(db,'users',id,user.id);result=id;}
+   else if(method==='POST'&&!id)result=createUser(db,body);
+   else if(method==='PUT'&&id)result=updateUser(db,body,id,user.id);
    else throw fail(405,'İşlem desteklenmiyor.');
-   audit(db,user.id,method+':'+type+':'+result);return send(200,{id:result});
+
+   audit(db,user.id,method+':users:'+result);return send(200,{id:result});
+
+
+
+
+
+
+
+
   }catch(e){if(!res.headersSent)return send(e.status||500,{error:e.status?e.message:'Sunucu hatası.'});res.destroy();}
  });
  server.on('close',()=>{if(!workforce.active)db.close();});

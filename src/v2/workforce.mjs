@@ -8,11 +8,12 @@ export function createWorkforce(db,providers,{delay=1000,callTimeout=90000,opera
  const check=id=>{if(cancelled.has(id))throw fail(409,'Görev iptal edildi.');};
  const pause=async id=>{await sleep(delay);check(id);};
  function event(job,kind,actor,target,text=''){db.prepare('INSERT INTO events(job,kind,actor,target,text,created) VALUES(?,?,?,?,?,?)').run(job,kind,actor,target,text,Date.now());}
- function submit(body,user,projectRun=null){
+ const scoped=!!db.prepare("SELECT 1 FROM pragma_table_info('agents') WHERE name='office_id'").get();
+ function submit(body,user,projectRun=null,officeId='default'){
   if(queue.length>=10)throw fail(409,'Görev kuyruğu dolu.');
   const title=typeof body?.title==='string'?body.title.trim():'';
   if(!title||title.length>4000||!Array.isArray(body.agents)||body.agents.length<1||body.agents.length>8||new Set(body.agents).size!==body.agents.length||body.agents.some(id=>typeof id!=='string'))throw fail(400,'Görev ve 1–8 farklı ajan seçin.');
-  const agents=body.agents.map(id=>db.prepare('SELECT a.*,m.company_id AS companyId,m.brief AS companyBrief,m.title AS companyTitle FROM agents a LEFT JOIN company_members m ON m.agent_id=a.id WHERE a.id=?').get(id));
+  const agents=body.agents.map(id=>scoped?db.prepare('SELECT a.*,m.company_id AS companyId,m.brief AS companyBrief,m.title AS companyTitle FROM agents a LEFT JOIN company_members m ON m.agent_id=a.id WHERE a.id=? AND a.office_id=?').get(id,officeId):db.prepare('SELECT a.*,m.company_id AS companyId,m.brief AS companyBrief,m.title AS companyTitle FROM agents a LEFT JOIN company_members m ON m.agent_id=a.id WHERE a.id=?').get(id));
   if(agents.some(a=>!a||!providers.ready(a.provider)))throw fail(400,'Ajan veya model hazır değil.');
   if(agents.some(a=>a.provider==='demo')&&agents.some(a=>a.provider!=='demo'))throw fail(400,'Demo ve canlı modeller karıştırılamaz.');
   if(agents.some(a=>a.provider!=='demo')&&body.confirmLive!==true)throw fail(400,'Gerçek model onayı gerekli.');
@@ -23,13 +24,13 @@ export function createWorkforce(db,providers,{delay=1000,callTimeout=90000,opera
   if(body.mcp!=null&&!mcp)throw fail(400,'MCP aracı mevcut değil.');const mcpChoice=mcp?.validateChoice(body.mcp,agents)||null;
   if(body.execution!=null&&!execution)throw fail(400,'Execution mevcut değil.');const execChoice=execution?.validateChoice(body.execution,agents)||null;
   const id=randomUUID();db.exec('BEGIN IMMEDIATE');try{db.prepare('INSERT INTO jobs(id,title,status,created,owner) VALUES(?,?,?,?,?)').run(id,title,'queued',Date.now(),user.id);const snapshot=db.prepare('INSERT INTO job_agent_snapshots(job,position,agent_id,office_id,prototype_id,prototype_version,name,role,provider,department,instructions,desk,room_id,company_id,company_title,company_brief,profile_revision) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');for(const [position,a] of agents.entries())snapshot.run(id,position,a.id,a.office_id,a.prototype_id,a.prototype_version,a.name,a.role,a.provider,a.department,a.instructions,a.desk,a.room_id,a.companyId??null,a.companyTitle??null,a.companyBrief??null,a.profile_revision);if(contract)db.prepare('INSERT INTO job_contracts(job,contract) VALUES(?,?)').run(id,JSON.stringify(contract));event(id,'task.created',null,agents[0].id,title);if(contract)event(id,'contract.created',null,null,JSON.stringify(contract));if(projectRun)projectRun.link(id);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}
-  let resolveDone;const done=new Promise(r=>resolveDone=r);queue.push({id,title,agents,autonomous,contract,source,notes,mcpChoice,execChoice,exportFile:body.exportFile===true,allowConsult:body.allowConsult===true,resolveDone});pump();return {id,done};
+  let resolveDone;const done=new Promise(r=>resolveDone=r);queue.push({id,officeId,title,agents,autonomous,contract,source,notes,mcpChoice,execChoice,exportFile:body.exportFile===true,allowConsult:body.allowConsult===true,resolveDone});pump();return {id,done};
  }
  function pump(){
   if(active||!queue.length)return;
   const job=queue.shift();active=job.id;activeAbort=new AbortController();
   db.prepare("UPDATE jobs SET status='running' WHERE id=?").run(job.id);
-  run(job.id,job.title,job.agents,job.allowConsult,job.autonomous,job.contract,job.exportFile,job.source,job.notes,job.mcpChoice,job.execChoice,activeAbort.signal).catch(()=>console.error('Workflow persistence error')).finally(()=>{cancelled.delete(job.id);active=null;activeAbort=null;job.resolveDone();pump();});
+  run(job.id,job.officeId,job.title,job.agents,job.allowConsult,job.autonomous,job.contract,job.exportFile,job.source,job.notes,job.mcpChoice,job.execChoice,activeAbort.signal).catch(()=>console.error('Workflow persistence error')).finally(()=>{cancelled.delete(job.id);active=null;activeAbort=null;job.resolveDone();pump();});
  }
  function cancel(id,user){
   const job=db.prepare('SELECT * FROM jobs WHERE id=?').get(id);if(!job)throw fail(404,'Görev yok.');
@@ -41,7 +42,7 @@ export function createWorkforce(db,providers,{delay=1000,callTimeout=90000,opera
   if(!cancelled.has(id)){cancelled.add(id);activeAbort?.abort();event(id,'task.cancel.requested',null,null,'Mevcut model çağrısı sonlanınca yeni çağrı yapılmayacak.');}
   return 'cancelling';
  }
- async function run(id,title,agents,allowConsult,autonomous,contract,exportFile,source,notes,mcpChoice,execChoice,signal){
+ async function run(id,officeId,title,agents,allowConsult,autonomous,contract,exportFile,source,notes,mcpChoice,execChoice,signal){
   const context=[];const demo=agents[0].provider==='demo';let consulted=false,calls=0,evidence=null,mcpResult=null,execResult=null;
   async function invoke(a,task,ctx,suffix){
    check(id);if(execChoice)execution.authorize(execChoice,agents);if(mcpChoice)mcp.authorize(mcpChoice,agents);if(source)research.authorize(source,agents);const selectedNotes=notes.length?memory.resolve(notes,agents):[];if(++calls>agents.length+2)throw Error('Call budget exceeded');
@@ -66,7 +67,8 @@ export function createWorkforce(db,providers,{delay=1000,callTimeout=90000,opera
       event(id,'handoff.requested',prev.id,a.id,'Önceki ajan çıktısı aktarılıyor.');await pause(id);
       event(id,'message.sent',prev.id,a.id,context.at(-1).output);await pause(id);
       event(id,'message.received',a.id,prev.id,'Bağlam alındı.');
-      if(a.role==='reviewer'&&db.prepare("SELECT 1 FROM objects WHERE type='meeting' LIMIT 1").get()){event(id,'meeting.started',prev.id,a.id,'Denetim görüşmesi: önceki çıktı değerlendirilir.');await pause(id);}
+   const hasMeeting=()=>scoped?db.prepare("SELECT 1 FROM objects WHERE type='meeting' AND office_id=? LIMIT 1").get(officeId):db.prepare("SELECT 1 FROM objects WHERE type='meeting' LIMIT 1").get();
+   if(a.role==='reviewer'&&hasMeeting()){event(id,'meeting.started',prev.id,a.id,'Denetim görüşmesi: önceki çıktı değerlendirilir.');await pause(id);}
     }
     event(id,'task.assigned',a.id,null,'Görev atandı.');await pause(id);
     event(id,'agent.working',a.id,null,'Model çalışıyor.');
@@ -88,7 +90,7 @@ export function createWorkforce(db,providers,{delay=1000,callTimeout=90000,opera
       output=await invoke(a,title,[...context,{role:a.role,output:question},{role:target.role,output:answer}],'resume');
     }
     context.push({role:a.role,output});event(id,'agent.output',a.id,null,output);await pause(id);
-    if(prev&&a.role==='reviewer'&&db.prepare("SELECT 1 FROM objects WHERE type='meeting' LIMIT 1").get())event(id,'meeting.ended',prev.id,a.id,'Denetim çıktısı hazır.');
+    if(prev&&a.role==='reviewer'&&(scoped?db.prepare("SELECT 1 FROM objects WHERE type='meeting' AND office_id=? LIMIT 1").get(officeId):db.prepare("SELECT 1 FROM objects WHERE type='meeting' LIMIT 1").get()))event(id,'meeting.ended',prev.id,a.id,'Denetim çıktısı hazır.');
    }
    check(id);db.prepare("UPDATE jobs SET status='completed' WHERE id=?").run(id);exportResult();event(id,'task.completed',agents.at(-1).id,null,demo?'Simülasyon tamamlandı.':'İş akışı tamamlandı.');
   }catch(e){

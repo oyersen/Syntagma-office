@@ -4,10 +4,11 @@ const MAX=200, MAX_BYTES=8192;
 const admin=u=>{if(u?.role!=='ADMIN')throw fail(403,'Admin yetkisi gerekli.');};
 const text=(v,max)=>{if(typeof v!=='string'||!v.trim()||v.trim().length>max)throw fail(400,'Geçersiz metin alanı.');return v.trim();};
 export function createMemory(db){
+ const scoped=!!db.prepare("SELECT 1 FROM pragma_table_info('agents') WHERE name='office_id'").get();
  function scope(body){
   if(!['workspace','agent','company'].includes(body.scope))throw fail(400,'Geçersiz hafıza kapsamı.');
   const id=body.scope==='workspace'?null:text(body.scopeId,100);
-  if(id&&!db.prepare('SELECT 1 FROM '+(body.scope==='agent'?'agents':'companies')+' WHERE id=?').get(id))throw fail(400,'Hafıza kapsamı bulunamadı.');return [body.scope,id];
+  if(id&&!(scoped?db.prepare('SELECT 1 FROM '+(body.scope==='agent'?'agents':'companies')+' WHERE id=? AND office_id=?').get(id,'default'):db.prepare('SELECT 1 FROM '+(body.scope==='agent'?'agents':'companies')+' WHERE id=?').get(id)))throw fail(400,'Hafıza kapsamı bulunamadı.');return [body.scope,id];
  }
  const metadata=()=>db.prepare('SELECT id,title,scope,scope_id,version,source_job,updated FROM memories ORDER BY updated DESC,id').all();
  function list(user,q=''){admin(user);if(typeof q!=='string'||q.length>200)throw fail(400,'Geçersiz arama.');const key=q.trim().toLocaleLowerCase('tr');return db.prepare('SELECT * FROM memories ORDER BY updated DESC,id').all().filter(m=>!key||(m.title+' '+m.content).toLocaleLowerCase('tr').includes(key));}

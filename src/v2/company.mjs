@@ -1,6 +1,7 @@
 import {randomUUID,createHash} from 'node:crypto';
 import {fail} from './auth.mjs';
 import {saveObject,saveRoom,saveAgent} from './registry.mjs';
+import {DEFAULT_OFFICE_ID} from './office-migration.mjs';
 import {geometryIssue,furnitureRect,overlaps} from '../../public/v2/room-geometry.js';
 import {layoutIssue} from '../../public/v2/navigation.js';
 const profile=(id,name,description,room,workers,example)=>({id,name,description,room,example,team:[{title:'CEO',role:'planner',department:'Yönetim',brief:'Hedefi ve teslim kriterlerini tanımla; işi uzmanlara böl.'},...workers.map(([title,department,brief])=>({title,role:'maker',department,brief})),{title:'Kalite Denetçisi',role:'reviewer',department:'Kalite',brief:'Teslimleri kapsam, kanıt, tutarlılık ve risk açısından değerlendir.'}]});
@@ -13,7 +14,7 @@ const catalog=[
  profile('consulting','Consulting Agency','İş analizi ve yönetim danışmanlığı','Danışmanlık odası',[['İş Analisti','Analiz','Verilen verileri analiz et; kanıtları varsayımlardan ayır.'],['Danışman','Strateji','Alternatifleri, riskleri ve uygulanabilir önerileri hazırla.']],'Bir iş süreci için iyileştirme ve karar raporu hazırla.')
 ];
 export function templates(){return structuredClone(catalog);}
-export function companySnapshot(db){return db.prepare('SELECT * FROM companies ORDER BY created,id').all().map(c=>({...c,members:db.prepare('SELECT agent_id,title,brief FROM company_members WHERE company_id=? ORDER BY position').all(c.id)}));}
+export function companySnapshot(db,officeId=DEFAULT_OFFICE_ID){return db.prepare('SELECT id,name,template_id,created,office_id FROM companies WHERE office_id=? ORDER BY created,id').all(officeId).map(c=>({...c,members:db.prepare('SELECT agent_id,title,brief FROM company_members WHERE company_id=? AND office_id=? ORDER BY position').all(c.id,officeId)}));}
 const cleanName=v=>{if(typeof v!=='string'||!v.trim()||v.trim().length>40)throw fail(400,'Şirket adı 1–40 karakter olmalı.');return v.trim();};
 function candidateObjects(){const cells=[];for(const z of [4,-5,6,-3,3,-6,5,-4,2,-2])for(const x of [6,-5,3,-3,8,-8,0,5,-6,2,-2,7,-7,1,-1,4,-4,9,-9])for(const rotation of [0,180,90,270])cells.push({x,z,rotation});return cells;}
 function tryDesk(objects,rooms,inside){for(const p of candidateObjects()){
@@ -25,9 +26,9 @@ function tryDesk(objects,rooms,inside){for(const p of candidateObjects()){
 function tryRoom(objects,rooms,name){for(const z of [4,-4,5,-5])for(const x of [6,-6,0,3,-3,5,-5,7,-7,2,-2])for(const doorSide of ['north','south','east','west'])for(const doorOffset of [0,-1,1]){
  const r={name,x,z,width:4,depth:4,doorSide,doorOffset};if(!geometryIssue([...rooms,r],objects)&&!layoutIssue([...rooms,r],objects))return r;
  }return null;}
-function plan(db,input){
+function plan(db,input,officeId=DEFAULT_OFFICE_ID){
  const t=catalog.find(t=>t.id===input?.templateId);if(!t)throw fail(400,'Şablon bulunamadı.');const name=cleanName(input.name);
- const state={objects:db.prepare('SELECT * FROM objects ORDER BY id').all(),rooms:db.prepare('SELECT * FROM rooms ORDER BY id').all(),agents:db.prepare('SELECT * FROM agents ORDER BY id').all(),companies:companySnapshot(db)};
+ const state={objects:db.prepare('SELECT * FROM objects WHERE office_id=? ORDER BY id').all(officeId),rooms:db.prepare('SELECT * FROM rooms WHERE office_id=? ORDER BY id').all(officeId),agents:db.prepare('SELECT * FROM agents WHERE office_id=? ORDER BY id').all(officeId),companies:companySnapshot(db,officeId)};
  if(state.companies.some(c=>c.name.toLocaleLowerCase('tr')===name.toLocaleLowerCase('tr')))throw fail(409,'Şirket adı kullanımda.');
  if(state.agents.length+t.team.length>12||state.rooms.length>=8||state.objects.length+t.team.length+1>40)throw fail(409,'Mevcut ofis kapasitesi yetersiz.');
  if(!state.objects.some(o=>o.type==='meeting'))throw fail(409,'Şirket kurulumu için mevcut ofise toplantı masası ekleyin.');
@@ -37,16 +38,16 @@ function plan(db,input){
  if(!decor)throw fail(409,'Oda için mobilya yerleşimi bulunamadı.');objects.push(decor);
  for(const member of t.team){const desk=tryDesk(objects,rooms,desks.length===0?room:null)||tryDesk(objects,rooms,null);if(!desk)throw fail(409,'Ajan masaları için yeterli güvenli alan yok.');desk.name=name+' · '+member.title;objects.push(desk);desks.push(desk);}
  const result={name,templateId:t.id,room,decor,desks,team:structuredClone(t.team),example:t.example};
- const fingerprint=createHash('sha256').update(JSON.stringify({state,result})).digest('hex');return {...result,fingerprint};
+ const fingerprint=createHash('sha256').update(JSON.stringify({officeId,state,result})).digest('hex');return {...result,fingerprint};
 }
-export function previewCompany(db,input){return plan(db,input);}
-export function installCompany(db,input,providers,actor){
+export function previewCompany(db,input,officeId=DEFAULT_OFFICE_ID){return plan(db,input,officeId);}
+export function installCompany(db,input,providers,actor,officeId=DEFAULT_OFFICE_ID){
  if(typeof input?.fingerprint!=='string'||input.confirm!==true)throw fail(400,'Kurulum önizlemesi ve açık onay gerekli.');
  db.exec('BEGIN IMMEDIATE');try{
- const p=plan(db,input);if(p.fingerprint!==input.fingerprint)throw fail(409,'Ofis değişti. Yeni önizleme oluşturun.');
- const id=randomUUID();db.prepare('INSERT INTO companies(id,name,template_id,created) VALUES(?,?,?,?)').run(id,p.name,p.templateId,Date.now());
- saveRoom(db,p.room);saveObject(db,p.decor);const add=db.prepare('INSERT INTO company_members(company_id,agent_id,title,brief,position) VALUES(?,?,?,?,?)');
- for(let i=0;i<p.team.length;i++){const m=p.team[i],desk=saveObject(db,p.desks[i]),agent=saveAgent(db,{name:p.name+' · '+m.title,role:m.role,department:m.department,provider:'demo',desk},undefined,providers);add.run(id,agent,m.title,m.brief,i);}
- db.prepare('INSERT INTO audit(actor,action,created) VALUES(?,?,?)').run(actor,'company.install:'+id,Date.now());db.exec('COMMIT');return {id};
+ const p=plan(db,input,officeId);if(p.fingerprint!==input.fingerprint)throw fail(409,'Ofis değişti. Yeni önizleme oluşturun.');
+ const id=randomUUID();db.prepare('INSERT INTO companies(id,name,name_key,template_id,created,office_id) VALUES(?,?,?,?,?,?)').run(id,p.name,p.name.toLocaleLowerCase('tr'),p.templateId,Date.now(),officeId);
+ saveRoom(db,p.room,undefined,officeId);saveObject(db,p.decor,undefined,officeId);const add=db.prepare('INSERT INTO company_members(company_id,agent_id,title,brief,position,office_id) VALUES(?,?,?,?,?,?)');
+ for(let i=0;i<p.team.length;i++){const m=p.team[i],desk=saveObject(db,p.desks[i],undefined,officeId),agent=saveAgent(db,{name:p.name+' · '+m.title,role:m.role,department:m.department,provider:'demo',desk},undefined,providers,officeId);add.run(id,agent,m.title,m.brief,i,officeId);}
+ db.prepare('INSERT INTO audit(actor,action,created,office_id) VALUES(?,?,?,?)').run(actor,'company.install:'+id,Date.now(),officeId);db.exec('COMMIT');return {id};
  }catch(e){db.exec('ROLLBACK');throw e;}
 }

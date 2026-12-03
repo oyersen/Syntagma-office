@@ -6,8 +6,8 @@ const historical=['agents','agent_prototypes','agent_prototype_versions','agent_
 const q=s=>'"'+s+'"';
 const digest=(db,table,cols)=>createHash('sha256').update(JSON.stringify(db.prepare(`SELECT ${cols.map(q).join(',')} FROM ${q(table)} ORDER BY rowid`).all())).digest('hex');
 
-export function verifyAgentInstances(db){
- verifyAgentPrototypes(db,{expectedVersion:INSTANCE_SCHEMA_VERSION});
+export function verifyAgentInstances(db,{expectedVersion=INSTANCE_SCHEMA_VERSION}={}){verifyAgentPrototypes(db,{expectedVersion});
+
  if(db.prepare('PRAGMA integrity_check').get()?.integrity_check!=='ok'||db.prepare('PRAGMA foreign_key_check').get())throw Error('Agent Instance: SQLite integrity/FK geçersiz.');
  for(const column of ['room_id','instructions','profile_revision'])if(!db.prepare('PRAGMA table_info(agents)').all().some(c=>c.name===column))throw Error('Agent Instance: ajan sütunu eksik.');
  if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='job_agent_snapshots'").get())throw Error('Agent Instance: görev snapshot tablosu eksik.');

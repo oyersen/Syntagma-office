@@ -1,15 +1,16 @@
 import {DatabaseSync} from 'node:sqlite';
 import {existsSync,mkdirSync} from 'node:fs';
 import {dirname} from 'node:path';
-import {migrateOfficeRegistry,verifyOfficeRegistry} from './office-migration.mjs';
+import {migrateOfficeRegistry,verifyOfficeRegistry,DEFAULT_OFFICE_ID} from './office-migration.mjs';
 import {migrateOfficeScope,verifyOfficeScope} from './office-scope-migration.mjs';
 import {migrateAgentPrototypes,verifyAgentPrototypes} from './agent-prototype-migration.mjs';
 import {migrateAgentInstances,verifyAgentInstances} from './agent-instance-migration.mjs';
-export function openDb(path,{legacyFixture=false,scopeFixture=false,prototypeFixture=false}={}){
+import {migrateOfficeSceneScope,verifyOfficeSceneScope} from './office-scene-migration.mjs';
+export function openDb(path,{legacyFixture=false,scopeFixture=false,prototypeFixture=false,instanceFixture=false}={}){
  const existing=path!==':memory:'&&existsSync(path);
  if(path!==':memory:')mkdirSync(dirname(path),{recursive:true,mode:0o700});
  const db=new DatabaseSync(path);
- if(existing){try{if(legacyFixture)verifyOfficeRegistry(db);else if(scopeFixture)verifyOfficeScope(db);else if(prototypeFixture)verifyAgentPrototypes(db);else verifyAgentInstances(db);}catch(e){db.close();throw Error('Mevcut SQLite dosyası açılamadı: doğrulanmış yedek ve ayrı hedefe Agent Instance migration veya onarım gerekli. '+e.message);}}
+ if(existing){try{if(legacyFixture)verifyOfficeRegistry(db);else if(scopeFixture)verifyOfficeScope(db);else if(prototypeFixture)verifyAgentPrototypes(db);else if(instanceFixture)verifyAgentInstances(db);else verifyOfficeSceneScope(db);}catch(e){db.close();throw Error('Mevcut SQLite dosyası açılamadı: doğrulanmış yedek ve ayrı hedefe Agent Instance migration / Office Scene Scope geçişi veya onarım gerekli. '+e.message);}}
  db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;
  CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, name TEXT UNIQUE NOT NULL COLLATE NOCASE, password TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('ADMIN','OPERATOR','VIEWER')));
  CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
@@ -55,18 +56,18 @@ export function openDb(path,{legacyFixture=false,scopeFixture=false,prototypeFix
    db.prepare("INSERT INTO meta VALUES('seeded','1')").run();db.exec('COMMIT');
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
- if(!existing)try{migrateOfficeRegistry(db);if(!legacyFixture){migrateOfficeScope(db);if(!scopeFixture){migrateAgentPrototypes(db);if(!prototypeFixture)migrateAgentInstances(db);}}}catch(e){db.close();throw e;}
+ if(!existing)try{migrateOfficeRegistry(db);if(!legacyFixture){migrateOfficeScope(db);if(!scopeFixture){migrateAgentPrototypes(db);if(!prototypeFixture){migrateAgentInstances(db);if(!instanceFixture)migrateOfficeSceneScope(db);}}}}catch(e){db.close();throw e;}
  db.prepare("UPDATE jobs SET status='interrupted' WHERE status IN ('running','queued')").run();
  db.prepare("UPDATE usage_log SET status='interrupted' WHERE status='started'").run();
  db.prepare("UPDATE mcp_runs SET status='interrupted' WHERE status='started'").run();
  db.prepare("UPDATE execution_runs SET status='interrupted' WHERE status='started'").run();
  return db;
 }
-export function snapshot(db){return {
- agents:db.prepare('SELECT id,name,role,provider,desk,department,office_id,prototype_id,prototype_version,room_id,profile_revision FROM agents ORDER BY rowid').all(),
- objects:db.prepare('SELECT * FROM objects ORDER BY rowid').all(),
- rooms:db.prepare('SELECT * FROM rooms ORDER BY rowid').all(),
- jobs:db.prepare('SELECT * FROM jobs ORDER BY created DESC LIMIT 50').all(),
- events:db.prepare('SELECT * FROM (SELECT * FROM events ORDER BY seq DESC LIMIT 300) ORDER BY seq').all()
+export function snapshot(db,officeId=DEFAULT_OFFICE_ID){return {
+ agents:db.prepare('SELECT id,name,role,provider,desk,department,office_id,prototype_id,prototype_version,room_id,profile_revision FROM agents WHERE office_id=? ORDER BY rowid').all(officeId),
+ objects:db.prepare('SELECT * FROM objects WHERE office_id=? ORDER BY rowid').all(officeId),
+ rooms:db.prepare('SELECT * FROM rooms WHERE office_id=? ORDER BY rowid').all(officeId),
+ jobs:officeId===DEFAULT_OFFICE_ID?db.prepare('SELECT * FROM jobs WHERE office_id=? ORDER BY created DESC LIMIT 50').all(officeId):[],
+ events:officeId===DEFAULT_OFFICE_ID?db.prepare('SELECT * FROM (SELECT * FROM events WHERE office_id=? ORDER BY seq DESC LIMIT 300) ORDER BY seq').all(officeId):[]
 };}
-export function audit(db,user,action){db.prepare('INSERT INTO audit(actor,action,created) VALUES(?,?,?)').run(user,action,Date.now());}
+export function audit(db,user,action,officeId=null){db.prepare('INSERT INTO audit(actor,action,created,office_id) VALUES(?,?,?,?)').run(user,action,Date.now(),officeId);}

@@ -31,12 +31,12 @@ test('MO-04 v3 backup to separate v4 target preserves records, rollback and idem
  source.exec('CREATE TABLE job_agent_snapshots(id TEXT)');assert.throws(()=>migrateAgentInstances(source),/kısmi şema/);source.exec('DROP TABLE job_agent_snapshots');source.close();const hash=sha(file);
  assert.throws(()=>openDb(file),/ayrı hedefe Agent Instance migration/);
  const result=await migrateAgentInstanceFile(file,join(dir,'backup'),join(dir,'target'));assert.equal(sha(file),hash);
- let db=openDb(result.destination);verifyAgentInstances(db);for(const [table,expected] of Object.entries(before))assert.deepEqual(rows(db,table).map(r=>Object.fromEntries(Object.entries(r).filter(([k])=>Object.keys(expected[0]??{}).includes(k)))),expected);
- assert.equal(rows(db,'job_agent_snapshots').length,0);assert.equal(migrateAgentInstances(db),false);db.close();db=openDb(result.destination);verifyAgentInstances(db);assert.equal(db.prepare('PRAGMA foreign_key_check').get(),undefined);db.close();
+ let db=openDb(result.destination,{instanceFixture:true});verifyAgentInstances(db);for(const [table,expected] of Object.entries(before))assert.deepEqual(rows(db,table).map(r=>Object.fromEntries(Object.entries(r).filter(([k])=>Object.keys(expected[0]??{}).includes(k)))),expected);
+ assert.equal(rows(db,'job_agent_snapshots').length,0);assert.equal(migrateAgentInstances(db),false);db.close();db=openDb(result.destination,{instanceFixture:true});verifyAgentInstances(db);assert.equal(db.prepare('PRAGMA foreign_key_check').get(),undefined);db.close();
 });
 
 test('MO-04 independent instances, explicit apply, profile revision, archived prototype and office relations',t=>{
- const db=openDb(':memory:');t.after(()=>db.close());const instances=createAgentInstances(db,providers),prototypes=createAgentPrototypes(db,providers);
+ const db=openDb(':memory:',{instanceFixture:true});t.after(()=>db.close());const instances=createAgentInstances(db,providers),prototypes=createAgentPrototypes(db,providers);
  const proto=prototypes.create({name:'Mimar',role:'planner',provider:'demo',department:'Plan',instructions:'Genel plan hazırla.'},admin).id;
  db.prepare("INSERT INTO objects(id,type,name,x,z,rotation) VALUES('d4','desk','D4',9,0,0)").run();
  db.prepare("INSERT INTO objects(id,type,name,x,z,rotation) VALUES('d5','desk','D5',-9,0,0)").run();
@@ -57,7 +57,7 @@ test('MO-04 independent instances, explicit apply, profile revision, archived pr
 });
 
 test('MO-04 two-office isolated fixture rejects cross-office desk, room and company; HTTP lock remains',t=>{
- const db=openDb(':memory:');t.after(()=>db.close());const instances=createAgentInstances(db,providers),prototypes=createAgentPrototypes(db,providers);
+ const db=openDb(':memory:',{instanceFixture:true});t.after(()=>db.close());const instances=createAgentInstances(db,providers),prototypes=createAgentPrototypes(db,providers);
  const proto=prototypes.create({name:'Analist',role:'maker',provider:'demo',department:'Üretim',instructions:''},admin).id;
  const other=randomUUID();db.prepare("INSERT INTO offices(id,name,status,created_at) VALUES(?,?,'active',1)").run(other,'Other');
  for(const table of ['objects','rooms','companies','agents','company_members'])db.exec(`DROP TRIGGER mo02_${table}_blocked_insert`);
@@ -79,7 +79,7 @@ test('MO-04 two-office isolated fixture rejects cross-office desk, room and comp
 
 test('MO-04 task profile snapshot is immutable across apply, restart and busy work',async t=>{
  const dir=mkdtempSync(join(tmpdir(),'syntagma-mo04-job-')),file=join(dir,'db.sqlite');t.after(()=>rmSync(dir,{recursive:true,force:true}));
- let db=openDb(file);const instances=createAgentInstances(db,providers),prototypes=createAgentPrototypes(db,providers);
+ let db=openDb(file,{instanceFixture:true});const instances=createAgentInstances(db,providers),prototypes=createAgentPrototypes(db,providers);
  const proto=prototypes.create({name:'Mimar',role:'planner',provider:'demo',department:'Plan',instructions:'İlk talimat'},admin).id;
  db.prepare("INSERT INTO objects(id,type,name,x,z,rotation) VALUES('d4','desk','D4',9,0,0)").run();const agent=instances.create({prototypeId:proto,prototypeVersion:1,desk:'d4'},admin).id;
  let release;const run=()=>new Promise(r=>{release=r;});const wf=createWorkforce(db,{ready:()=>true,run:async()=>{await run();return '[SİMÜLASYON] çıktı';}},{delay:0});
@@ -92,7 +92,7 @@ test('MO-04 task profile snapshot is immutable across apply, restart and busy wo
  instances.apply(agent,{expectedRevision:1,expectedPrototypeVersion:1,targetVersion:2},admin);
  assert.deepEqual({...db.prepare('SELECT * FROM job_agent_snapshots WHERE job=?').get(job.id)},first);
  assert.throws(()=>db.prepare('UPDATE job_agent_snapshots SET name=? WHERE job=?').run('Bozuk',job.id),/değiştirilemez/);
- db.close();db=openDb(file);assert.deepEqual({...db.prepare('SELECT * FROM job_agent_snapshots WHERE job=?').get(job.id)},first);verifyAgentInstances(db);db.close();
+ db.close();db=openDb(file,{instanceFixture:true});assert.deepEqual({...db.prepare('SELECT * FROM job_agent_snapshots WHERE job=?').get(job.id)},first);verifyAgentInstances(db);db.close();
 });
 
 test('MO-04 HTTP ADMIN lifecycle and second-office lock, without model calls',async t=>{
@@ -102,7 +102,7 @@ test('MO-04 HTTP ADMIN lifecycle and second-office lock, without model calls',as
  const login=async name=>{const r=await req('login','POST',{name,password});assert.equal(r.status,200);return r.headers.get('set-cookie').split(';')[0];};
  assert.equal((await req('admin/instances')).status,401);const cookie=await login('admin');
  assert.equal((await req('admin/users','POST',{name:'viewer',role:'VIEWER',password},cookie)).status,200);const viewerCookie=await login('viewer');assert.equal((await req('admin/instances','GET',{},viewerCookie)).status,403);
- const office=await req('admin/offices','POST',{name:'Other'},cookie),other=(await office.json()).id;assert.equal((await req('admin/instances?officeId='+other,'GET',{},cookie)).status,409);
+ const office=await req('admin/offices','POST',{name:'Other'},cookie),other=(await office.json()).id;assert.deepEqual(await (await req('admin/instances?officeId='+other,'GET',{},cookie)).json(),[]);assert.equal((await req('admin/prototypes?officeId='+other,'GET',{},cookie)).status,409);
  assert.equal((await req('admin/instances','POST',{prototypeId:'agent:atlas',prototypeVersion:1,desk:'d1'},cookie)).status,409);
  const object=await req('admin/objects','POST',{type:'desk',name:'D4',x:6,z:5,rotation:0},cookie);assert.equal(object.status,200);const desk=(await object.json()).id;
  const createdPrototype=await req('admin/prototypes','POST',{name:'Planlayıcı',role:'planner',provider:'demo',department:'Plan',instructions:'İlk yönerge'},cookie);assert.equal(createdPrototype.status,201);const prototype=(await createdPrototype.json()).id;

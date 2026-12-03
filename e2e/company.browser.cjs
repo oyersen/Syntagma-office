@@ -14,3 +14,53 @@ test('company template preview, explicit installation and autonomous preset',asy
  await page.locator('[data-view=tasks]').click();await page.locator('#joblist details').first().locator('summary').click();await expect(page.locator('.workflow-inspector')).toContainText('Task Contract');await expect(page.locator('.workflow-inspector')).toContainText('CEO planı');await expect(page.locator('.workflow-inspector')).toContainText('Token ve yanıt süreleri');
  expect(errors).toEqual([]);
 });
+test('MO-05 office switcher destroys WebGL scene cleanly and isolates company, layout and locks across offices',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.setViewportSize({width:1440,height:1000});await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
+ await page.locator('#username').fill('admin');await page.locator('#password').fill('test-only-company-password-123');await page.locator('#loginform button').click();
+ await expect(page.locator('#world canvas')).toBeVisible({timeout:15000});await expect(page.locator('#labels .avatar-label')).toHaveCount(7,{timeout:15000});
+ await page.evaluate(()=>{window.__firstCanvas=document.querySelector('#world canvas');});
+ const officeB=await page.evaluate(async()=>{
+  const r=await fetch('/api/admin/offices',{method:'POST',headers:{'Content-Type':'application/json','X-Syntagma-Request':'1'},body:JSON.stringify({name:'Şube Ofis'})});
+  if(!r.ok)throw new Error('office create failed: '+r.status);
+  return (await r.json()).id;
+ });
+ await expect(page.locator(`#officeselect option[value="${officeB}"]`)).toBeAttached({timeout:10000});
+ await page.locator('#officeselect').selectOption(officeB);
+ await expect(page.locator('#officebadge')).toHaveAttribute('data-office-id',officeB);
+ await expect.poll(()=>page.evaluate(()=>{const c=document.querySelector('#world canvas');return Boolean(c&&c!==window.__firstCanvas);}),{timeout:15000}).toBe(true);
+ await expect(page.locator('#labels .avatar-label')).toHaveCount(0,{timeout:15000});
+ await page.evaluate(()=>{window.__secondCanvas=document.querySelector('#world canvas');});
+
+ await page.locator('[data-view=layout]').click();
+ await page.locator('#adminbody form [name=name]').fill('Şube Toplantı');
+ await page.locator('#adminbody form [name=type]').selectOption('meeting');
+ await page.locator('#adminbody form [name=x]').fill('0');
+ await page.locator('#adminbody form [name=z]').fill('6');
+ await page.locator('#adminbody form [name=rotation]').selectOption('0');
+ await page.locator('#adminbody form button').click();
+ await expect(page.locator('#notice')).toContainText('Kaydedildi.');
+
+ await page.locator('[data-view=company]').click();await expect(page.locator('.company-template')).toHaveCount(6);
+ await page.locator('[data-template=software]').click();await page.locator('[name=companyName]').fill('Proje Ofisi');
+ await page.getByRole('button',{name:'Yerleşimi önizle'}).click();
+ await expect(page.locator('#company-install')).toBeDisabled();await expect(page.locator('.company-preview [data-room]')).toHaveCount(1);
+ await page.locator('#company-confirm').check();await page.locator('#company-install').click();
+ await expect(page.getByRole('button',{name:'Bu ekiple görev oluştur'})).toBeVisible();
+
+ await page.locator('[data-view=office]').click();
+ await expect(page.locator('#labels .avatar-label')).toHaveCount(4,{timeout:15000});
+
+ await page.locator('[data-view=dashboard]').click();
+ await expect(page.locator('#notice')).toContainText('İkinci ofis veri yolları henüz kapalı.',{timeout:10000});
+
+ await page.locator('#officeselect').selectOption('default');
+ await expect(page.locator('#officebadge')).toHaveAttribute('data-office-id','default');
+ await expect.poll(()=>page.evaluate(()=>{const c=document.querySelector('#world canvas');return Boolean(c&&c!==window.__secondCanvas);}),{timeout:15000}).toBe(true);
+ await page.locator('[data-view=office]').click();
+ await expect(page.locator('#labels .avatar-label')).toHaveCount(7,{timeout:15000});
+
+ await page.setViewportSize({width:390,height:844});
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ expect(errors).toEqual([]);
+});

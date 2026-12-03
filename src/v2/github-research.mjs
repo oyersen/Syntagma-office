@@ -22,10 +22,11 @@ export async function readPublicSource(source,request=fetch){
  return {...s,blob,bytes:bytes.length,url:'https://github.com/'+s.repo+'/blob/'+s.ref+'/'+s.path.split('/').map(encodeURIComponent).join('/'),content};
 }
 export function createResearch(db,request=fetch){
+ const scoped=!!db.prepare("SELECT 1 FROM pragma_table_info('agents') WHERE name='office_id'").get();
  const list=()=>db.prepare('SELECT agent_id,repo,path,ref FROM research_grants ORDER BY agent_id').all();
  function setGrant(body,user){
   if(user?.role!=='ADMIN')throw fail(403,'Admin yetkisi gerekli.');
-  if(typeof body?.agentId!=='string'||!db.prepare('SELECT 1 FROM agents WHERE id=?').get(body.agentId))throw fail(400,'Ajan bulunamadı.');
+  if(typeof body?.agentId!=='string'||!(scoped?db.prepare('SELECT 1 FROM agents WHERE id=? AND office_id=?').get(body.agentId,'default'):db.prepare('SELECT 1 FROM agents WHERE id=?').get(body.agentId)))throw fail(400,'Ajan bulunamadı.');
   if(typeof body.enabled!=='boolean')throw fail(400,'Geçersiz izin.');
   const source=body.enabled?validateSource(body.source):null;
   db.exec('BEGIN IMMEDIATE');try{
