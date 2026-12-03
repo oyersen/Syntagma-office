@@ -8,7 +8,7 @@
 
 ## 1. Kapsam Dışı / Bağımsız Roller (Director Alt Ajanı Değildir)
 - **Governance Auditor & Independent QA:** Director'dan bağımsız salt okunur denetim mekanizmasıdır; asla subagent yapılmaz.
-- **Codex Cloud:** Harici birincil Lead Developer rolünü korur; görevler Ürün Sahibi üzerinden iletilir.
+- **Codex Cloud (Emekli / Tarihsel):** Geliştirici rolü `LD-01..05` ile Antigravity `lead-developer` subagent'ına devredildi; Codex artık kullanılmaz ve eşzamanlı yazma yasaktır.
 - **Chief AI Architect & Strategic Advisor (ChatGPT):** Stratejik/mimari danışman rolünü korur.
 - **Tarihsel Bağımsız Sohbetler:** Mevcut bağımsız sohbetler (`432e51f9` UI/UX Engineer, `07b05064` Local Tester) ve artifact'ları silinmez, salt okunur referans olarak korunur.
 
@@ -45,6 +45,16 @@
 - **Task & Deliverable Contract:** 8 alanlı Deliverable Contract + kanıt/satır referanslı seçenek analizi (≤120 kelime).
 - **Başlatma & Yeniden Tanımlama:** Yalnız kritik/karmaşık teknik düğüm oluştuğunda `define_subagent(Name="architecture-advisor", EnableWriteTools=false, ...)` ile çağrılır; rutin işlerde başlatılmaz.
 - **Geçmiş Erişimi:** İlgili subagent oturumunun `.system_generated/logs/transcript.jsonl` dosyası.
+
+### 2.4 `lead-developer`
+- **Rol Kimliği:** `lead-developer` (Antigravity Lead Developer) — `LD-04` pilotuyla (`feature/ld-pilot-01` @ `1e3adc2` / `2a6936f`) doğrulandı, `LD-05` ile operasyonel kullanıma alındı.
+- **Uzmanlık ve Sorumluluklar:** Saf Node.js ESM (`node:sqlite`, `node:http`, `node:crypto`), tarayıcı ESM + vanilla CSS + `three@0.183.2` geliştirme; negatif/pozitif regresyon testleri; izole `Node v24.23.0` exact-head `qa:local` ve resmi `docs/*` kanıt commit'i.
+- **Yetki Sınırları:** `EnableWriteTools: true`, **yalnız izole Git worktree (`Workspace: "share"`) ve açıkça atanan `feature/*` dalı** üzerinde geliştirme ve expected-head fast-forward push yetkisi. Ana `Syntagma-office` dizinine yazma, `main`/`release/v1-beta-local-only` merge, `force push`, yayın, gerçek kullanıcı verisine müdahale, yeni bağımlılık ve canlı/ücretli çağrı **KESİNLİKLE YASAKTIR**.
+- **Model Tercihi & Alternatifler:** `pro` (`invoke_subagent(..., Model="pro")`, Google AI Pro aboneliği içinde; AI credit overage ve ücretli fallback yasak, kota dolduğunda güvenli checkpoint).
+- **Zorunlu Referans Belgeleri:** `docs/governance/DEVELOPER_HANDOVER.md`, `AGENTS.md`, `docs/DEVELOPMENT_RULES.md`, `docs/DECISIONS.md`, `docs/ZERO_COST_DEVELOPMENT.md`, `docs/governance/SYNTAGMA_AI_GOVERNANCE_FRAMEWORK.md`.
+- **Task & Deliverable Contract:** 8 alanlı Deliverable Contract; kaynak commit + ayrı kanıt commit'i; `report.json` yolu ve ≤120 kelime dönüş.
+- **Başlatma & Yeniden Tanımlama:** `define_subagent(Name="lead-developer", EnableWriteTools=true)` → `invoke_subagent(Model="pro", Workspace="share")`; devam işlerinde `send_message`.
+- **Geçmiş Erişimi:** `75469424` (`LD-PILOT-01`) `transcript.jsonl` ve `origin/feature/ld-pilot-01`.
 
 ---
 
