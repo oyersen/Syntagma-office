@@ -149,7 +149,7 @@ MO-01 aracı v0→v1 için ayrı yedek/hedef üretir. MO-02 aracı v1→v2 için
 | MO-02 | Gerçek `office_id`, bileşik FK, merkezi resolver ve kapsamlandırılmamış ikinci-ofis veri yolları için fail-closed kilit geliştirildi; ikinci ofis UI/veri kullanımı MO-05–07'de açılır | MO-01; sentetik negatif API/SQLite ve legacy default regresyonu geliştirildi; exact-head ve bağımsız kabul ayrı. |
 | MO-03 | Sürümlü, değişmez prototip registry, ADMIN servis/API ve v2→v3 legacy eşleme geliştirildi | ADR-015 D-MO-03; sentetik migration, sürüm/izin, restart testleri. Bağımsız QA açık. |
 | MO-04 | v4 Agent Instance: profil sürümü, oda/masa/şirket doğrulaması, ADMIN yaşam döngüsü ve yeni görev snapshot kaydı geliştirildi | MO-02/03; iki ofisli servis senaryosu yalnız izole fixture, genel ikinci ofis API kilidi açık. |
-| MO-05 | Şirket/oda/mobilya/3D ofis seçimi ve kapasite kapsamı geliştirildi | MO-02 + MO-04; ofis içi çakışma/kapasite ve WebGL sahne/durum sıfırlaması hedefli Node 3/3 ve Playwright 2/2 geçti, exact-head `qa:local` açık. |
+| MO-05 | Şirket/oda/mobilya/3D ofis seçimi ve kapasite kapsamı geliştirildi | MO-02 + MO-04; kaynak `36c0ae5` exact-head tam `qa:local` **12/12** geçti (`qa-reports/run-T0lyMJ/report.json`); bağımsız QA ve MO-06/07 açık. |
 | MO-06 | Proje/görev/teslimat/Integration Hub ve Agent Memory kapsamı | MO-02 + MO-04; JSON ilişki geçişi, cross-office job/artifact/memory/preset ret testleri. |
 | MO-07 | AQE/Inspector/dashboard ve iş yaşam döngüsü kapsamı | MO-04 + MO-06; contract, stale/revizyon, usage, iptal, timeout, restart ve audit ofis regresyonu. |
 | MO-08 | Bütünleşik migration, recovery ve release kabul kanıtı | MO-01–07; sentetik/gerçek cihaz ayrı, tam Linux/Windows QA ve bağımsız QA. Ürün sahibi kabulü ayrıca gerekir. |
