@@ -11,7 +11,7 @@ async function fixture(t,mode='ok'){
   const path=req.url;
   if(path==='/health')return send(200,{ok:true});
   if(path==='/api/login'){if(req.headers.origin)return send(403,{});authenticated=true;return send(200,{role:'ADMIN'},{'Set-Cookie':session+'; HttpOnly; SameSite=Strict'});}
-  if(path==='/')return send(200,'BETA CANDIDATE');
+  if(path==='/')return send(200,'AI İŞ GÜCÜ SİSTEMİ / BETA');
   if(path.startsWith('/v2/')||path.startsWith('/vendor/')){if(mode==='missing-asset'&&path==='/v2/office-view.js')return send(404,{});res.writeHead(200,{'Content-Type':'text/javascript'});return res.end('x'.repeat(2000));}
   if(!authenticated||req.headers.cookie!==session)return send(401,{});
   if(path==='/api/logout'){authenticated=false;logout++;return send(200,{ok:true});}
