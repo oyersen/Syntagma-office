@@ -8,6 +8,7 @@ Resmi proje kararları, ürün durumu, yol haritası ve devir kayıtları için 
 
 | Klasör / Belge | Sınıf | İçerik Özeti | Güncellik / Not |
 |---|---|---|---|
+| `docs/governance/SYNTAGMA_AI_GOVERNANCE_FRAMEWORK.md` | Ortak Yönetişim Çerçevesi | 10 çekirdek mekanizma, CAPA önerisi, kompakt şablonlar ve Director kontrol listesi | Onaylı kurallar ile yeni CAPA `[ÖNERİ]` maddeleri ayrıştırılmıştır |
 | `docs/governance/SYNTAGMA_CONTEXT.md` | Operasyonel Bağlam & Harita | Mimari özet, dal×belge haritası | Güncel uzak SHA'lar (`08ede92`, `54a000c`, `6560e96`) işlendi; kişisel yollar anonimleştirildi |
 | `docs/governance/SYNTAGMA_PROJECT_DIRECTOR_PLAYBOOK.md` | Operasyonel Rehber & Yetki Sınırı | Yönetici rolü, denetim ve kabul kuralları | *Accelerated Executive Handover* yetki modeli (günlük operasyonel yönetim + yalnız `docs/project-governance` yazma yetkisi) ve *Chief AI Architect & Strategic Advisor* ayrımı işlendi; tarihsel *Supervised Management 01* kayıtları korundu |
 | `docs/governance/SYNTAGMA_HANDOVER_ASSESSMENT.md` | Devir Değerlendirmesi (Tarihsel Anlık Görüntü) | Başlangıç devir analizi (`95a9173` tabanı) | Anlık değerlendirmedir; güncel durum için `docs/PROJECT_STATE.md` ve `docs/HANDOVER.md` esas alınır |
