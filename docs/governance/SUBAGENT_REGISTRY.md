@@ -45,3 +45,13 @@
 - **Task & Deliverable Contract:** 8 alanlı Deliverable Contract + kanıt/satır referanslı seçenek analizi (≤120 kelime).
 - **Başlatma & Yeniden Tanımlama:** Yalnız kritik/karmaşık teknik düğüm oluştuğunda `define_subagent(Name="architecture-advisor", EnableWriteTools=false, ...)` ile çağrılır; rutin işlerde başlatılmaz.
 - **Geçmiş Erişimi:** İlgili subagent oturumunun `.system_generated/logs/transcript.jsonl` dosyası.
+
+---
+
+## 3. Dinamik Uzman Ajan Yaşam Döngüsü (Dynamic Agent Lifecycle)
+
+1. **Envanter Önceliği:** Yeni görevde önce §2'deki mevcut ajan envanteri değerlendirilir; yeterli uzmanlık varsa yeni ajan açılmaz.
+2. **Geçici Salt Okunur Uzman Oluşturma:** Envanter yetersizse Director, Ürün Sahibi onayı beklemeden ihtiyaca özel **geçici ve salt okunur** (`EnableWriteTools: false`, sıfır ek maliyet) subagent tanımlayabilir; rolü, modeli, yetki sınırı, Deliverable Contract'ı ve kabul kriterleri açıkça belirtilir.
+3. **Yaşam Döngüsü Sonlandırma:** Görev ve kabul (`ACCEPTED` / `BLOCKED`) tamamlandığında geçici subagent **`manage_subagents(kill)`** ile sonlandırılır; gereksiz ajan çoğalması ve kaynak tüketimi önlenir.
+4. **Kalıcı Rol & Yetki Eskalasyonu:** Tekrarlanan uzmanlık ihtiyaçlarında Director kalıcı rol önerisi hazırlar; **yeni kalıcı roller, genişletilmiş yetkiler, ürün koduna yazma erişimi ve ücretli kaynak kullanımı** Ürün Sahibi onayına tabidir.
+5. **Bağımsızlık:** Dinamik ajan mekanizması hiçbir koşulda Bağımsız QA veya Governance Auditor rollerinin yerine geçemez.

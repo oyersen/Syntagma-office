@@ -18,7 +18,7 @@
 
 | # | Mekanizma | Durum & Birincil Referans | Tamamlanan / Netleştirilen Kural |
 |---|---|---|---|
-| 1 | **Role Contract** | `[ONAYLI]` `PLAYBOOK` §1 | Tüm roller (PO, Chief AI Architect, Director, Lead Dev, UI/UX & Three.js Eng., Bağımsız QA, Antigravity Local) sabit yetki sınırına tabidir; rol dışı işlem otomatik reddedilir. |
+| 1 | **Role Contract** | `[ONAYLI]` `PLAYBOOK` §1, `SUBAGENT_REGISTRY.md` §3 | Tüm roller sabit yetki sınırına tabidir; rol dışı işlem otomatik reddedilir. **Dinamik Yaşam Döngüsü:** Director, mevcut envanter yetersizse geçici/salt okunur uzman subagent oluşturup görev bitince sonlandırabilir; yeni kalıcı rol, yazma/geniş yetki ve ücretli kaynak PO onayına tabidir. |
 | 2 | **Task Contract** | `[ONAYLI]` `AGENT_MGMT` §5.1, `PLAYBOOK` §8 | Director görev göndermeden 8 zorunlu alanın tamlığını kontrol eder; eksik sözleşmeyle görev başlatılmaz. |
 | 3 | **Deliverable Contract** | `[ONAYLI]` `AGENT_MGMT` §5.1–5.2 | Artifact istisnası repo yazma yasağından ayrı yazılır; teslimatlar tam erişilebilir yol + etiket (`CONCEPT / PROTOTYPE / PROD`) taşır. |
 | 4 | **Communication Protocol** | `[ONAYLI]` `AGENT_MGMT` §4.2, §5.3 | Ajanlar ≤120 kelimelik standart şablonla, Director PO'ya ≤120 kelimelik karar/risk özetiyle döner. |
