@@ -64,10 +64,10 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
     const chunks=[];let size=0;for await(const c of req){size+=c.length;if(size>65536)throw fail(413,'İstek çok büyük.');chunks.push(c);}
     try{body=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!body||typeof body!=='object'||Array.isArray(body))throw Error();}catch{throw fail(400,'Geçersiz JSON.');}
    }
-   if(path==='/api/login'&&method==='POST'){const user=auth.login(req,res,body);audit(db,user.id,'login');return send(200,user);}
+   if(path==='/api/login'&&method==='POST'){if(new URL(req.url,'http://localhost').searchParams.has('officeId')||Object.hasOwn(body,'officeId'))throw fail(400,'Giriş ofis bağlamı taşımaz.');const user=auth.login(req,res,body);audit(db,user.id,'login');return send(200,user);}
    const user=auth.current(req);if(!user)throw fail(401,'Oturum gerekli.');
-   if(path==='/api/me'&&method==='GET')return send(200,user);
-   if(path==='/api/logout'&&method==='POST'){auth.logout(req,res);audit(db,user.id,'logout');return send(200,{ok:true});}
+   if(path==='/api/me'&&method==='GET'){resolveOffice(db,req,body);return send(200,user);}
+   if(path==='/api/logout'&&method==='POST'){resolveOffice(db,req,body);auth.logout(req,res);audit(db,user.id,'logout');return send(200,{ok:true});}
    if(path.startsWith('/api/admin/')&&user.role!=='ADMIN')throw fail(403,'Admin yetkisi gerekli.');
    if(method!=='GET'&&user.role==='VIEWER')throw fail(403,'Yazma yetkisi yok.');
    const office=resolveOffice(db,req,body,method!=='GET'&&!path.startsWith('/api/admin/offices'));

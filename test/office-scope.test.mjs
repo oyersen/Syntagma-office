@@ -98,7 +98,11 @@ test('MO-02 authenticated API rejects second-office data, conflicts and archived
  await start();t.after(async()=>{await stop();rmSync(dir,{recursive:true,force:true});});
  const req=(path,method='GET',body={},cookie='')=>fetch(url+'/api/'+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(method==='GET'?{}:{'Content-Type':'application/json','X-Syntagma-Request':'1'})},...(method==='GET'?{}:{body:JSON.stringify(body)})});
  const login=async name=>{const r=await req('login','POST',{name,password});assert.equal(r.status,200);return r.headers.get('set-cookie').split(';')[0];};
+ assert.equal((await req('login','POST',{name:'admin',password,officeId:'bad'})).status,400);
  const admin=await login('admin');assert.equal((await req('state','GET',{},admin)).status,200);
+ assert.equal((await req('me?officeId=bad','GET',{},admin)).status,400);
+ assert.equal((await req('logout','POST',{officeId:'bad'},admin)).status,400);
+ assert.equal((await req('state','GET',{},admin)).status,200);
  assert.equal((await req('admin/users','POST',{name:'operator',role:'OPERATOR',password},admin)).status,200);const operator=await login('operator');
  const created=await req('admin/offices','POST',{name:'İkinci Ofis'},admin);assert.equal(created.status,201);const {id}=await created.json();
  assert.equal((await req('offices/'+id,'GET',{},operator)).status,200);
