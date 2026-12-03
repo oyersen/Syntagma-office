@@ -9,6 +9,7 @@ Resmi proje kararları, ürün durumu, yol haritası ve devir kayıtları için 
 | Klasör / Belge | Sınıf | İçerik Özeti | Güncellik / Not |
 |---|---|---|---|
 | `docs/governance/SYNTAGMA_AI_GOVERNANCE_FRAMEWORK.md` | Ortak Yönetişim Çerçevesi (Onaylı) | 10 çekirdek mekanizma, L1–L3 CAPA, kompakt şablonlar ve Director kontrol listesi | Ürün sahibi tarafından L1–L3 CAPA ve 6 ek kuralıyla birlikte onaylandı |
+| `docs/governance/DEVELOPER_HANDOVER.md` | Geliştirici Devir Paketi (`LD-02`) | `lead-developer` için tek giriş noktası, doğrulanmış SHA vs beyan ayrımı | `84f6630` erişilemedi; `54a000c` ve `08ede92` doğrulandı |
 | `docs/governance/SUBAGENT_REGISTRY.md` | Subagent Organizasyon Kaydı | `ui-ux-threejs-engineer`, `local-tester`, `architecture-advisor` profilleri ve yeniden tanımlama kuralları | Kontrollü operasyonel geçiş kaydı; Governance Auditor/Independent QA/Codex kapsam dışıdır |
 | `docs/governance/SYNTAGMA_CONTEXT.md` | Operasyonel Bağlam & Harita | Mimari özet, dal×belge haritası | Güncel uzak SHA'lar (`08ede92`, `54a000c`, `6560e96`) işlendi; kişisel yollar anonimleştirildi |
 | `docs/governance/SYNTAGMA_PROJECT_DIRECTOR_PLAYBOOK.md` | Operasyonel Rehber & Yetki Sınırı | Yönetici rolü, denetim ve kabul kuralları | *Accelerated Executive Handover* yetki modeli (günlük operasyonel yönetim + yalnız `docs/project-governance` yazma yetkisi) ve *Chief AI Architect & Strategic Advisor* ayrımı işlendi; tarihsel *Supervised Management 01* kayıtları korundu |
