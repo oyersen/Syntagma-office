@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {openDb,snapshot,audit} from './db.mjs';
+import {resolveOffice,officeCatalog,createOffice,setOfficeStatus,assertScopedDataReady} from './office-scope.mjs';
 import {createAuth,initialize,fail} from './auth.mjs';
 import {validateLocalRequest,validateJsonRequest} from './request-policy.mjs';
 import {saveObject,saveRoom,saveAgent,createUser,updateUser,remove} from './registry.mjs';
@@ -67,6 +68,18 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    const user=auth.current(req);if(!user)throw fail(401,'Oturum gerekli.');
    if(path==='/api/me'&&method==='GET')return send(200,user);
    if(path==='/api/logout'&&method==='POST'){auth.logout(req,res);audit(db,user.id,'logout');return send(200,{ok:true});}
+   if(path.startsWith('/api/admin/')&&user.role!=='ADMIN')throw fail(403,'Admin yetkisi gerekli.');
+   if(method!=='GET'&&user.role==='VIEWER')throw fail(403,'Yazma yetkisi yok.');
+   const office=resolveOffice(db,req,body,method!=='GET'&&!path.startsWith('/api/admin/offices'));
+   if(path==='/api/offices'&&method==='GET')return send(200,officeCatalog(db));
+   const officeRoute=/^\/api\/offices\/([a-f0-9-]{36}|default)$/.exec(path);
+   if(officeRoute&&method==='GET'){if(new URL(req.url,'http://localhost').searchParams.has('officeId')&&office.id!==officeRoute[1])throw fail(400,'Çelişkili officeId.');const entry=officeCatalog(db).find(o=>o.id===officeRoute[1]);if(!entry)throw fail(404,'Ofis yok.');return send(200,entry);}
+   if(path==='/api/admin/offices'&&method==='POST')return send(201,createOffice(db,body,user));
+   const officeAdmin=/^\/api\/admin\/offices\/([a-f0-9-]{36}|default)$/.exec(path);
+   if(officeAdmin&&method==='PUT'){if((new URL(req.url,'http://localhost').searchParams.has('officeId')||Object.hasOwn(body,'officeId'))&&office.id!==officeAdmin[1])throw fail(400,'Çelişkili officeId.');return send(200,setOfficeStatus(db,officeAdmin[1],body.status,user));}
+   // Other-office data paths are withheld until MO-03–07 can scope every module.
+   if(office.id!=='default')throw fail(409,'İkinci ofis veri yolları henüz kapalı.');
+   assertScopedDataReady(db);
    if(path==='/api/state'&&method==='GET')return send(200,{...snapshot(db),companies:companySnapshot(db),active:workforce.active,queued:workforce.queued,cancelling:workforce.cancelling,providers:providers.list(),tools:integrations.catalog(),researchGrants:research.list(),memories:memory.metadata(),mcpChoices:mcp.choices(),executionChoices:execution.choices()});
    if(path==='/api/projects'&&method==='GET')return send(200,projects.list());
    if(path==='/api/projects'&&method==='POST')return send(201,projects.create(body,user));

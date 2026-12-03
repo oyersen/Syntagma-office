@@ -42,3 +42,5 @@ Değişiklik odaklı hedefli testler önce gelir; tüm değişiklikler tamamland
 - D-MO-06: Migration öncesi doğrulanmış ayrı yedek, transaction/FK/bütünlük kontrolü ve manuel doğrulanmış cutover gerekir; otomatik kaynak üstüne restore veya in-place eski sürüme dönüş yoktur.
 
 MO-01 bu kararların **varsayılan ofis registry ve sürümlü migration** bölümünü uygular. Mevcut tabloların ofis FK'leri, ofis seçen API ve ikinci ofis kullanımı MO-02 ve devamında kalır. Bu ADR tenant izolasyonu, gerçek veri cutover kabulü, F-021, merge veya yayın kararı değildir. ADR-010 maliyet ve mevcut AQE/RBAC güvenlik kuralları sürer.
+
+MO-02 uygulama notu (2026-12-03): v2 gerçek `office_id` ve bileşik FK, merkezi istek resolver'ı ve ofis metadata create/archive/restore D-MO-01/04/06'yı altyapı düzeyinde uygular. İkinci ofis veri işlevleri MO-03–07'de kapsamlandırılana kadar fail-closed kalır; ADR-015'in tenant izolasyonu veya nihai ürün kabulü olmadığı sınırı değişmez.

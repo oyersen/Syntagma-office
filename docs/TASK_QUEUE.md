@@ -59,9 +59,11 @@ Taban PR #23 `ccf1366`; dal `feature/multi-office-architecture`. Phase 1 yalnız
 | ID | Durum | Sonraki kapı |
 |---|---|---|
 | MO-01 | Office Registry ve kayıpsız default ofis migration tasarlandı; kod/şema yok | D-MO-01/04/06 kararları, sentetik migration/backup kanıtı |
-| MO-02 | Sunucu/API, FK ve veri kapsamı tasarlandı; uygulama yok | MO-01 sonrası çapraz ofis negatif HTTP/DB testleri |
+| MO-02 | Kodlama: v2 `office_id`/bileşik FK, resolver, metadata lifecycle ve fail-closed ikinci-ofis sınırı; yerel hedefli test geçti | Temiz kaynak tam Linux QA, bağımsız inceleme; ikinci-ofis veri/UI MO-05–07 kapsamında kapalı |
 | MO-03 | Sürümlü prototip ve güncelleme etkisi önerildi; uygulama yok | D-MO-03 sahibi kararı, eski ajan eşleme testi |
 | MO-04 | Ofis/oda/şirket/masa bağlı instance ve görev snapshot'ı tasarlandı; uygulama yok | MO-02/03, bağlam ve geçmiş regresyonu |
 | MO-05–08 | Şirket/3D, proje/hafıza/entegrasyon, AQE/Inspector, migration/kabul bağımlılık sırası taslağı | MO-01–04 ve ayrı uygulama/QA yetkisi; Windows/Ollama/bağımsız QA açık |
 
 MO-01 uygulama (ADR-015): `office-migration.mjs` ile default ofis/üyelik, idempotent transaction, integrity/FK/orphan kontrolü ve ikinci ofis engeli geliştirildi. D-MO-06 için `tools/migrate-office.mjs` doğrulanmış backup → ayrı restore → migration yapar; legacy dosya doğrudan açılışta dönüştürülmez. Başlangıç ilgili 15/15, ilk yeni fixture koşusu trigger temizleme hatasıyla 15/19, düzeltme sonrası genişletilmiş hedefli 20/20 geçti (5 yeni). Kaynak `40c7eec` exact-head Linux QA: 269/269 Node, 8/8 Chromium, syntax/setup/beta smoke geçti (`qa-reports/run-tJL9Oy/report.json`). İlk iki `0e3487a` tam QA koşusu 7/8 Chromium ile v2 toplam 60 sn süre sınırına takıldı (`run-5Orukd`, `run-qKQr4A`); izole v2, aynı kabul ölçütleriyle 120 sn sınırında 1/1 geçti ve yalnız test toplam süresi artırıldı. MO-02 kapsamı ve ikinci ofis kullanımı kapalı; bağımsız inceleme açık.
+
+MO-02 uygulama (2026-12-03): v1→v2 ayrı yedek/hedef migration; eski veri/hash/FK/rollback/idempotency ve restart; server `officeId` resolver, metadata arşiv/geri açma, ikinci-ofis veri yollarında 409 ve DB trigger. İzinli rol ile negatif API, bileşik FK ve model çağrısı yokluğu sentetik testte doğrulandı. Başlangıç 11/11; ilk tam çalışma ağacı Node 271/273 (iki eski sütunsuz INSERT fixture), düzeltme sonrası 273/273; ek negatif senaryolar sonrası exact-head tam QA bekliyor. MO-03–07 açılmadan ikinci ofis iş verisi kapalı.

@@ -79,7 +79,7 @@ test('F-019.3 provider error and exhausted dependency budget do not complete',as
   assert.equal(db.prepare('SELECT status FROM usage_log WHERE job=?').get(job.id).status,'failed');
   assert.equal(db.prepare("SELECT count(*) n FROM events WHERE job=? AND kind='deliverable.ready'").get(job.id).n,0);
  }
- const db=openDb(':memory:');t.after(()=>db.close());db.exec("UPDATE agents SET provider='fixture'; INSERT INTO objects VALUES('d4','desk','Code',9,0,0); INSERT INTO agents VALUES('code','Code','maker','fixture','d4','Geliştirme')");let calls=0;
+ const db=openDb(':memory:');t.after(()=>db.close());db.exec("UPDATE agents SET provider='fixture'; INSERT INTO objects(id,type,name,x,z,rotation) VALUES('d4','desk','Code',9,0,0); INSERT INTO agents(id,name,role,provider,desk,department) VALUES('code','Code','maker','fixture','d4','Geliştirme')");let calls=0;
  const providers={ready:()=>true,run:async(_id,r)=>{calls++;r.onUsage({input:2,output:3});if(r.session.endsWith('ceo-plan'))return JSON.stringify({steps:[{agentId:'nova',task:'SQL'},{agentId:'code',task:'JS'}]});if(r.session.endsWith('review-1'))return JSON.stringify({decision:'approve',feedback:'Uygun'});if(r.session.includes('-nova-'))return envelope('schema',r.session.endsWith('revision')?sql:'CREATE TABLE orders (id INTEGER, customer_id INTEGER REFERENCES missing(id));');return envelope('api','export const api=1;');}};
  const wf=createWorkforce(db,providers,{delay:0,operations:createOperations(db)});
  const contract={purpose:'SQL ve API',requirements:['FK'],acceptanceCriteria:['Geçerli SQL ve JS'],requiredExperts:['nova','code'],deliverables:[{id:'schema',agentId:'nova',format:'sql',requiredTables:['customers','orders']},{id:'api',agentId:'code',format:'javascript'}]};

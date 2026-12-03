@@ -29,7 +29,7 @@ export function createResearch(db,request=fetch){
   if(typeof body.enabled!=='boolean')throw fail(400,'Geçersiz izin.');
   const source=body.enabled?validateSource(body.source):null;
   db.exec('BEGIN IMMEDIATE');try{
-   if(source)db.prepare('INSERT INTO research_grants VALUES(?,?,?,?) ON CONFLICT(agent_id) DO UPDATE SET repo=excluded.repo,path=excluded.path,ref=excluded.ref').run(body.agentId,source.repo,source.path,source.ref);
+   if(source)db.prepare('INSERT INTO research_grants(agent_id,repo,path,ref) VALUES(?,?,?,?) ON CONFLICT(agent_id) DO UPDATE SET repo=excluded.repo,path=excluded.path,ref=excluded.ref').run(body.agentId,source.repo,source.path,source.ref);
    else db.prepare('DELETE FROM research_grants WHERE agent_id=?').run(body.agentId);
    db.prepare('INSERT INTO audit(actor,action,created) VALUES(?,?,?)').run(user.id,'research.grant:'+body.agentId+':'+(source?JSON.stringify(source):'revoked'),Date.now());db.exec('COMMIT');
   }catch(e){db.exec('ROLLBACK');throw e;}

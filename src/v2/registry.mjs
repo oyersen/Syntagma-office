@@ -13,7 +13,7 @@ export function saveObject(db,b,id){
  for(const other of db.prepare('SELECT * FROM objects WHERE id<>?').all(id||'')){const [ow,oh]=extent(other);if(Math.abs(x-other.x)<w+ow+.5&&Math.abs(z-other.z)<h+oh+.5)throw fail(400,'Objeler çakışıyor.');}
  const issue=layoutIssue(db.prepare('SELECT * FROM rooms').all(),[...db.prepare('SELECT * FROM objects WHERE id<>?').all(id||''),o]);if(issue)throw fail(400,issue);
  if(id){if(!db.prepare('SELECT id FROM objects WHERE id=?').get(id))throw fail(404,'Obje yok.');if(type!=='desk'&&db.prepare('SELECT 1 FROM agents WHERE desk=?').get(id))throw fail(409,'Atanmış masa türü değiştirilemez.');db.prepare('UPDATE objects SET type=?,name=?,x=?,z=?,rotation=? WHERE id=?').run(type,name,x,z,rotation,id);}
- else {if(db.prepare('SELECT count(*) AS n FROM objects').get().n>=40)throw fail(409,'Obje sınırı.');id=randomUUID();db.prepare('INSERT INTO objects VALUES(?,?,?,?,?,?)').run(id,type,name,x,z,rotation);}
+ else {if(db.prepare('SELECT count(*) AS n FROM objects').get().n>=40)throw fail(409,'Obje sınırı.');id=randomUUID();db.prepare('INSERT INTO objects(id,type,name,x,z,rotation) VALUES(?,?,?,?,?,?)').run(id,type,name,x,z,rotation);}
  return id;
 }
 export function saveRoom(db,b,id){
@@ -24,7 +24,7 @@ export function saveRoom(db,b,id){
  if(other.length>=8)throw fail(409,'Oda sınırı 8.');
  const conflict=layoutIssue([...other,r],db.prepare('SELECT * FROM objects').all());if(conflict)throw fail(400,conflict);
  if(id)db.prepare('UPDATE rooms SET name=?,x=?,z=?,width=?,depth=?,doorSide=?,doorOffset=? WHERE id=?').run(r.name,r.x,r.z,r.width,r.depth,r.doorSide,r.doorOffset,id);
- else{id=randomUUID();db.prepare('INSERT INTO rooms VALUES(?,?,?,?,?,?,?,?)').run(id,r.name,r.x,r.z,r.width,r.depth,r.doorSide,r.doorOffset);}
+ else{id=randomUUID();db.prepare('INSERT INTO rooms(id,name,x,z,width,depth,doorSide,doorOffset) VALUES(?,?,?,?,?,?,?,?)').run(id,r.name,r.x,r.z,r.width,r.depth,r.doorSide,r.doorOffset);}
  return id;
 }
 export function saveAgent(db,b,id,providers){
@@ -33,7 +33,7 @@ export function saveAgent(db,b,id,providers){
  if(!db.prepare("SELECT 1 FROM objects WHERE id=? AND type='desk'").get(desk))throw fail(400,'Masa bulunamadı.');
  if(db.prepare('SELECT 1 FROM agents WHERE desk=? AND id<>?').get(desk,id||''))throw fail(409,'Masa dolu.');
  if(id){if(!db.prepare('SELECT 1 FROM agents WHERE id=?').get(id))throw fail(404,'Ajan yok.');db.prepare('UPDATE agents SET name=?,role=?,provider=?,desk=?,department=? WHERE id=?').run(name,role,provider,desk,department,id);}
- else{if(db.prepare('SELECT count(*) AS n FROM agents').get().n>=12)throw fail(409,'Ajan sınırı 12.');id=randomUUID();db.prepare('INSERT INTO agents VALUES(?,?,?,?,?,?)').run(id,name,role,provider,desk,department);}
+ else{if(db.prepare('SELECT count(*) AS n FROM agents').get().n>=12)throw fail(409,'Ajan sınırı 12.');id=randomUUID();db.prepare('INSERT INTO agents(id,name,role,provider,desk,department) VALUES(?,?,?,?,?,?)').run(id,name,role,provider,desk,department);}
  return id;
 }
 export function createUser(db,b){

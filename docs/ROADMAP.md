@@ -51,3 +51,5 @@ F-020 çoklu ofis, oda instance izolasyonu ve ajan prototipleri; F-021 tam Workf
 ADR-015 ile D-MO-01–06 onaylandı. MO-01 sabit varsayılan ofis, geçiş üyelikleri ve `user_version=1` migration kodu geliştirildi; sentetik hedefli test ve tam izole Linux QA kanıtı TEST_MATRIX'de ayrı izlenir. MO-02–08, ofis seçimi, bileşik FK, prototip/instance ve gerçek çoklu ofis **uygulanmadı**. Bu kayıt önceki yalnız tasarım notunu tarihsel olarak korur; beta/AQE kabul kapıları değişmez.
 
 MO-01 gerçek eski dosyada otomatik açılış migration'ı yapmaz; doğrulanmış backup → ayrı restore → migration aracı ve manuel cutover gerektirir. Kaynak dosya korunur. Bu operasyonel ön koşul, eski veriyi yedeksiz dönüştürmeme kararının sonucudur.
+
+MO-02 (2026-12-03): v2 `office_id`/bileşik FK, merkezi resolver ve ofis metadata yaşam döngüsü geliştirildi. Kapsamlandırılmamış ikinci-ofis veri API'leri veritabanı ve sunucuda kapalıdır; tam ikinci-ofis 3D/şirket/ajan/proje/AQE/hafıza akışları MO-03–07'deki bağımlılıkları bekler. Mevcut v1 için doğrulanmış ayrı backup → ayrı v2 hedef → manuel cutover gerekir. Exact-head Linux QA ve bağımsız kabul ayrı kapıdır; beta release kapsamı değişmez.

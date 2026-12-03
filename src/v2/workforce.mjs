@@ -22,7 +22,7 @@ export function createWorkforce(db,providers,{delay=1000,callTimeout=90000,opera
   if(body.memory!=null&&!memory)throw fail(400,'Hafıza aracı mevcut değil.');const notes=memory?.validateChoice(body.memory,agents)||[];
   if(body.mcp!=null&&!mcp)throw fail(400,'MCP aracı mevcut değil.');const mcpChoice=mcp?.validateChoice(body.mcp,agents)||null;
   if(body.execution!=null&&!execution)throw fail(400,'Execution mevcut değil.');const execChoice=execution?.validateChoice(body.execution,agents)||null;
-  const id=randomUUID();db.exec('BEGIN IMMEDIATE');try{db.prepare('INSERT INTO jobs VALUES(?,?,?,?,?)').run(id,title,'queued',Date.now(),user.id);if(contract)db.prepare('INSERT INTO job_contracts VALUES(?,?)').run(id,JSON.stringify(contract));event(id,'task.created',null,agents[0].id,title);if(contract)event(id,'contract.created',null,null,JSON.stringify(contract));if(projectRun)projectRun.link(id);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}
+  const id=randomUUID();db.exec('BEGIN IMMEDIATE');try{db.prepare('INSERT INTO jobs(id,title,status,created,owner) VALUES(?,?,?,?,?)').run(id,title,'queued',Date.now(),user.id);if(contract)db.prepare('INSERT INTO job_contracts(job,contract) VALUES(?,?)').run(id,JSON.stringify(contract));event(id,'task.created',null,agents[0].id,title);if(contract)event(id,'contract.created',null,null,JSON.stringify(contract));if(projectRun)projectRun.link(id);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}
   let resolveDone;const done=new Promise(r=>resolveDone=r);queue.push({id,title,agents,autonomous,contract,source,notes,mcpChoice,execChoice,exportFile:body.exportFile===true,allowConsult:body.allowConsult===true,resolveDone});pump();return {id,done};
  }
  function pump(){

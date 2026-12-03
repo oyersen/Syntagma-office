@@ -59,7 +59,7 @@ test('queued cancellation and active HTTP abort preserve usage; no subsequent ag
 });
 test('restart keeps persisted quota and marks unfinished jobs and calls interrupted; no auto-resume',t=>{
  const dir=mkdtempSync(join(tmpdir(),'syntagma-native-acceptance-')),file=join(dir,'test.sqlite');let db=openDb(file);t.after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});
- const ops=createOperations(db);ops.setLimit(1);db.prepare('INSERT INTO jobs VALUES(?,?,?,?,?)').run('unfinished','Fixture','running',Date.now(),owner.id);ops.begin('unfinished','atlas','native-codex');db.close();db=openDb(file);
+ const ops=createOperations(db);ops.setLimit(1);db.prepare('INSERT INTO jobs(id,title,status,created,owner) VALUES(?,?,?,?,?)').run('unfinished','Fixture','running',Date.now(),owner.id);ops.begin('unfinished','atlas','native-codex');db.close();db=openDb(file);
  assert.equal(status(db,'unfinished'),'interrupted');assert.equal(ledger(db,'unfinished')[0].status,'interrupted');const restored=createOperations(db);assert.equal(restored.summary().dailyLiveLimit,1);assert.equal(restored.summary().liveCallsToday,1);assert.throws(()=>restored.begin('next','atlas','native-codex'),{status:429});
  const p=createProviders(config,()=>{throw Error('Unexpected request');});const w=createWorkforce(db,p,{delay:0,operations:restored});assert.equal(w.active,null);assert.equal(w.queued,0);
 });

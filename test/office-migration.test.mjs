@@ -18,7 +18,7 @@ const integrity=db=>{assert.deepEqual(db.prepare('PRAGMA integrity_check').all()
 function legacy(t){
  const dir=mkdtempSync(join(tmpdir(),'syntagma-mo01-')),file=join(dir,'office.sqlite');
  t.after(()=>rmSync(dir,{recursive:true,force:true}));
- let db=openDb(file);
+ let db=openDb(file,{legacyFixture:true});
  for(const name of mapped){db.exec(`DROP TRIGGER "office_${name}_insert"`);db.exec(`DROP TABLE "office_${name}"`);}
  db.exec('DROP TABLE offices; PRAGMA user_version=0;');
  return {dir,file,db};
@@ -49,7 +49,7 @@ function synthetic(db){
 test('MO-01 legacy records migrate losslessly, repeat safely, and keep old writes mapped',t=>{
  const h=legacy(t);synthetic(h.db);const before=rows(h.db);h.db.close();
  assert.throws(()=>openDb(h.file),/doğrulanmış yedek/);
- let db=new DatabaseSync(h.file);assert.equal(migrateOfficeRegistry(db),true);db.close();db=openDb(h.file);assert.equal(db.prepare('PRAGMA user_version').get().user_version,1);assert.deepEqual(rows(db),before);integrity(db);verifyOfficeRegistry(db);
+ let db=new DatabaseSync(h.file);assert.equal(migrateOfficeRegistry(db),true);db.close();db=openDb(h.file,{legacyFixture:true});assert.equal(db.prepare('PRAGMA user_version').get().user_version,1);assert.deepEqual(rows(db),before);integrity(db);verifyOfficeRegistry(db);
  assert.equal(db.prepare('SELECT id,status FROM offices').get().id,DEFAULT_OFFICE_ID);
  for(const name of mapped)assert.equal(db.prepare(`SELECT count(*) n FROM "office_${name}"`).get().n,db.prepare(`SELECT count(*) n FROM "${name}"`).get().n);
  assert.equal(migrateOfficeRegistry(db),false);
@@ -59,7 +59,7 @@ test('MO-01 legacy records migrate losslessly, repeat safely, and keep old write
  assert.throws(()=>db.exec("INSERT INTO offices VALUES('other','Other','active',1,NULL)"),/İkinci ofis/);
  assert.throws(()=>db.exec("UPDATE offices SET status='archived',archived_at=1"),/arşivlenemez/);
  assert.throws(()=>db.exec('DELETE FROM offices'),/silinemez/);
- db.close();db=openDb(h.file);verifyOfficeRegistry(db);assert.equal(db.prepare("SELECT status FROM jobs WHERE id='j1'").get().status,'completed');db.close();
+ db.close();db=openDb(h.file,{legacyFixture:true});verifyOfficeRegistry(db);assert.equal(db.prepare("SELECT status FROM jobs WHERE id='j1'").get().status,'completed');db.close();
 });
 
 test('MO-01 interrupted migration rolls back schema and can retry',t=>{
@@ -82,7 +82,7 @@ test('MO-01 backup, migrate and restore into a separate target retain synthetic 
  const bundle=join(h.dir,'bundle'),target=join(h.dir,'restored');
  const migrated=await migrateOfficeFile(h.file,bundle,target);const manifest=await verifyBackup(bundle),backupHash=hash(join(bundle,'workspace.sqlite'));
  assert.equal(migrated.backupSha256,manifest.sha256);assert.notEqual(migrated.destination,h.file);
- let db=openDb(migrated.destination);assert.deepEqual(rows(db),before);verifyOfficeRegistry(db);integrity(db);db.close();
+ let db=openDb(migrated.destination,{legacyFixture:true});assert.deepEqual(rows(db),before);verifyOfficeRegistry(db);integrity(db);db.close();
  assert.equal(hash(join(bundle,'workspace.sqlite')),backupHash);assert.equal((await verifyBackup(bundle)).sha256,manifest.sha256);
  db=new DatabaseSync(h.file,{readOnly:true});assert.equal(db.prepare('PRAGMA user_version').get().user_version,0);assert.deepEqual(rows(db),before);db.close();
  await assert.rejects(migrateOfficeFile(h.file,bundle,join(h.dir,'again')),/EEXIST/);
@@ -96,6 +96,6 @@ test('MO-01 separate recovery interrupts unfinished work and clears sessions onl
  h.db.prepare('INSERT INTO usage_log(id,job,agent,provider,live,status,created) VALUES(?,?,?,?,?,?,?)').run('call','inflight','atlas','demo',0,'started',2);
  h.db.close();
  const migrated=await migrateOfficeFile(h.file,join(h.dir,'bundle'),join(h.dir,'restored'));
- let db=openDb(migrated.destination);assert.equal(db.prepare("SELECT status FROM jobs WHERE id='inflight'").get().status,'interrupted');assert.equal(db.prepare("SELECT status FROM usage_log WHERE id='call'").get().status,'interrupted');assert.equal(db.prepare('SELECT count(*) n FROM sessions').get().n,0);verifyOfficeRegistry(db);db.close();
+ let db=openDb(migrated.destination,{legacyFixture:true});assert.equal(db.prepare("SELECT status FROM jobs WHERE id='inflight'").get().status,'interrupted');assert.equal(db.prepare("SELECT status FROM usage_log WHERE id='call'").get().status,'interrupted');assert.equal(db.prepare('SELECT count(*) n FROM sessions').get().n,0);verifyOfficeRegistry(db);db.close();
  db=new DatabaseSync(h.file,{readOnly:true});assert.equal(db.prepare("SELECT status FROM jobs WHERE id='inflight'").get().status,'running');assert.equal(db.prepare("SELECT status FROM usage_log WHERE id='call'").get().status,'started');assert.equal(db.prepare('SELECT count(*) n FROM sessions').get().n,1);db.close();
 });
