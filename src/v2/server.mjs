@@ -15,6 +15,7 @@ import {createMcp} from './mcp.mjs';
 import {createMemory} from './memory.mjs';
 import {createResearch} from './github-research.mjs';
 import {createIntegrations} from './integrations.mjs';
+import {createAgentPrototypes} from './agent-prototypes.mjs';
 import {createOperations} from './operations.mjs';
 import {createWorkforce} from './workforce.mjs';
 import {createProviders} from '../providers.mjs';
@@ -48,7 +49,7 @@ const staticFiles={
  '/vendor/three.module.js':['node_modules/three/build/three.module.js','text/javascript'], '/vendor/three.core.js':['node_modules/three/build/three.core.js','text/javascript']
 };
 export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,providers=createProviders(env),delay=1000,researchRequest=fetch,mcpRequest=fetch,executionRunner}={}){
- const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const health=createProviderHealth(providers),auth=createAuth(db),operations=createOperations(db),integrations=createIntegrations(db),research=createResearch(db,researchRequest),memory=createMemory(db),mcp=createMcp(db,env,mcpRequest),execution=createExecution(db,env,executionRunner),projects=createProjects(db),workforce=createWorkforce(db,providers,{delay,operations,integrations,research,memory,mcp,execution});
+ const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const health=createProviderHealth(providers),auth=createAuth(db),operations=createOperations(db),integrations=createIntegrations(db),research=createResearch(db,researchRequest),memory=createMemory(db),mcp=createMcp(db,env,mcpRequest),execution=createExecution(db,env,executionRunner),projects=createProjects(db),prototypes=createAgentPrototypes(db,providers),workforce=createWorkforce(db,providers,{delay,operations,integrations,research,memory,mcp,execution});
  const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
@@ -123,7 +124,13 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(path==='/api/admin/usage'&&method==='GET')return send(200,operations.summary());
    if(path==='/api/admin/usage'&&method==='PUT'){operations.setLimit(body.dailyLiveLimit);audit(db,user.id,'usage-limit:'+body.dailyLiveLimit);return send(200,operations.summary());}
    if(path==='/api/admin/company/templates'&&method==='GET')return send(200,templates());
+   if(path==='/api/admin/prototypes'&&method==='GET')return send(200,prototypes.list(user));
+   const prototypeDetail=/^\/api\/admin\/prototypes\/([a-zA-Z0-9:-]+)$/.exec(path);
+   if(prototypeDetail&&method==='GET')return send(200,prototypes.detail(prototypeDetail[1],user));
    if(workforce.active||workforce.queued)throw fail(409,'Aktif görev sırasında yapı değiştirilemez.');
+   if(path==='/api/admin/prototypes'&&method==='POST')return send(201,prototypes.create(body,user));
+   const prototypeAction=/^\/api\/admin\/prototypes\/([a-zA-Z0-9:-]+)\/(versions|archive)$/.exec(path);
+   if(prototypeAction&&method==='POST')return send(prototypeAction[2]==='versions'?201:200,prototypeAction[2]==='versions'?prototypes.revise(prototypeAction[1],body,user):prototypes.archive(prototypeAction[1],user));
    if(path==='/api/admin/company/preview'&&method==='POST')return send(200,previewCompany(db,body));
    if(path==='/api/admin/company/install'&&method==='POST')return send(201,installCompany(db,body,providers,user.id));
    const match=/^\/api\/admin\/(agents|objects|rooms|users)(?:\/([a-zA-Z0-9-]+))?$/.exec(path);if(!match)throw fail(404,'Bulunamadı.');

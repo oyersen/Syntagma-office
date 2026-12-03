@@ -54,13 +54,13 @@ Release hedefli AQE PR #23 incelemeye açık; RC2 henüz merge edilmediğinden b
 
 ## F-020 — ayrı dalda çoklu ofis mimarisi
 
-Taban PR #23 `ccf1366`; dal `feature/multi-office-architecture`. Phase 1 yalnız teknik tasarım; [MULTI_OFFICE_ARCHITECTURE.md](MULTI_OFFICE_ARCHITECTURE.md) §9 ürün sahibi açık kararları ve §7 kabul senaryoları esas. PR #21/#22/#23 ve beta değişmez.
+Taban PR #23 `ccf1366`; dal `feature/multi-office-architecture`. Phase 1 teknik tasarımı §9 kararlarıyla ADR-015 kapsamında onaylandı; MO-01–03 uygulaması aşağıda ayrı izlenir. PR #21/#22/#23 ve beta değişmez.
 
 | ID | Durum | Sonraki kapı |
 |---|---|---|
-| MO-01 | Office Registry ve kayıpsız default ofis migration tasarlandı; kod/şema yok | D-MO-01/04/06 kararları, sentetik migration/backup kanıtı |
+| MO-01 | v1 Office Registry/migration kodlandı; kaynak `40c7eec` exact-head Linux QA 269/269 Node, 8/8 Chromium | Bağımsız inceleme ve gerçek veri cutover açık |
 | MO-02 | Kodlama ve güncel kaynak tam Linux QA geçti: `e8783ab`, 275/275 Node, 8/8 Chromium | Bağımsız inceleme; ikinci-ofis veri/UI MO-05–07 kapsamında kapalı |
-| MO-03 | Sürümlü prototip ve güncelleme etkisi önerildi; uygulama yok | D-MO-03 sahibi kararı, eski ajan eşleme testi |
+| MO-03 | v3 prototip registry, immutable sürümler, legacy ajan eşleme, ADMIN API ve audit kodlandı; hedefli 19/19 | Exact-head Linux QA, bağımsız inceleme; MO-04 instance uygulaması açık |
 | MO-04 | Ofis/oda/şirket/masa bağlı instance ve görev snapshot'ı tasarlandı; uygulama yok | MO-02/03, bağlam ve geçmiş regresyonu |
 | MO-05–08 | Şirket/3D, proje/hafıza/entegrasyon, AQE/Inspector, migration/kabul bağımlılık sırası taslağı | MO-01–04 ve ayrı uygulama/QA yetkisi; Windows/Ollama/bağımsız QA açık |
 
@@ -69,3 +69,5 @@ MO-01 uygulama (ADR-015): `office-migration.mjs` ile default ofis/üyelik, idemp
 MO-02 uygulama (2026-12-03): v1→v2 ayrı yedek/hedef migration; eski veri/hash/FK/rollback/idempotency ve restart; server `officeId` resolver, metadata arşiv/geri açma, ikinci-ofis veri yollarında 409 ve DB trigger. İzinli rol ile negatif API, bileşik FK ve model çağrısı yokluğu sentetik testte doğrulandı. Başlangıç 11/11; ilk tam çalışma ağacı Node 271/273 (iki eski sütunsuz INSERT fixture), düzeltme sonrası 273/273; ek negatif senaryolar sonrası exact-head tam QA bekliyor. MO-03–07 açılmadan ikinci ofis iş verisi kapalı.
 Kaynak `9e0dab1` exact-head izole Linux QA geçti: syntax 155/0, Node 275/275, setup/beta smoke, Chromium 8/8; `qa-reports/run-h9RfYb/report.json`. İlk 271/273 fixture hatası başarısız sonuç olarak kayıtlı. MO-03–07 ikinci-ofis iş verisi ve bağımsız QA açık; gerçek Windows/Ollama ve kullanıcı verisi cutover yapılmadı.
 Ek auth kapsam düzeltmesi kaynak `e8783ab` exact-head tam Linux QA'da aynı kapıları geçti: syntax 155/0, Node 275/275, Chromium 8/8 (`qa-reports/run-IAVPbc/report.json`). `/api/login`, `/api/me`, `/api/logout` geçersiz ofis kimliğini reddeder; testte 10/10 ilgili Node. Bu güncel kaynak kanıtıdır; bağımsız kabul açık.
+
+MO-03 uygulama (2026-12-03): v2→v3 doğrulanmış ayrı backup/hedef migration, her eski ajan için bire bir v1 prototip, sürüm immutability ve ajan profil pinning, ADMIN API/audit, model çağrısız sentetik regresyon. İlk hedefli 19/19 geçti; genişletilen ikinci-ofis fixture ilk koşuda geçersiz `other` kimliği nedeniyle 3/4, UUID kullanımı sonrası 4/4 geçti. Tam exact-head QA ve bağımsız inceleme ayrı kaydedilir.

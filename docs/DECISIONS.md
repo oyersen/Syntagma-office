@@ -44,3 +44,5 @@ Değişiklik odaklı hedefli testler önce gelir; tüm değişiklikler tamamland
 MO-01 bu kararların **varsayılan ofis registry ve sürümlü migration** bölümünü uygular. Mevcut tabloların ofis FK'leri, ofis seçen API ve ikinci ofis kullanımı MO-02 ve devamında kalır. Bu ADR tenant izolasyonu, gerçek veri cutover kabulü, F-021, merge veya yayın kararı değildir. ADR-010 maliyet ve mevcut AQE/RBAC güvenlik kuralları sürer.
 
 MO-02 uygulama notu (2026-12-03): v2 gerçek `office_id` ve bileşik FK, merkezi istek resolver'ı ve ofis metadata create/archive/restore D-MO-01/04/06'yı altyapı düzeyinde uygular. İkinci ofis veri işlevleri MO-03–07'de kapsamlandırılana kadar fail-closed kalır; ADR-015'in tenant izolasyonu veya nihai ürün kabulü olmadığı sınırı değişmez.
+
+MO-03 uygulama notu (2026-12-03): D-MO-03 prototip sürümü SQLite'ta değişmez, bağlı mevcut ajan sürüm 1 üzerinde sabittir; yeni sürüm etkin ajan profilini değiştirmez. Açık instance sürüm uygulaması MO-04'e aittir. D-MO-06 doğrulanmış yedek/ayrı hedef migration politikası v2→v3 için sürer.

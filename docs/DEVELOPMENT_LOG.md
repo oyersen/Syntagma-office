@@ -36,3 +36,5 @@ Yeni kayıtlar tarih, HEAD/parent, özellik ID, değişiklik, kanıt, engel ve s
 | 2026-12-03 | MO-02 kaynak `9e0dab1`; belge kanıtı | Exact-head izole Linux tam QA syntax 155/0, Node 275/275, setup, beta smoke, Chromium 8/8 geçti (`qa-reports/run-h9RfYb/report.json`). V2 WebGL 54,2 sn; önceki 120 sn test sınırı değişmedi. Bağımsız QA, gerçek Windows/Ollama, ikinci-ofis ürün yolları ve gerçek veri cutover açık. |
 | 2026-12-03 | MO-02 son kaynak `e8783ab`; belge kanıtı | Login/me/logout için geçersiz ofis kimliği reddi eklendi; hedefli 10/10. Güncel kaynak exact-head tam izole Linux QA syntax 155/0, Node 275/275, setup/beta smoke, Chromium 8/8 geçti (`qa-reports/run-IAVPbc/report.json`). Eski `9e0dab1` kanıtı korunur. Bağımsız ve gerçek kabul kapıları açık. |
 Eski sohbetin tam dökümü mevcut olmadığı için geçmişe ilişkin eksik ayrıntılar tahmin edilmemiştir.
+
+| 2026-12-03 | MO-03; parent `5a64e73` | v2→v3 immutable prototip registry/legacy eşleme, ADMIN API/audit, ayrı hedefli migration; hedefli 19/19. Ek ikinci-ofis fixture ilk 3/4, geçersiz ID düzeltilince 4/4. Exact-head tam Linux QA ve bağımsız kabul ayrı; MO-04/ikinci ofis veri yolları kapalı. |

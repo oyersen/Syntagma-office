@@ -32,10 +32,10 @@ function records(db){
 }
 test('MO-02 v1 backup and separate v2 migration preserve history, restart, FK and idempotency',async t=>{
  const f=fixture(t);records(f.db);const originalColumns=columns(f.db),oldRows=rows(f.db,originalColumns);f.db.close();const sourceHash=digest(f.file);
- assert.throws(()=>openDb(f.file),/ayrı hedefe Office Scope migration/);
+ assert.throws(()=>openDb(f.file),/ayrı hedefe Agent Prototype migration/);
  const r=await migrateOfficeScopeFile(f.file,join(f.dir,'backup'),join(f.dir,'recovered'));
  assert.equal((await verifyBackup(r.bundle)).sha256,r.backupSha256);
- const db=openDb(r.destination);verifyOfficeScope(db);check(db);
+ const db=openDb(r.destination,{scopeFixture:true});verifyOfficeScope(db);check(db);
  assert.deepEqual(rows(db,originalColumns),oldRows);
  assert.equal(db.prepare('PRAGMA user_version').get().user_version,2);
  for(const table of ['jobs','job_contracts','events','usage_log','artifacts','projects','project_tasks','project_runs','memories'])assert.equal(count(db,table),1);
@@ -46,7 +46,7 @@ test('MO-02 v1 backup and separate v2 migration preserve history, restart, FK an
  assert.equal(migrateOfficeScope(db),false);
  db.close();assert.equal(digest(f.file),sourceHash);
  const legacy=new DatabaseSync(f.file,{readOnly:true});assert.equal(legacy.prepare('PRAGMA user_version').get().user_version,1);legacy.close();
- const reopened=openDb(r.destination);verifyOfficeScope(reopened);check(reopened);reopened.close();
+ const reopened=openDb(r.destination,{scopeFixture:true});verifyOfficeScope(reopened);check(reopened);reopened.close();
 });
 test('MO-02 v0 source passes through separate v1 and v2 targets without source overwrite',async t=>{
  const f=fixture(t);records(f.db);
@@ -57,7 +57,7 @@ test('MO-02 v0 source passes through separate v1 and v2 targets without source o
  assert.equal(digest(f.file),original);
  const a=new DatabaseSync(f.file,{readOnly:true}),b=new DatabaseSync(first.destination,{readOnly:true});
  assert.equal(a.prepare('PRAGMA user_version').get().user_version,0);assert.equal(b.prepare('PRAGMA user_version').get().user_version,1);a.close();b.close();
- const target=openDb(second.destination);verifyOfficeScope(target);assert.equal(target.prepare("SELECT text FROM events WHERE job='job'").get().text,'v1');check(target);target.close();
+ const target=openDb(second.destination,{scopeFixture:true});verifyOfficeScope(target);assert.equal(target.prepare("SELECT text FROM events WHERE job='job'").get().text,'v1');check(target);target.close();
 });
 test('MO-02 rollback and corrupt project links leave v1 unchanged',t=>{
  const f=fixture(t);records(f.db);const before=count(f.db,'events');

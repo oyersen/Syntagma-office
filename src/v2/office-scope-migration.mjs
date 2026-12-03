@@ -18,7 +18,7 @@ const links={
 const key={research_grants:'agent_id',company_members:'agent_id',job_contracts:'job',project_runs:'seq',mcp_runs:'job',execution_runs:'job',events:'seq',usage_log:'id'};
 const cascades=new Set(['research_grants.agent_id','company_members.agent_id','job_contracts.job']);
 const q=s=>'"'+s+'"';
-function valid(db){
+function valid(db,expectedVersion=OFFICE_SCOPE_VERSION){
  if(db.prepare('PRAGMA integrity_check').get()?.integrity_check!=='ok'||db.prepare('PRAGMA foreign_key_check').get())throw Error('Office Scope: SQLite integrity/FK geçersiz.');
  const fallback=db.prepare("SELECT id,status,archived_at FROM offices WHERE id='default'").get();
  if(!fallback||fallback.status!=='active'||fallback.archived_at!==null)throw Error('Office Scope: varsayılan ofis geçersiz.');
@@ -38,13 +38,13 @@ function valid(db){
  for(const t of parents)if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get('office_'+t))throw Error('Office Scope: geçiş üyelik tablosu kaldı.');
  for(const trigger of ['mo02_agent_desk_insert','mo02_agent_desk_update','mo02_memory_scope_insert','mo02_memory_scope_update'])if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=?").get(trigger))throw Error('Office Scope: ilişki koruması eksik.');
  const v=db.prepare('PRAGMA user_version').get().user_version;
- if(v!==OFFICE_SCOPE_VERSION)throw Error('Office Scope: desteklenmeyen şema sürümü.');
+ if(v!==expectedVersion)throw Error('Office Scope: desteklenmeyen şema sürümü.');
 }
 function digest(db,table,cols){
  const rows=db.prepare(`SELECT ${cols.map(q).join(',')} FROM ${q(table)} ORDER BY rowid`).all();
  return createHash('sha256').update(JSON.stringify(rows)).digest('hex');
 }
-export function verifyOfficeScope(db){valid(db);}
+export function verifyOfficeScope(db,{expectedVersion=OFFICE_SCOPE_VERSION}={}){valid(db,expectedVersion);}
 
 function checkJsonLinks(db){
  for(const a of db.prepare('SELECT id,desk FROM agents').all())if(!db.prepare("SELECT 1 FROM objects WHERE id=? AND type='desk'").get(a.desk))throw Error('Office Scope: ajan masası eksik veya yanlış tür.');

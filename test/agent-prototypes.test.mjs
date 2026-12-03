@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {createHash} from 'node:crypto';
+import {DatabaseSync} from 'node:sqlite';
+import {openDb} from '../src/v2/db.mjs';
+import {buildV2} from '../src/v2/server.mjs';
+import {migrateAgentPrototypes,verifyAgentPrototypes} from '../src/v2/agent-prototype-migration.mjs';
+import {migrateAgentPrototypeFile} from '../tools/migrate-agent-prototypes.mjs';
+import {verifyBackup} from '../tools/backup.mjs';
+import {createAgentPrototypes} from '../src/v2/agent-prototypes.mjs';
+
+const sha=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
+const check=db=>{assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');assert.equal(db.prepare('PRAGMA foreign_key_check').get(),undefined);};
+const oldAgentRows=db=>db.prepare('SELECT id,name,role,provider,desk,department,office_id FROM agents ORDER BY id').all().map(r=>({...r}));
+const recordRows=db=>Object.fromEntries(['jobs','job_contracts','events','usage_log','artifacts','memories','company_members','audit'].map(t=>[t,db.prepare(`SELECT * FROM ${t} ORDER BY rowid`).all().map(r=>({...r}))]));
+function source(t){const dir=mkdtempSync(join(tmpdir(),'syntagma-mo03-')),file=join(dir,'v2.sqlite'),db=openDb(file,{scopeFixture:true});t.after(()=>rmSync(dir,{recursive:true,force:true}));return {dir,file,db};}
+function historical(db){
+ db.prepare('INSERT INTO jobs(id,title,status,created,owner) VALUES(?,?,?,?,?)').run('job','Tarihsel','completed',1,'owner');
+ db.prepare('INSERT INTO job_contracts(job,contract) VALUES(?,?)').run('job','{"requiredExperts":["nova"]}');
+ db.prepare('INSERT INTO events(job,kind,text,created) VALUES(?,?,?,?)').run('job','output.version','v1',2);
+ db.prepare('INSERT INTO usage_log(id,job,agent,provider,live,status,input_tokens,output_tokens,created) VALUES(?,?,?,?,?,?,?,?,?)').run('call','job','nova','demo',0,'completed',5,8,3);
+ const bytes=Buffer.from('sentetik çıktı');db.prepare('INSERT INTO artifacts(id,job,filename,content,bytes,sha256,created) VALUES(?,?,?,?,?,?,?)').run('artifact','job','out.txt',bytes,bytes.length,createHash('sha256').update(bytes).digest('hex'),4);
+ db.prepare('INSERT INTO companies(id,name,template_id,created) VALUES(?,?,?,?)').run('co','Şirket','software',5);
+ db.prepare('INSERT INTO company_members(company_id,agent_id,title,brief,position) VALUES(?,?,?,?,?)').run('co','atlas','CEO','Yalnız şirket brief',0);
+ db.prepare('INSERT INTO memories(id,title,scope,scope_id,content,source_job,version,updated) VALUES(?,?,?,?,?,?,?,?)').run('memory','Not','agent','nova','Tarihsel not','job',1,6);
+}
+test('MO-03 verified backup and separate v3 recovery map each legacy agent once without rewriting history',async t=>{
+ const f=source(t);historical(f.db);const agents=oldAgentRows(f.db),history=recordRows(f.db);f.db.close();const sourceHash=sha(f.file);
+ assert.throws(()=>openDb(f.file),/ayrı hedefe Agent Prototype migration/);
+ const r=await migrateAgentPrototypeFile(f.file,join(f.dir,'backup'),join(f.dir,'recovered'));
+ assert.equal((await verifyBackup(r.bundle)).sha256,r.backupSha256);assert.equal(sha(f.file),sourceHash);
+ const legacy=new DatabaseSync(f.file,{readOnly:true});assert.equal(legacy.prepare('PRAGMA user_version').get().user_version,2);legacy.close();
+ let db=openDb(r.destination);verifyAgentPrototypes(db);check(db);assert.equal(db.prepare('PRAGMA user_version').get().user_version,3);
+ assert.deepEqual(oldAgentRows(db),agents);assert.deepEqual(recordRows(db),history);
+ assert.equal(db.prepare('SELECT count(*) n FROM agent_prototypes').get().n,agents.length);
+ for(const agent of agents){const row=db.prepare('SELECT a.prototype_id,a.prototype_version,v.name,v.default_role,v.default_provider,v.default_department,v.instructions FROM agents a JOIN agent_prototype_versions v ON v.prototype_id=a.prototype_id AND v.version=a.prototype_version WHERE a.id=?').get(agent.id);assert.deepEqual({...row},{prototype_id:'agent:'+agent.id,prototype_version:1,name:agent.name,default_role:agent.role,default_provider:agent.provider,default_department:agent.department,instructions:''});}
+ assert.equal(migrateAgentPrototypes(db),false);db.close();db=openDb(r.destination);verifyAgentPrototypes(db);assert.deepEqual(recordRows(db),history);db.close();
+});
+test('MO-03 transaction rollback, partial schema and repeated migration fail safely',t=>{
+ const f=source(t);const before=oldAgentRows(f.db);
+ assert.throws(()=>migrateAgentPrototypes(f.db,{beforeCommit:()=>{throw Error('sentetik kesinti');}}),/sentetik kesinti/);
+ assert.equal(f.db.prepare('PRAGMA user_version').get().user_version,2);assert.equal(f.db.prepare("SELECT name FROM sqlite_master WHERE name='agent_prototypes'").get(),undefined);assert.deepEqual(oldAgentRows(f.db),before);check(f.db);
+ f.db.exec('CREATE TABLE agent_prototypes(id TEXT)');assert.throws(()=>migrateAgentPrototypes(f.db),/kısmi şema/);f.db.exec('DROP TABLE agent_prototypes');
+ assert.equal(migrateAgentPrototypes(f.db),true);assert.equal(migrateAgentPrototypes(f.db),false);verifyAgentPrototypes(f.db);f.db.close();
+});
+test('MO-03 immutable versions and pinned agent profile survive revision and legacy agent creation',t=>{
+ const db=openDb(':memory:');t.after(()=>db.close());let calls=0;
+ const providers={list:()=>[{id:'demo'}],run:async()=>{calls++;throw Error('model çağrısı yok');}};
+ const service=createAgentPrototypes(db,providers),admin={id:'admin',role:'ADMIN'},viewer={id:'viewer',role:'VIEWER'};
+ const before=db.prepare("SELECT name,role,provider,department,prototype_id,prototype_version FROM agents WHERE id='atlas'").get();
+ const p={name:'Analist',role:'planner',provider:'demo',department:'Araştırma',instructions:'Genel plan hazırla.'};
+ assert.throws(()=>service.create(p,viewer),{status:403});
+ assert.throws(()=>service.create({...p,apiKey:'secret'},admin),{status:400});
+ assert.throws(()=>service.create({...p,instructions:'api_key=secret'},admin),{status:400});
+ const {id}=service.create(p,admin);assert.equal(service.detail(id,admin).versions.length,1);
+ assert.throws(()=>service.detail(id,viewer),{status:403});assert.throws(()=>service.list(viewer),{status:403});
+ assert.throws(()=>service.revise(id,{...p,expectedVersion:0},admin),{status:409});
+ assert.deepEqual(service.revise(id,{...p,name:'Baş Analist',expectedVersion:1},admin),{id,version:2});
+ assert.equal(service.detail(id,admin).versions[0].name,'Analist');assert.equal(service.detail(id,admin).versions[1].name,'Baş Analist');
+ assert.deepEqual(service.revise('agent:atlas',{...p,name:'Atlas Yeni Sürüm',expectedVersion:1},admin),{id:'agent:atlas',version:2});
+ assert.equal(service.detail('agent:atlas',admin).linkedAgents[0].version,1);
+ assert.deepEqual(db.prepare("SELECT name,role,provider,department,prototype_id,prototype_version FROM agents WHERE id='atlas'").get(),before);
+ assert.throws(()=>db.prepare('UPDATE agent_prototype_versions SET name=? WHERE prototype_id=? AND version=1').run('Değişti',id),/değiştirilemez/);
+ assert.throws(()=>db.prepare('DELETE FROM agent_prototype_versions WHERE prototype_id=? AND version=1').run(id),/silinemez/);
+ assert.throws(()=>db.prepare("UPDATE agents SET prototype_version=2 WHERE id='atlas'").run(),/MO-04/);
+ assert.deepEqual(service.archive(id,admin),{id,status:'archived'});assert.throws(()=>service.revise(id,{...p,expectedVersion:2},admin),{status:409});
+ db.prepare("INSERT INTO objects(id,type,name,x,z,rotation) VALUES('d4','desk','D4',9,0,0)").run();
+ db.prepare("INSERT INTO agents(id,name,role,provider,desk,department) VALUES('new','New','maker','demo','d4','Üretim')").run();
+ assert.equal(db.prepare("SELECT prototype_id,prototype_version FROM agents WHERE id='new'").get().prototype_id,'agent:new');
+ assert.equal(db.prepare("SELECT instructions FROM agent_prototype_versions WHERE prototype_id='agent:new'").get().instructions,'');
+ assert.equal(calls,0);verifyAgentPrototypes(db);check(db);
+});
+test('MO-03 HTTP admin CRUD, role boundary, validation, audit and restart without model calls',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'syntagma-mo03-http-')),file=join(dir,'app.sqlite'),password='test-only-prototype-password-123';let server,url,calls=0;
+ const providers={list:()=>[{id:'demo'}],ready:()=>true,run:async()=>{calls++;throw Error('unexpected model');}};
+ const start=async()=>{server=buildV2({file,env:{SYNTAGMA_ADMIN_PASSWORD:password,ENABLE_LIVE:'0'},providers,delay:1});await new Promise(r=>server.listen(0,'127.0.0.1',r));url='http://127.0.0.1:'+server.address().port;};
+ const stop=async()=>{if(server?.listening)await new Promise(r=>server.close(r));};await start();t.after(async()=>{await stop();rmSync(dir,{recursive:true,force:true});});
+ const req=(path,method='GET',body={},cookie='')=>fetch(url+'/api/'+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(method==='GET'?{}:{'Content-Type':'application/json','X-Syntagma-Request':'1'})},...(method==='GET'?{}:{body:JSON.stringify(body)})});
+ const login=async name=>{const r=await req('login','POST',{name,password});assert.equal(r.status,200);return r.headers.get('set-cookie').split(';')[0];};
+ assert.equal((await req('admin/prototypes')).status,401);let admin=await login('admin');
+ assert.equal((await req('admin/users','POST',{name:'viewer',role:'VIEWER',password},admin)).status,200);const viewer=await login('viewer');
+ assert.equal((await req('admin/prototypes','GET',{},viewer)).status,403);
+ const p={name:'Planlayıcı',role:'planner',provider:'demo',department:'Strateji',instructions:'Hedefleri sırala.'};
+ assert.equal((await req('admin/prototypes','POST',p,viewer)).status,403);
+ for(const invalid of [{...p,provider:'unknown'},{...p,memory:'no'},{...p,instructions:'token=secret'},{...p,name:''}])assert.equal((await req('admin/prototypes','POST',invalid,admin)).status,400);
+ const created=await req('admin/prototypes','POST',p,admin);assert.equal(created.status,201);const {id}=await created.json();
+ assert.equal((await (await req('admin/prototypes','GET',{},admin)).json()).some(x=>x.id===id),true);
+ assert.equal((await req('admin/prototypes/'+id,'GET',{},admin)).status,200);
+ assert.equal((await req('admin/prototypes/'+id+'/versions','POST',{...p,expectedVersion:0},admin)).status,409);
+ assert.equal((await req('admin/prototypes/'+id+'/versions','POST',{...p,name:'Yeni',expectedVersion:1},admin)).status,201);
+ assert.equal((await req('admin/prototypes/'+id+'/versions','POST',{...p,expectedVersion:1},admin)).status,409);
+ assert.equal((await req('admin/prototypes/'+id+'/archive','POST',{},admin)).status,200);
+ assert.equal((await req('admin/prototypes/'+id+'/versions','POST',{...p,expectedVersion:2},admin)).status,409);
+ assert.equal((await req('admin/prototypes?officeId=bad','GET',{},admin)).status,400);
+ const officeCreated=await req('admin/offices','POST',{name:'Other'},admin);assert.equal(officeCreated.status,201);
+ const otherOffice=(await officeCreated.json()).id;
+ assert.equal((await req('admin/prototypes?officeId='+otherOffice,'GET',{},admin)).status,409);
+ assert.equal((await req('admin/prototypes','POST',{...p,officeId:otherOffice},admin)).status,409);
+ await stop();await start();admin=await login('admin');const detail=await (await req('admin/prototypes/'+id,'GET',{},admin)).json();assert.equal(detail.status,'archived');assert.deepEqual(detail.versions.map(x=>x.name),['Planlayıcı','Yeni']);
+ assert.equal(calls,0);const db=new DatabaseSync(file,{readOnly:true});assert.equal(db.prepare('SELECT count(*) n FROM jobs').get().n,0);assert.equal(db.prepare('SELECT count(*) n FROM audit WHERE action LIKE ?').get('prototype.%').n,3);check(db);db.close();
+});
