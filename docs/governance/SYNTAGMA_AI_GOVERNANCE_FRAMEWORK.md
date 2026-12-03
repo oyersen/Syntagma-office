@@ -2,7 +2,7 @@
 
 > **Belge Statüsü:** Ortak Yönetim Çerçevesi (`docs/project-governance` dalı)  
 > **Tekil Kaynak İlkesi:** Bu belge `docs/DECISIONS.md`, `docs/DEVELOPMENT_RULES.md`, `docs/ZERO_COST_DEVELOPMENT.md`, `SYNTAGMA_PROJECT_DIRECTOR_PLAYBOOK.md` (`PLAYBOOK`) ve `SYNTAGMA_AGENT_MANAGEMENT.md` (`AGENT_MGMT`) içindeki onaylı kuralları **tekrar etmez**, referanslar ve eksik mekanizmaları tamamlar.  
-> **Etiketleme:** `[ONAYLI]` yürürlükteki kuralları; `[ÖNERİ — PO Onayı Bekler]` yeni politika/yaptırım önerilerini gösterir.
+> **Etiketleme:** `[ONAYLI]` yürürlükteki ve ürün sahibi tarafından onaylanmış kuralları gösterir.
 
 ---
 
@@ -26,20 +26,24 @@
 | 6 | **Decision Protocol** | `[ONAYLI]` `PLAYBOOK` §3, `DECISIONS.md` | Rutin operasyonel karar: **Director**; Kritik mimari/güvenlik/vizyon: **Chief AI Architect**; Kapsam/maliyet/lisans/merge/yayın: **Ürün Sahibi**. |
 | 7 | **Resource Policy** | `[ONAYLI]` `ZERO_COST_DEVELOPMENT.md`, `CONTEXT` §7 | Sıfır ek maliyet (`ADR-010`), dar okuma kapsamı (token tasarrufu), canlı çağrı kotası ve `90s` timeout sınırları korunur. |
 | 8 | **Knowledge Management** | `[ONAYLI]` `docs/governance/README.md`, `DEVELOPMENT_RULES.md` | GitHub tekil bilgi kaynağıdır; resmi `docs/*.md` ile `docs/governance/*` rolü ayrılır; SHA ve başarısız QA kayıtları silinmez. |
-| 9 | **Performance & CAPA** | `[ONAYLI]` `AGENT_MGMT` §1–3 + `[ÖNERİ — PO Onayı Bekler]` | 100 puanlık değerlendirme + 5 adımlı müdahale uygulanır. **Eksik tamamlanan:** Bölüm 3'teki *Protokol İhlali & Düzeltici Faaliyet (CAPA)* mekanizması (Director hataları dahil). |
+| 9 | **Performance & CAPA** | `[ONAYLI]` `AGENT_MGMT` §1–3 + Bölüm 3 (PO Onaylı) | 100 puanlık değerlendirme, 5 adımlı müdahale ve Bölüm 3'teki *Protokol İhlali & Düzeltici/Önleyici Faaliyet (CAPA)* mekanizması (Director hataları dahil) uygulanır. |
 | 10 | **Change Management** | `[ONAYLI]` `PLAYBOOK` §4, §5, §7 | Dal başına tek yazıcı, `git ls-remote` + expected-head fast-forward, ayrı `docs/*` dalı ve `D-MO-06` yedekli migration kuralı. |
 
 ---
 
-## 3. Protokol İhlali ve Düzeltici Faaliyet (CAPA) `[ÖNERİ — PO Onayı Bekler]`
+## 3. Protokol İhlali ve Düzeltici / Önleyici Faaliyet (CAPA) `[ONAYLI — Ürün Sahibi Onaylı]`
+
+> **Değişmez Kurallar:** Director dahil tüm ajanlar protokollere tabidir. İyi niyetli hata bildirimi cezalandırılmaz; amaç organizasyonun öğrenmesi ve gelişmesidir. **Kanıt bulunmadan ihlal veya başarılı düzeltme kaydı oluşturulmaz.**
 
 Yönetim hataları (Director dahil) ve ajan ihlalleri izlenebilir kayıt altına alınır:
 
 | Seviye | Örnek İhlal | Zorunlu Düzeltici Faaliyet |
 |---|---|---|
-| **Hafif (L1)** | Eksik dönüş şablonu, 120 kelime aşımı, eksik yol formatı | Tek seferlik hedefli uyarı + şablon düzeltmesi; puan/süreç kaydına işlenir. |
-| **Orta (L2)** | Eksik Task Contract ile görev verme (Director), kanıt okumadan kabul eğilimi, kapsam taşması | `REVISION_REQUIRED` kararı + kök neden notu; Director hatasıysa `AGENT_MGMT` §3 öz denetim kaydına eklenir ve şablon sıkılaştırılır. |
-| **Kritik (L3)** | Yetkisiz kod/Git/merge işlemi, `ADR-010` maliyet/güvenlik ihlali, bağımsız QA'yı atlama, sahte/ölçülmemiş kanıt | İşlem **derhal `BLOCKED`**; kirli değişiklik izole edilir, olay Ürün Sahibi ve Chief AI Architect'e eskale edilir. |
+| **Hafif (L1)** | Eksik dönüş şablonu, 120 kelime aşımı, eksik yol formatı | Tek seferlik hedefli uyarı + şablon düzeltmesi; **tekrarlanan ihlallerde** yalnız uyarı değil zorunlu önleyici faaliyet uygulanır. |
+| **Orta (L2)** | Eksik Task Contract ile görev verme (Director), kanıt okumadan kabul eğilimi, kapsam taşması | `REVISION_REQUIRED` kararı + kök neden ve önleyici faaliyet; **Director kendi L2 ihlallerini kayıt altına alır ve kapatma işlemi bağımsız olarak doğrulanır.** |
+| **Kritik (L3)** | Yetkisiz kod/Git/merge işlemi, `ADR-010` maliyet/güvenlik ihlali, bağımsız QA'yı atlama, kanıtsız ihlal/düzeltme kaydı | İşlem **derhal `BLOCKED`**; kirli değişiklik izole edilir. **L3 ihlalleri yalnız yetkili bağımsız inceleme ve gerekli ürün sahibi onayıyla kapatılabilir.** |
+
+
 
 ---
 
