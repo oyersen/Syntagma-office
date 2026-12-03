@@ -18,3 +18,5 @@
 - Sıradaki: PR #22 bağımsız QA, I-003/I-004 gerçek Windows portable/ACL kabulü, I-012 kullanıcı makinesi kurtarma, I-014 ürün lisansı için sahip kararı. Ancak tüm kapılar geçince ayrı sürüm kararı.
 - Engeller: tam checkout/bağımlılık ve tarayıcı ortamı geçmişte eksik; Windows kullanıcı testi yapılmadı; gerçek sağlayıcı/CLI doğrulanmadı. QA otomasyonu bağımsız ve salt okunur; saatlik. Actions kapalı kullanıcı bildirimi, eski kuyruk bağımsız doğrulanmadı.
 - Maliyet: ADR-010. Hiçbir gerçek model çağrısı, hosted CI, merge/yayın yok.
+
+- AQE-10 (2026-12-03): PR #23 dalında tüm zorunlu teslimat ID'lerini örnekleyen uzman prompt'u ve sınırlı güvenli SQL tip whitelist'i geliştirildi. Validator ve FK/sözleşme kalite kapıları gevşetilmedi; hedefli 25/25. Kaynak `63888b4c72442a1ffc3ba7e8e85b2b5cb4546ba5` üzerinde exact-head izole Linux `npm run qa:local` **geçti**: Node v24.22.3, syntax **148/0**, Node **267/267**, setup/ci-beta-smoke ve Chromium **8/8** (`qa-reports/run-uiDOpx/report.json`); v2 WebGL 55,7 sn. Gerçek Ollama, Windows ve bağımsız QA kabulü yapılmadı; PR #21/#22 ve RC2 yayın kapıları değişmez.

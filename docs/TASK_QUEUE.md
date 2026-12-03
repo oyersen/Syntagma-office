@@ -39,6 +39,7 @@ Release hedefli AQE PR #23 incelemeye açık; RC2 henüz merge edilmediğinden b
 | QA-023-02 | Kodlama ve yerel tam QA geçti; bağımsız QA bekliyor | `50de0dd`: sürüm/bağımlılık/stale, bütçe içinde yenileme ve ikinci denetim kapısı; Inspector ayrımı |
 | AQE-08 | Kodlama ve Linux tam QA geçti; Antigravity kabulü açık | `7b05b6c`: tek tam JSON fence/ham JSON, şema kapıları ve SHA-256 normalizasyon geçmişi |
 | AQE-09 | Kodlama ve Linux tam QA geçti; Antigravity kabulü açık | `7b05b6c`: Ollama yalnız yapılandırılmış AQE çağrısında JSON modu; profil aktarımı, sınırlı hata akışı |
+| AQE-10 | Kodlama ve exact-head Linux QA geçti; bağımsız/gerçek kabul açık | `63888b4`: çoklu zorunlu teslimat prompt örneği ve sınırlı SQL tip whitelist'i; hedefli 25/25, tam Node 267/267 ve Chromium 8/8. AQE-11/PW-01 ayrı paket. |
 | LOCAL-QA-001 | Linux tam QA geçti; Windows kabulü bekliyor | `7b05b6c`: `realpathSync.native`, kanonik sınır ve symlink; gerçek Windows 8.3 ile üç başarısız koşu yeniden çalıştırılmalı |
 
 ## F-019 — bütünleşik beta sertleştirme (PR #23)
@@ -51,3 +52,5 @@ Release hedefli AQE PR #23 incelemeye açık; RC2 henüz merge edilmediğinden b
 | F-019.4 | Yetkisiz 401, viewer yazma 403, sahip iptali, admin dashboard ve paylaşılan okuma doğrulandı | Tenant izolasyonu bu beta kapsamında yok |
 | F-019.5 | Sentetik AQE SQLite backup/verify/ayrı restore; kayıtlar eşleşti, kaynak ve mevcut hedef korunuyor | Gerçek kullanıcı verisi/Windows recovery kabulü ayrı |
 | QA-023-03 (P2) | Runtime 90 sn varsayılan çağrı sınırı korunarak geç sağlayıcı yanıtı yok sayıldı; hedefli 13/13 ve kaynak `a217111` tam yerel QA 264/264 Node, 8/8 Chromium geçti | Bağımsız yeniden inceleme, Windows/Ollama kabulü |
+
+Kaynak `63888b4c72442a1ffc3ba7e8e85b2b5cb4546ba5` üzerinde exact-head izole Linux `npm run qa:local` **geçti**: Node v24.22.3, syntax **148/0**, Node **267/267**, setup/ci-beta-smoke ve Chromium **8/8** (`qa-reports/run-uiDOpx/report.json`); v2 WebGL 55,7 sn. Gerçek Ollama, Windows ve bağımsız QA kabulü yapılmadı; PR #21/#22 ve RC2 yayın kapıları değişmez.

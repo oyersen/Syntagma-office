@@ -40,3 +40,9 @@ Yerel kanıt: kaynak `9c56e85639b4dd520fb7bf48b5d3b0ace9902d5b` üzerinde syntax
 QA-023-01/02 kaynak `50de0ddecd97335a3fca9383e471616a2d6db4f3` üzerinde hedefli 26/26 ve temiz exact-head tam yerel QA (syntax 146/0, Node 251/251, Chromium 8/8) geçti; `qa-reports/run-Anf3IY/report.json`. Bağımsız QA ve gerçek Ollama kabulü bekliyor.
 
 AQE-08/09 ve LOCAL-QA-001 kaynak `7b05b6cecb2048ce674dfb185429e21b9a3b76fd` üzerinde hedefli 58/58 ve temiz Linux exact-head tam QA geçti: syntax 147/0, Node 259/259, setup/beta smoke, Chromium 8/8; `qa-reports/run-pP93Gy/report.json`. Gerçek Ollama/Windows 8.3 kabulü yapılmadı.
+
+## AQE-10 — teslimat zarfı kapsamı ve güvenli SQL tipleri (2026-12-03)
+
+`workerPrompt`, her uzmanın `own.map(d => d.id)` listesindeki **tüm** zorunlu ID'leri birer kez içeren JSON zarfı örneği üretir. `validateDeliverables` eksik, mükerrer ve beklenmeyen ID'leri eskisi gibi reddeder; geçersiz model çıktısı `validator.result` (`ok:false`) ve sınırlı revizyon çözmezse `needs_review` olur. İş gönderiminde geçersiz Task Contract'ın HTTP 422 reddi ayrı kapıdır. `sqlCheck` statik whitelist'i `DATETIME`, `TIMESTAMP`, `DATE`, `BOOLEAN`, `VARCHAR` ve yalnız 1–65535 arası ondalık `VARCHAR(N)` için genişledi. Tırnak/yorum, CREATE TABLE dışı DDL, bozuk uzunluk/parantez, eksik tablo ve tam sıralı PRIMARY KEY/UNIQUE olmayan FK reddi değişmedi. SQL çalıştırılmadı; bu tiplerin SQLite davranışı veya SQL semantiği onaylanmış sayılmaz.
+
+Kaynak `63888b4c72442a1ffc3ba7e8e85b2b5cb4546ba5` üzerinde exact-head izole Linux `npm run qa:local` **geçti**: Node v24.22.3, syntax **148/0**, Node **267/267**, setup/ci-beta-smoke ve Chromium **8/8** (`qa-reports/run-uiDOpx/report.json`); v2 WebGL 55,7 sn. Gerçek Ollama, Windows ve bağımsız QA kabulü yapılmadı; PR #21/#22 ve RC2 yayın kapıları değişmez.
