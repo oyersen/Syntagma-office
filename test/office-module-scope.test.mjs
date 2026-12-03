@@ -81,7 +81,7 @@ test('MO-06 v5 backup to separate v6 target migrates canonical relations, rollba
  assert.equal(sha(file),hash);
  assert.notEqual(result.destination,file);
 
- let db=openDb(result.destination);
+ let db=openDb(result.destination,{moduleFixture:true});
  assert.equal(db.prepare('PRAGMA user_version').get().user_version,OFFICE_MODULE_VERSION);
  verifyOfficeModuleScope(db);
  for(const table of preserved){
@@ -300,14 +300,14 @@ test('MO-06 HTTP routes isolated by officeId, RBAC 403 enforced, archived 409, M
  assert.equal((await req('admin/mcp/presets/'+presetB+'?officeId=default','DELETE',{},adminCookie)).status,404);
  assert.equal((await req('admin/execution?officeId='+officeB,'GET',{},adminCookie)).status,200);
 
- // MO-07 routes and dashboard isolation stay closed/409 in second office.
+ // Global admin routes stay 409 in second office; cross-office jobs return 404.
  for(const [route,method,body] of [
-  ['project-tasks/'+taskB+'/run','POST',{expectedJob:null}],
-  ['project-tasks/'+taskB+'/accept','POST',{job:jobDefId,confirm:true,confirmDemo:true}],
-  ['jobs','POST',{title:'Kapalı',agents:[agentB]}],
-  ['jobs/'+jobDefId,'GET',{}],
-  ['jobs/'+jobDefId+'/cancel','POST',{}],
-  ['admin/dashboard','GET',{}],
+  // Unlocked in MO-07 (task run/accept, jobs, admin/dashboard).
+
+
+
+
+
   ['admin/users','GET',{}],
   ['admin/audit','GET',{}],
   ['admin/usage','GET',{}]
@@ -334,7 +334,7 @@ test('MO-06 HTTP routes isolated by officeId, RBAC 403 enforced, archived 409, M
  assert.equal(reloadedProjects[0].tasks[0].id,taskB);
  assert.equal(calls,1); // ONLY the 1 default demo job ran! Zero calls on officeB!
  const inspect=new DatabaseSync(file,{readOnly:true});
- verifyOfficeModuleScope(inspect);
+ verifyOfficeModuleScope(inspect,{expectedVersion:7});
  assert.ok(inspect.prepare('SELECT count(*) AS n FROM audit WHERE office_id=?').get(officeB).n>=6);
  inspect.close();
 });

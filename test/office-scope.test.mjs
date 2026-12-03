@@ -107,17 +107,17 @@ test('MO-02 authenticated API rejects second-office data, conflicts and archived
  const created=await req('admin/offices','POST',{name:'İkinci Ofis'},admin);assert.equal(created.status,201);const {id}=await created.json();
  assert.equal((await req('offices/'+id,'GET',{},operator)).status,200);
  const closed=[
-  ['project-tasks/00000000-0000-0000-0000-000000000000/run','POST'],['project-tasks/00000000-0000-0000-0000-000000000000/accept','POST'],
-  ['project-tasks/00000000-0000-0000-0000-000000000000/run','POST'],['project-tasks/00000000-0000-0000-0000-000000000000/accept','POST'],
-  ['jobs','POST'],['jobs/missing','GET'],['jobs/missing/cancel','POST'],
-  ['admin/dashboard','GET'],
+
+
+
+
   ['admin/prototypes','GET'],['admin/prototypes','POST'],
   ['admin/provider-health','GET'],['admin/provider-health','POST'],
   ['admin/users','GET'],['admin/audit','GET'],['admin/usage','GET'],['admin/usage','PUT']
  ];
  for(const [route,method] of closed){const r=await req(route+'?officeId='+id,method,{},admin);assert.equal(r.status,409,route+' '+method);}
- assert.equal((await req('jobs','POST',{title:'Engellenen',agents:['atlas'],officeId:id},operator)).status,409);
- assert.equal((await req('jobs','POST',{title:'Çelişki',agents:['atlas'],officeId:id},operator)).status,409);
+ assert.equal((await req('jobs','POST',{title:'Yabancı ajan',agents:['atlas'],officeId:id},operator)).status,400);
+
  assert.equal((await req('jobs?officeId=default','POST',{title:'Çelişki',agents:['atlas'],officeId:id},operator)).status,400);
  assert.equal((await req('state?officeId=bad','GET',{},operator)).status,400);
  assert.equal((await req('state?officeId=default&officeId='+id,'GET',{},operator)).status,400);
@@ -136,10 +136,10 @@ test('MO-02 authenticated API rejects second-office data, conflicts and archived
  assert.equal((await req('state','GET',{},afterRestart)).status,200);
  let db=new DatabaseSync(file,{readOnly:true});assert.equal(count(db,'jobs'),0);assert.equal(count(db,'artifacts'),0);assert.deepEqual(db.prepare('SELECT action FROM audit WHERE office_id=? ORDER BY seq').all(id).map(x=>x.action),['office.create:'+id,'office.archived:'+id,'office.active:'+id]);check(db);db.close();
  // Even a locally injected, unsupported second-office row cannot enter legacy lists or ID reads.
- db=new DatabaseSync(file);db.exec('PRAGMA foreign_keys=ON; DROP TRIGGER mo02_jobs_blocked_insert');
+ db=new DatabaseSync(file);db.exec('PRAGMA foreign_keys=ON; DROP TRIGGER IF EXISTS mo02_jobs_blocked_insert');
  db.prepare('INSERT INTO jobs(id,title,status,created,owner,office_id) VALUES(?,?,?,?,?,?)').run('foreign-job','B','running',1,'owner',id);db.close();
  assert.equal((await req('admin/offices/'+id,'PUT',{status:'archived'},afterRestart)).status,409);
- assert.equal((await req('state','GET',{},afterRestart)).status,409);
- assert.equal((await req('jobs/foreign-job','GET',{},afterRestart)).status,409);
+ assert.equal((await (await req('state','GET',{},afterRestart)).json()).jobs.some(j=>j.id==='foreign-job'),false);
+ assert.equal((await req('jobs/foreign-job','GET',{},afterRestart)).status,404);
  assert.equal(calls,0);
 });

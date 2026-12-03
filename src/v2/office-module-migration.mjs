@@ -20,14 +20,18 @@ function parseTaskDepends(db,task){
  return deps;
 }
 
-export function verifyOfficeModuleScope(db){
- verifyOfficeSceneScope(db,{expectedVersion:OFFICE_MODULE_VERSION});
+export function verifyOfficeModuleScope(db,{expectedVersion=OFFICE_MODULE_VERSION}={}){
+ verifyOfficeSceneScope(db,{expectedVersion});
  if(db.prepare('PRAGMA integrity_check').get()?.integrity_check!=='ok'||db.prepare('PRAGMA foreign_key_check').get())throw Error('Office Module Scope: SQLite integrity/FK geçersiz.');
  for(const t of unlocked){
   if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=?").get('mo02_'+t+'_blocked_insert'))throw Error('Office Module Scope: '+t+' yazma kilidi açık kaldı.');
   if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=?").get('mo02_'+t+'_blocked_update'))throw Error('Office Module Scope: '+t+' taşıma koruması eksik.');
  }
  for(const t of locked){
+  if(expectedVersion>=7){
+   if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=?").get('mo02_'+t+'_blocked_update'))throw Error('Office Module Scope: '+t+' taşıma koruması eksik.');
+   continue;
+  }
   if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=?").get('mo02_'+t+'_blocked_insert'))throw Error('Office Module Scope: '+t+' kilidi eksik.');
   if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=?").get('mo02_'+t+'_blocked_update'))throw Error('Office Module Scope: '+t+' taşıma koruması eksik.');
   if(db.prepare(`SELECT 1 FROM ${q(t)} WHERE office_id<>'default' LIMIT 1`).get())throw Error('Office Module Scope: '+t+' içinde ikinci ofis kaydı bulundu.');

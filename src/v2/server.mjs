@@ -84,7 +84,7 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
 
 
 
-   if(path==='/api/state'&&method==='GET'){const isDefault=office.id==='default';return send(200,{...snapshot(db,office.id),companies:companySnapshot(db,office.id),active:isDefault?workforce.active:null,queued:isDefault?workforce.queued:0,cancelling:isDefault?workforce.cancelling:null,providers:providers.list(),tools:integrations.catalog(office.id),researchGrants:research.list(office.id),memories:memory.metadata(office.id),mcpChoices:mcp.choices(office.id),executionChoices:execution.choices(office.id)});}
+   if(path==='/api/state'&&method==='GET'){return send(200,{...snapshot(db,office.id),companies:companySnapshot(db,office.id),active:workforce.activeOffice===office.id?workforce.active:null,queued:workforce.queued,cancelling:workforce.activeOffice===office.id?workforce.cancelling:null,providers:providers.list(),tools:integrations.catalog(office.id),researchGrants:research.list(office.id),memories:memory.metadata(office.id),mcpChoices:mcp.choices(office.id),executionChoices:execution.choices(office.id)});}
    if(path==='/api/projects'&&method==='GET')return send(200,projects.list(office.id));
    if(path==='/api/projects'&&method==='POST')return send(201,projects.create(body,user,office.id));
 
@@ -141,24 +141,24 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(/^\/api\/admin\/memory\/[a-f0-9-]{36}$/.test(path)){const id=path.split('/').at(-1);if(method==='PUT')return send(200,memory.save(body,user,id,office.id));if(method==='DELETE'){memory.remove(id,body.version,user,office.id);return send(200,{ok:true});}}
    if(path==='/api/admin/research'&&method==='PUT')return send(200,research.setGrant(body,user,office.id));
    if(path==='/api/admin/integrations'&&method==='PUT'){integrations.setEnabled(body.enabled,user,office.id);return send(200,integrations.catalog(office.id));}
-   // MO-07 and global admin paths remain closed for second offices.
-   if(office.id!=='default')throw fail(409,'İkinci ofis veri yolları henüz kapalı.');
+   // MO-07 workforce, AQE, Inspector and dashboard routes scoped by office_id.
+
 
 
 
 
 
    const taskRoute=/^\/api\/project-tasks\/([a-f0-9-]{36})\/(run|accept)$/.exec(path);
-   if(taskRoute&&method==='POST'){if(taskRoute[2]==='accept')return send(200,projects.accept(taskRoute[1],body,user));const plan=projects.prepare(taskRoute[1],body,user);const {id,done}=workforce.submit(plan.body,user,plan,office.id);done.catch(()=>console.error('Workflow persistence error'));return send(202,{id});}
+   if(taskRoute&&method==='POST'){if(taskRoute[2]==='accept')return send(200,projects.accept(taskRoute[1],body,user,office.id));const plan=projects.prepare(taskRoute[1],body,user,office.id);const {id,done}=workforce.submit(plan.body,user,plan,office.id);done.catch(()=>console.error('Workflow persistence error'));return send(202,{id});}
 
 
 
 
 
 
-   if(method==='GET'&&/^\/api\/jobs\/[a-zA-Z0-9-]+$/.test(path)){const id=path.split('/').at(-1),job=db.prepare('SELECT * FROM jobs WHERE id=?').get(id);if(!job)throw fail(404,'Görev yok.');const stored=db.prepare('SELECT contract FROM job_contracts WHERE job=?').get(id);return send(200,{job,contract:stored?JSON.parse(stored.contract):null,events:db.prepare('SELECT * FROM events WHERE job=? ORDER BY seq').all(id),usage:db.prepare('SELECT agent,provider,status,input_tokens,output_tokens,created,finished FROM usage_log WHERE job=? ORDER BY created').all(id),profiles:db.prepare('SELECT position,agent_id,office_id,prototype_id,prototype_version,name,role,provider,department,desk,room_id,company_id,profile_revision FROM job_agent_snapshots WHERE job=? ORDER BY position').all(id)});}
+   if(method==='GET'&&/^\/api\/jobs\/[a-zA-Z0-9-]+$/.test(path)){const id=path.split('/').at(-1),job=db.prepare('SELECT * FROM jobs WHERE id=? AND office_id=?').get(id,office.id);if(!job)throw fail(404,'Görev yok.');const stored=db.prepare('SELECT contract FROM job_contracts WHERE job=? AND office_id=?').get(id,office.id);return send(200,{job,contract:stored?JSON.parse(stored.contract):null,events:db.prepare('SELECT * FROM events WHERE job=? AND office_id=? ORDER BY seq').all(id,office.id),usage:db.prepare('SELECT agent,provider,status,input_tokens,output_tokens,created,finished FROM usage_log WHERE job=? AND office_id=? ORDER BY created').all(id,office.id),profiles:db.prepare('SELECT position,agent_id,office_id,prototype_id,prototype_version,name,role,provider,department,desk,room_id,company_id,profile_revision FROM job_agent_snapshots WHERE job=? AND office_id=? ORDER BY position').all(id,office.id)});}
    if(method==='POST'&&/^\/api\/jobs\/[a-zA-Z0-9-]+\/cancel$/.test(path)){
-    if(user.role==='VIEWER')throw fail(403,'Yazma yetkisi yok.');const id=path.split('/')[3],status=workforce.cancel(id,user);audit(db,user.id,'cancel:'+id);return send(200,{status});
+    if(user.role==='VIEWER')throw fail(403,'Yazma yetkisi yok.');const id=path.split('/')[3],status=workforce.cancel(id,user,office.id);audit(db,user.id,'cancel:'+id,office.id);return send(200,{status});
    }
    if(path==='/api/jobs'&&method==='POST'){
     if(user.role==='VIEWER')throw fail(403,'Yazma yetkisi yok.');const {id,done}=workforce.submit(body,user,null,office.id);done.catch(()=>console.error('Workflow persistence error'));audit(db,user.id,'job:'+id,office.id);return send(202,{id});
@@ -166,7 +166,8 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(!path.startsWith('/api/admin/'))throw fail(404,'Bulunamadı.');
    if(user.role!=='ADMIN')throw fail(403,'Admin yetkisi gerekli.');
    if(path==='/api/admin/dashboard'&&method==='GET'){const days=new URL(req.url,'http://localhost').searchParams.get('days')??'7';if(!['7','30'].includes(days))throw fail(400,'Rapor aralığı 7 veya 30 gün olmalı.');return send(200,dashboard(db,Number(days),undefined,office.id));}
-   if(path==='/api/admin/users'&&method==='GET')return send(200,db.prepare('SELECT id,name,role FROM users').all());
+
+   if(office.id!=='default')throw fail(409,'İkinci ofis veri yolları henüz kapalı.');if(path==='/api/admin/users'&&method==='GET')return send(200,db.prepare('SELECT id,name,role FROM users').all());
    if(path==='/api/admin/audit'&&method==='GET')return send(200,db.prepare('SELECT * FROM audit ORDER BY seq DESC LIMIT 100').all());
 
 

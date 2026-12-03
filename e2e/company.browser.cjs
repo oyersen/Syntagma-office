@@ -14,7 +14,7 @@ test('company template preview, explicit installation and autonomous preset',asy
  await page.locator('[data-view=tasks]').click();await page.locator('#joblist details').first().locator('summary').click();await expect(page.locator('.workflow-inspector')).toContainText('Task Contract');await expect(page.locator('.workflow-inspector')).toContainText('CEO planı');await expect(page.locator('.workflow-inspector')).toContainText('Token ve yanıt süreleri');
  expect(errors).toEqual([]);
 });
-test('MO-05 office switcher destroys WebGL scene cleanly and isolates company, layout and locks across offices',async({page})=>{
+test('MO-05–07 office switcher destroys WebGL scene cleanly and isolates company, layout, modules, AQE, Inspector and dashboard across offices',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width:1440,height:1000});await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
  await page.locator('#username').fill('admin');await page.locator('#password').fill('test-only-company-password-123');await page.locator('#loginform button').click();
@@ -63,14 +63,32 @@ test('MO-05 office switcher destroys WebGL scene cleanly and isolates company, l
  await expect(page.locator('#adminbody h2')).toContainText('Agent Memory');
  await expect(page.locator('#notice')).toHaveText('');
 
+ await page.locator('[data-view=company]').click();
+ await page.getByRole('button',{name:'Bu ekiple görev oluştur'}).click();
+ await expect(page.locator('#jobmode')).toHaveValue('autonomous');
+ await expect(page.locator('#pickagents .selected')).toHaveCount(4);
+ await page.locator('#runjob').click();
+ await expect(page.locator('#timeline')).toContainText('Simülasyon tamamlandı.',{timeout:30000});
+ await page.locator('[data-view=tasks]').click();
+ await expect(page.locator('#joblist details')).toHaveCount(1);
+ await page.locator('#joblist details').first().locator('summary').click();
+ await expect(page.locator('.workflow-inspector')).toContainText('Task Contract');
+ await expect(page.locator('.workflow-inspector')).toContainText('CEO planı');
+ await expect(page.locator('.workflow-inspector')).toContainText('Token ve yanıt süreleri');
  await page.locator('[data-view=dashboard]').click();
- await expect(page.locator('#notice')).toContainText('İkinci ofis veri yolları henüz kapalı.',{timeout:10000});
+ await expect(page.locator('#adminbody .dashboard-table tbody tr')).toHaveCount(4,{timeout:10000});
+ await expect(page.locator('#notice')).toHaveText('');
 
  await page.locator('#officeselect').selectOption('default');
  await expect(page.locator('#officebadge')).toHaveAttribute('data-office-id','default');
  await expect.poll(()=>page.evaluate(()=>{const c=document.querySelector('#world canvas');return Boolean(c&&c!==window.__secondCanvas);}),{timeout:15000}).toBe(true);
  await page.locator('[data-view=office]').click();
  await expect(page.locator('#labels .avatar-label')).toHaveCount(7,{timeout:15000});
+ await page.locator('[data-view=tasks]').click();
+ await expect(page.locator('#joblist details')).toHaveCount(1);
+ await page.locator('[data-view=dashboard]').click();
+ await expect(page.locator('#adminbody .dashboard-table tbody tr')).toHaveCount(7,{timeout:10000});
+ await expect(page.locator('#notice')).toHaveText('');
  await page.locator('[data-view=integrations]').click();
  await expect(page.locator('[data-tool="workspace.export"]')).toContainText('Etkinleştir');
  await page.locator('[data-view=office]').click();

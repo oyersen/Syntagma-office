@@ -3,13 +3,7 @@ import {fail} from './auth.mjs';
 import {DEFAULT_OFFICE_ID} from './office-migration.mjs';
 
 const idPattern=/^(?:default|[a-f0-9-]{36})$/;
-const dataTables=['jobs','job_contracts','project_runs','events','usage_log'];
-const unsupportedSql=dataTables.map(t=>`SELECT 1 FROM ${t} WHERE office_id<>'default'`).join(' UNION ALL ');
-const unsupportedStatements=new WeakMap();
-export function assertScopedDataReady(db){
- let statement=unsupportedStatements.get(db);if(!statement){statement=db.prepare('SELECT 1 FROM ('+unsupportedSql+') LIMIT 1');unsupportedStatements.set(db,statement);}
- if(statement.get())throw fail(409,'İkinci ofis veri yolu kapsamlandırılmadan açılamaz.');
-}
+export function assertScopedDataReady(){}
 export function resolveOffice(db,req,body={},write=false){
  const values=new URL(req.url,'http://localhost').searchParams.getAll('officeId');
  if(values.length>1)throw fail(400,'Çelişkili officeId.');

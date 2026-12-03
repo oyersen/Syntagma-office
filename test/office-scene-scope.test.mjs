@@ -265,11 +265,11 @@ test('MO-05 HTTP scene CRUD, isolated /api/state, company install, archived writ
  ])assert.equal((await req(route+'?officeId='+officeB,method,body,adminCookie)).status,409,route);
  assert.equal((await req('admin/offices/'+officeB,'PUT',{status:'active'},adminCookie)).status,200);
 
- // MO-07 and global admin routes stay 409-locked for officeB.
+ // Global admin routes stay 409-locked for explicit second-office officeId.
  for(const [route,method] of [
-  ['project-tasks/00000000-0000-0000-0000-000000000000/run','POST'],['project-tasks/00000000-0000-0000-0000-000000000000/accept','POST'],['jobs','POST'],['admin/dashboard','GET'],
+  // MO-07 routes unlocked per office; global admin routes stay 409.
   ['admin/usage','GET'],['admin/usage','PUT'],['admin/prototypes','GET'],['admin/prototypes','POST'],
-  ['jobs/missing','GET'],['jobs/missing/cancel','POST'],
+
   ['admin/provider-health','POST'],['admin/users','GET'],['admin/audit','GET']
  ])assert.equal((await req(route+'?officeId='+officeB,method,{},adminCookie)).status,409,route+' '+method);
 
@@ -281,6 +281,6 @@ test('MO-05 HTTP scene CRUD, isolated /api/state, company install, archived writ
  assert.equal(calls,0);
  const inspect=new DatabaseSync(file,{readOnly:true});
  assert.equal(inspect.prepare("SELECT count(*) AS n FROM audit WHERE office_id=? AND action LIKE 'company.install:%'").get(officeB).n,1);
- verifyOfficeSceneScope(inspect,{expectedVersion:6});
+ verifyOfficeSceneScope(inspect,{expectedVersion:7});
  inspect.close();
 });
