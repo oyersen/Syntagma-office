@@ -125,3 +125,6 @@ Bu bölüm ADR-014 entegrasyonu sırasındaki tarihsel öneri kaydıdır. Ürün
 - Markdown bağlantıları, ID ve SHA tutarlılığını kontrol et. Ürün kodu, paket, veri, CI ve release ayarları değişmesin. Yeni tam QA çalıştırmadıysan belirt; önceki kanıtı yeni ürün testi olarak sunma.
 
 **Devir teslim ölçütü:** Yeni bir geliştirici bu belgeler ve depo erişimiyle sohbet geçmişini okumadan ürünün ne olduğunu, ne olmadığını, neyin kabul edildiğini, nelerin beklediğini ve sıradaki görevi açıklayabilmelidir. Bu yeterlilik ayrıca doğrulanmalıdır.
+
+## 10. Model Hub gelecek fazı (ADR-016)
+F-024 Model Hub / AI Resource Management [MODEL_HUB.md](MODEL_HUB.md) belgesinde resmi gelecek hedef olarak kayıtlıdır. Dinamik puan ve kullanıcıya ait ücretli kaynak desteği ürün vizyonudur; geliştirme ve testte sıfır ek ücret, varsayılan kapalı canlı/ücretli bağlantı, açık onay ve güvenlik sınırları değişmez. Bu plan aktif F-020 görevini genişletmez; teknik tasarım ve başlatma sırası ayrıca belirlenir. Devir teslimde F-024 ve kanıta dayalı puanlama/secret/kota sınırları korunmalıdır.

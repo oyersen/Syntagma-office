@@ -55,3 +55,6 @@ MO-01 gerçek eski dosyada otomatik açılış migration'ı yapmaz; doğrulanmı
 MO-02 (2026-12-03): v2 `office_id`/bileşik FK, merkezi resolver ve ofis metadata yaşam döngüsü geliştirildi. Kapsamlandırılmamış ikinci-ofis veri API'leri veritabanı ve sunucuda kapalıdır; tam ikinci-ofis 3D/şirket/ajan/proje/AQE/hafıza akışları MO-03–07'deki bağımlılıkları bekler. Mevcut v1 için doğrulanmış ayrı backup → ayrı v2 hedef → manuel cutover gerekir. Exact-head Linux QA ve bağımsız kabul ayrı kapıdır; beta release kapsamı değişmez.
 
 MO-03 (2026-12-03): ADR-015 D-MO-03 uyarınca v3 immutable prototype registry, legacy ajan başına v1 eşleme, ADMIN yönetim API/audit ve doğrulanmış ayrı hedefli migration geliştirildi. Mevcut ajan etkin profili ve geçmişi değişmez; MO-04 instance oluşturma/uygulama, ikinci ofis ürün yolları, bağımsız QA ve gerçek veri cutover açıktır.
+
+### F-024 — Model Hub / AI Resource Management (gelecek faz)
+[MODEL_HUB.md](MODEL_HUB.md), ADR-016: MH-01–07 dinamik katalog, güvenli bağlantılar, ücretsiz/abonelik/ücretli kaynakların açık yetkiyle yönetimi, kota ve kullanım, güncel uzmanlık benchmark'ları ve model önerisi. F-020 ve beta kabulü devam eder; F-021 ile kesin uygulama sırası daha sonra kararlaştırılır. Bu kayıt gelecek kapsamın belgelendirilmesidir; aktif geliştirme görevi, canlı servis, maliyet veya yayın yetkisi değildir.

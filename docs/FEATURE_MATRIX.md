@@ -27,5 +27,6 @@ I-009 belge eşlemesi (PR #23, kaynak `0acc0c1`): [REQUIREMENTS.md](REQUIREMENTS
 | F-021 | Tam Workflow Studio, paralel/hibrit DAG, yönetici opsiyonelliği | H | — | Bekliyor | VISION.md; mevcut sıralı delegasyon kapsamı aşılmalı |
 | F-022 | Ticari tenant/ölçek, lisans ve dağıtım (F07,F10) | H | — | Bekliyor | ROADMAP.md; yerel beta dışı, ödeme/CI eski hedefi ADR-010'a tabi |
 | F-023 | Agent Quality Engine (AQE-01–09) | P | T | Bekliyor | AGENT_QUALITY_ENGINE.md; AQE-08/09 kaynak `7b05b6c` Linux tam QA geçti; gerçek Ollama/Windows/bağımsız QA bekliyor |
+| F-024 | Model Hub / AI Resource Management | H | — | Bekliyor | MODEL_HUB.md, ADR-016; dinamik katalog ve puanlama, güvenli bağlantı, kota/ücret ve model önerisi gelecek hedef; mevcut F-004/F-012 adaptör/atama alt kapsamı ayrı. |
 ## İzleme
 Yeni gereksinime yeni ID ver; mevcut ID'yi yeniden kullanma. K/P/H ve T yalnız envanter; TEST_MATRIX.md kesin kanıtları, KNOWN_ISSUES.md açık boşlukları taşır. Birleşik kabul olmadan hiçbir satır nihai kabul olarak işaretlenmez.
