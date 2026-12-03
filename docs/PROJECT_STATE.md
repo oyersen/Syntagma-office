@@ -20,3 +20,7 @@
 - Maliyet: ADR-010. Hiçbir gerçek model çağrısı, hosted CI, merge/yayın yok.
 
 - AQE-10 (2026-12-03): PR #23 dalında tüm zorunlu teslimat ID'lerini örnekleyen uzman prompt'u ve sınırlı güvenli SQL tip whitelist'i geliştirildi. Validator ve FK/sözleşme kalite kapıları gevşetilmedi; hedefli 25/25. Kaynak `63888b4c72442a1ffc3ba7e8e85b2b5cb4546ba5` üzerinde exact-head izole Linux `npm run qa:local` **geçti**: Node v24.22.3, syntax **148/0**, Node **267/267**, setup/ci-beta-smoke ve Chromium **8/8** (`qa-reports/run-uiDOpx/report.json`); v2 WebGL 55,7 sn. Gerçek Ollama, Windows ve bağımsız QA kabulü yapılmadı; PR #21/#22 ve RC2 yayın kapıları değişmez.
+
+## AQE-11 durumu (2026-12-03)
+
+`feature/agent-quality-engine` PR #23: ortak manuel `N + 2` / otonom `2N - 1` bütçe, ikinci denetim rezervi ve canlı kota submit/pump/çağrı kontrolü kodlandı. Kaynak `57eb1454877a3236292133b0696cba29db7863da` exact-head Linux QA **PASS**: Node v24.22.3, syntax **150/0**, Node **273/273**, setup/beta smoke, Chromium **8/8**; `qa-reports/run-NownrR/report.json`. İlk kaynak `a549869` QA Node **271/273** ile **FAIL**; diğer kapılar ve Chromium 8/8 geçti; `qa-reports/run-1fnXhD/report.json` korunur. Gerçek Ollama, Windows, bağımsız QA ve yayın kabulü açık; PW-01 ve çoklu ofis ayrı kapsam.

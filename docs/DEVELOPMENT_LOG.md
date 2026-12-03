@@ -32,3 +32,9 @@ Yeni kayıtlar tarih, HEAD/parent, özellik ID, değişiklik, kanıt, engel ve s
 | 2026-12-02 | I-009 / ADR-014; parent `0acc0c1` | ARCHITECTURE v2 kaynak/akış/yaşam döngüsü, REQUIREMENTS tarihsel ID ve F-001–023 eşlemesi, ROADMAP durum ayrımı; FEATURE_MATRIX/TEST_MATRIX ile 23/23 güncel ve 10/10 tarihsel ID, yerel bağlantı, dört Mermaid fence kontrolü geçti. İlk kontrol tarihsel Mermaid'i saymadı; kontrol düzeltildi. Yalnız Markdown; ürün QA tekrar çalıştırılmadı. Windows/Ollama/bağımsız kabul açık. |
 | 2026-12-03 | AQE-10 kaynak `63888b4`; parent `ccf1366` | Çoklu teslimat ID prompt'u ve DATE/DATETIME/TIMESTAMP/BOOLEAN/VARCHAR(N) statik whitelist; hedefli ilk 23/24 kırmızı, düzeltme sonrası 25/25. Exact-head syntax 148/0, Node 267/267, setup/smoke ve Chromium 8/8 (`run-uiDOpx`). SQL çalıştırılmadı; bağımsız/Ollama/Windows kabulü açık. |
 Eski sohbetin tam dökümü mevcut olmadığı için geçmişe ilişkin eksik ayrıntılar tahmin edilmemiştir.
+
+## AQE-11 (2026-12-03)
+
+- Beklenen yerel ve remote taban `0462c7d` doğrulandı. İlk hedefli **34/38** eski beklentilerle kırmızı, düzeltme sonrası **40/40**.
+- Kaynak `a549869` ilk exact-head QA Node **271/273** başarısız; rapor korunur. İki eski entegrasyon testi yeni submit 429 ve sıfır kayıt sözleşmesine uyarlandı; hedefli **13/13**.
+- Kaynak `57eb1454877a3236292133b0696cba29db7863da` exact-head Linux QA **PASS**: Node v24.22.3, syntax **150/0**, Node **273/273**, setup/beta smoke, Chromium **8/8**; `qa-reports/run-NownrR/report.json`. İlk kaynak `a549869` QA Node **271/273** ile **FAIL**; diğer kapılar ve Chromium 8/8 geçti; `qa-reports/run-1fnXhD/report.json` korunur. Kaynak sonrası yalnız belge/kanıt commit'i; gerçek model, Windows ve bağımsız kabul açık.
