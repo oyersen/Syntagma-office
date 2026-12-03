@@ -32,7 +32,7 @@ function records(db){
 }
 test('MO-02 v1 backup and separate v2 migration preserve history, restart, FK and idempotency',async t=>{
  const f=fixture(t);records(f.db);const originalColumns=columns(f.db),oldRows=rows(f.db,originalColumns);f.db.close();const sourceHash=digest(f.file);
- assert.throws(()=>openDb(f.file),/ayrı hedefe Agent Prototype migration/);
+ assert.throws(()=>openDb(f.file),/ayrı hedefe Agent Instance migration/);
  const r=await migrateOfficeScopeFile(f.file,join(f.dir,'backup'),join(f.dir,'recovered'));
  assert.equal((await verifyBackup(r.bundle)).sha256,r.backupSha256);
  const db=openDb(r.destination,{scopeFixture:true});verifyOfficeScope(db);check(db);

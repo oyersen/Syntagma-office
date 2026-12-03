@@ -16,6 +16,7 @@ import {createMemory} from './memory.mjs';
 import {createResearch} from './github-research.mjs';
 import {createIntegrations} from './integrations.mjs';
 import {createAgentPrototypes} from './agent-prototypes.mjs';
+import {createAgentInstances} from './agent-instances.mjs';
 import {createOperations} from './operations.mjs';
 import {createWorkforce} from './workforce.mjs';
 import {createProviders} from '../providers.mjs';
@@ -49,7 +50,7 @@ const staticFiles={
  '/vendor/three.module.js':['node_modules/three/build/three.module.js','text/javascript'], '/vendor/three.core.js':['node_modules/three/build/three.core.js','text/javascript']
 };
 export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,providers=createProviders(env),delay=1000,researchRequest=fetch,mcpRequest=fetch,executionRunner}={}){
- const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const health=createProviderHealth(providers),auth=createAuth(db),operations=createOperations(db),integrations=createIntegrations(db),research=createResearch(db,researchRequest),memory=createMemory(db),mcp=createMcp(db,env,mcpRequest),execution=createExecution(db,env,executionRunner),projects=createProjects(db),prototypes=createAgentPrototypes(db,providers),workforce=createWorkforce(db,providers,{delay,operations,integrations,research,memory,mcp,execution});
+ const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const health=createProviderHealth(providers),auth=createAuth(db),operations=createOperations(db),integrations=createIntegrations(db),research=createResearch(db,researchRequest),memory=createMemory(db),mcp=createMcp(db,env,mcpRequest),execution=createExecution(db,env,executionRunner),projects=createProjects(db),prototypes=createAgentPrototypes(db,providers),workforce=createWorkforce(db,providers,{delay,operations,integrations,research,memory,mcp,execution}),instances=createAgentInstances(db,providers,{isBusy:()=>Boolean(workforce.active||workforce.queued)});
  const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
@@ -95,7 +96,7 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
     const file=integrations.download(path.split('/').at(-1),user);
     res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="'+file.filename+'"','Content-Length':file.content.length,'X-Artifact-SHA256':file.sha256});return res.end(file.content);
    }
-   if(method==='GET'&&/^\/api\/jobs\/[a-zA-Z0-9-]+$/.test(path)){const id=path.split('/').at(-1),job=db.prepare('SELECT * FROM jobs WHERE id=?').get(id);if(!job)throw fail(404,'Görev yok.');const stored=db.prepare('SELECT contract FROM job_contracts WHERE job=?').get(id);return send(200,{job,contract:stored?JSON.parse(stored.contract):null,events:db.prepare('SELECT * FROM events WHERE job=? ORDER BY seq').all(id),usage:db.prepare('SELECT agent,provider,status,input_tokens,output_tokens,created,finished FROM usage_log WHERE job=? ORDER BY created').all(id)});}
+   if(method==='GET'&&/^\/api\/jobs\/[a-zA-Z0-9-]+$/.test(path)){const id=path.split('/').at(-1),job=db.prepare('SELECT * FROM jobs WHERE id=?').get(id);if(!job)throw fail(404,'Görev yok.');const stored=db.prepare('SELECT contract FROM job_contracts WHERE job=?').get(id);return send(200,{job,contract:stored?JSON.parse(stored.contract):null,events:db.prepare('SELECT * FROM events WHERE job=? ORDER BY seq').all(id),usage:db.prepare('SELECT agent,provider,status,input_tokens,output_tokens,created,finished FROM usage_log WHERE job=? ORDER BY created').all(id),profiles:db.prepare('SELECT position,agent_id,office_id,prototype_id,prototype_version,name,role,provider,department,desk,room_id,company_id,profile_revision FROM job_agent_snapshots WHERE job=? ORDER BY position').all(id)});}
    if(method==='POST'&&/^\/api\/jobs\/[a-zA-Z0-9-]+\/cancel$/.test(path)){
     if(user.role==='VIEWER')throw fail(403,'Yazma yetkisi yok.');const id=path.split('/')[3],status=workforce.cancel(id,user);audit(db,user.id,'cancel:'+id);return send(200,{status});
    }
@@ -125,10 +126,17 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(path==='/api/admin/usage'&&method==='PUT'){operations.setLimit(body.dailyLiveLimit);audit(db,user.id,'usage-limit:'+body.dailyLiveLimit);return send(200,operations.summary());}
    if(path==='/api/admin/company/templates'&&method==='GET')return send(200,templates());
    if(path==='/api/admin/prototypes'&&method==='GET')return send(200,prototypes.list(user));
+   if(path==='/api/admin/instances'&&method==='GET')return send(200,instances.list(user,office.id));
+   const instanceDetail=/^\/api\/admin\/instances\/([a-zA-Z0-9-]+)$/.exec(path);
+   if(instanceDetail&&method==='GET')return send(200,instances.detail(instanceDetail[1],user,office.id));
    const prototypeDetail=/^\/api\/admin\/prototypes\/([a-zA-Z0-9:-]+)$/.exec(path);
    if(prototypeDetail&&method==='GET')return send(200,prototypes.detail(prototypeDetail[1],user));
    if(workforce.active||workforce.queued)throw fail(409,'Aktif görev sırasında yapı değiştirilemez.');
    if(path==='/api/admin/prototypes'&&method==='POST')return send(201,prototypes.create(body,user));
+   if(path==='/api/admin/instances'&&method==='POST')return send(201,instances.create(body,user,office.id));
+   if(instanceDetail&&method==='PUT')return send(200,instances.edit(instanceDetail[1],body,user,office.id));
+   const instanceApply=/^\/api\/admin\/instances\/([a-zA-Z0-9-]+)\/apply$/.exec(path);
+   if(instanceApply&&method==='POST')return send(200,instances.apply(instanceApply[1],body,user,office.id));
    const prototypeAction=/^\/api\/admin\/prototypes\/([a-zA-Z0-9:-]+)\/(versions|archive)$/.exec(path);
    if(prototypeAction&&method==='POST')return send(prototypeAction[2]==='versions'?201:200,prototypeAction[2]==='versions'?prototypes.revise(prototypeAction[1],body,user):prototypes.archive(prototypeAction[1],user));
    if(path==='/api/admin/company/preview'&&method==='POST')return send(200,previewCompany(db,body));

@@ -29,15 +29,15 @@ function historical(db){
 }
 test('MO-03 verified backup and separate v3 recovery map each legacy agent once without rewriting history',async t=>{
  const f=source(t);historical(f.db);const agents=oldAgentRows(f.db),history=recordRows(f.db);f.db.close();const sourceHash=sha(f.file);
- assert.throws(()=>openDb(f.file),/ayrı hedefe Agent Prototype migration/);
+ assert.throws(()=>openDb(f.file),/ayrı hedefe Agent Instance migration/);
  const r=await migrateAgentPrototypeFile(f.file,join(f.dir,'backup'),join(f.dir,'recovered'));
  assert.equal((await verifyBackup(r.bundle)).sha256,r.backupSha256);assert.equal(sha(f.file),sourceHash);
  const legacy=new DatabaseSync(f.file,{readOnly:true});assert.equal(legacy.prepare('PRAGMA user_version').get().user_version,2);legacy.close();
- let db=openDb(r.destination);verifyAgentPrototypes(db);check(db);assert.equal(db.prepare('PRAGMA user_version').get().user_version,3);
+ let db=openDb(r.destination,{prototypeFixture:true});verifyAgentPrototypes(db);check(db);assert.equal(db.prepare('PRAGMA user_version').get().user_version,3);
  assert.deepEqual(oldAgentRows(db),agents);assert.deepEqual(recordRows(db),history);
  assert.equal(db.prepare('SELECT count(*) n FROM agent_prototypes').get().n,agents.length);
  for(const agent of agents){const row=db.prepare('SELECT a.prototype_id,a.prototype_version,v.name,v.default_role,v.default_provider,v.default_department,v.instructions FROM agents a JOIN agent_prototype_versions v ON v.prototype_id=a.prototype_id AND v.version=a.prototype_version WHERE a.id=?').get(agent.id);assert.deepEqual({...row},{prototype_id:'agent:'+agent.id,prototype_version:1,name:agent.name,default_role:agent.role,default_provider:agent.provider,default_department:agent.department,instructions:''});}
- assert.equal(migrateAgentPrototypes(db),false);db.close();db=openDb(r.destination);verifyAgentPrototypes(db);assert.deepEqual(recordRows(db),history);db.close();
+ assert.equal(migrateAgentPrototypes(db),false);db.close();db=openDb(r.destination,{prototypeFixture:true});verifyAgentPrototypes(db);assert.deepEqual(recordRows(db),history);db.close();
 });
 test('MO-03 transaction rollback, partial schema and repeated migration fail safely',t=>{
  const f=source(t);const before=oldAgentRows(f.db);
@@ -47,7 +47,7 @@ test('MO-03 transaction rollback, partial schema and repeated migration fail saf
  assert.equal(migrateAgentPrototypes(f.db),true);assert.equal(migrateAgentPrototypes(f.db),false);verifyAgentPrototypes(f.db);f.db.close();
 });
 test('MO-03 immutable versions and pinned agent profile survive revision and legacy agent creation',t=>{
- const db=openDb(':memory:');t.after(()=>db.close());let calls=0;
+ const db=openDb(':memory:',{prototypeFixture:true});t.after(()=>db.close());let calls=0;
  const providers={list:()=>[{id:'demo'}],run:async()=>{calls++;throw Error('model çağrısı yok');}};
  const service=createAgentPrototypes(db,providers),admin={id:'admin',role:'ADMIN'},viewer={id:'viewer',role:'VIEWER'};
  const before=db.prepare("SELECT name,role,provider,department,prototype_id,prototype_version FROM agents WHERE id='atlas'").get();

@@ -4,11 +4,12 @@ import {dirname} from 'node:path';
 import {migrateOfficeRegistry,verifyOfficeRegistry} from './office-migration.mjs';
 import {migrateOfficeScope,verifyOfficeScope} from './office-scope-migration.mjs';
 import {migrateAgentPrototypes,verifyAgentPrototypes} from './agent-prototype-migration.mjs';
-export function openDb(path,{legacyFixture=false,scopeFixture=false}={}){
+import {migrateAgentInstances,verifyAgentInstances} from './agent-instance-migration.mjs';
+export function openDb(path,{legacyFixture=false,scopeFixture=false,prototypeFixture=false}={}){
  const existing=path!==':memory:'&&existsSync(path);
  if(path!==':memory:')mkdirSync(dirname(path),{recursive:true,mode:0o700});
  const db=new DatabaseSync(path);
- if(existing){try{if(legacyFixture)verifyOfficeRegistry(db);else if(scopeFixture)verifyOfficeScope(db);else verifyAgentPrototypes(db);}catch(e){db.close();throw Error('Mevcut SQLite dosyası açılamadı: doğrulanmış yedek ve ayrı hedefe Agent Prototype migration veya onarım gerekli. '+e.message);}}
+ if(existing){try{if(legacyFixture)verifyOfficeRegistry(db);else if(scopeFixture)verifyOfficeScope(db);else if(prototypeFixture)verifyAgentPrototypes(db);else verifyAgentInstances(db);}catch(e){db.close();throw Error('Mevcut SQLite dosyası açılamadı: doğrulanmış yedek ve ayrı hedefe Agent Instance migration veya onarım gerekli. '+e.message);}}
  db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;
  CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, name TEXT UNIQUE NOT NULL COLLATE NOCASE, password TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('ADMIN','OPERATOR','VIEWER')));
  CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
@@ -54,7 +55,7 @@ export function openDb(path,{legacyFixture=false,scopeFixture=false}={}){
    db.prepare("INSERT INTO meta VALUES('seeded','1')").run();db.exec('COMMIT');
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
- if(!existing)try{migrateOfficeRegistry(db);if(!legacyFixture){migrateOfficeScope(db);if(!scopeFixture)migrateAgentPrototypes(db);}}catch(e){db.close();throw e;}
+ if(!existing)try{migrateOfficeRegistry(db);if(!legacyFixture){migrateOfficeScope(db);if(!scopeFixture){migrateAgentPrototypes(db);if(!prototypeFixture)migrateAgentInstances(db);}}}catch(e){db.close();throw e;}
  db.prepare("UPDATE jobs SET status='interrupted' WHERE status IN ('running','queued')").run();
  db.prepare("UPDATE usage_log SET status='interrupted' WHERE status='started'").run();
  db.prepare("UPDATE mcp_runs SET status='interrupted' WHERE status='started'").run();
@@ -62,7 +63,7 @@ export function openDb(path,{legacyFixture=false,scopeFixture=false}={}){
  return db;
 }
 export function snapshot(db){return {
- agents:db.prepare('SELECT * FROM agents ORDER BY rowid').all(),
+ agents:db.prepare('SELECT id,name,role,provider,desk,department,office_id,prototype_id,prototype_version,room_id,profile_revision FROM agents ORDER BY rowid').all(),
  objects:db.prepare('SELECT * FROM objects ORDER BY rowid').all(),
  rooms:db.prepare('SELECT * FROM rooms ORDER BY rowid').all(),
  jobs:db.prepare('SELECT * FROM jobs ORDER BY created DESC LIMIT 50').all(),

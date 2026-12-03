@@ -6,11 +6,11 @@ export const legacyPrototypeId=agentId=>'agent:'+agentId;
 const q=s=>'"'+s+'"';
 const digest=(db,table,columns)=>createHash('sha256').update(JSON.stringify(db.prepare(`SELECT ${columns.map(q).join(',')} FROM ${q(table)} ORDER BY rowid`).all())).digest('hex');
 
-export function verifyAgentPrototypes(db){
- verifyOfficeScope(db,{expectedVersion:PROTOTYPE_SCHEMA_VERSION});
+export function verifyAgentPrototypes(db,{expectedVersion=PROTOTYPE_SCHEMA_VERSION}={}){
+ verifyOfficeScope(db,{expectedVersion});
  if(db.prepare('PRAGMA integrity_check').get()?.integrity_check!=='ok'||db.prepare('PRAGMA foreign_key_check').get())throw Error('Agent Prototype: SQLite integrity/FK geçersiz.');
  for(const name of ['agent_prototypes','agent_prototype_versions','agent_prototype_bindings'])if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name))throw Error('Agent Prototype: kayıt tablosu eksik.');
- for(const name of ['prototype_version_immutable_update','prototype_version_immutable_delete','prototype_version_next','prototype_identity_immutable','prototype_no_delete','prototype_current_guard','prototype_archive_guard','prototype_agent_legacy_insert','prototype_agent_link_update','prototype_agent_link_insert','prototype_agent_pinned'])if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=?").get(name))throw Error('Agent Prototype: koruma trigger eksik.');
+ for(const name of ['prototype_version_immutable_update','prototype_version_immutable_delete','prototype_version_next','prototype_identity_immutable','prototype_no_delete','prototype_current_guard','prototype_archive_guard','prototype_agent_legacy_insert','prototype_agent_link_update','prototype_agent_link_insert',...(expectedVersion===PROTOTYPE_SCHEMA_VERSION?['prototype_agent_pinned']:[])])if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=?").get(name))throw Error('Agent Prototype: koruma trigger eksik.');
  if(db.prepare(`SELECT 1 FROM agents a LEFT JOIN agent_prototype_bindings b ON b.agent_id=a.id AND b.prototype_id=a.prototype_id AND b.version=a.prototype_version WHERE b.agent_id IS NULL LIMIT 1`).get())throw Error('Agent Prototype: ajan referansı eksik.');
  if(db.prepare('SELECT 1 FROM agent_prototype_bindings b LEFT JOIN agents a ON a.id=b.agent_id WHERE a.id IS NULL LIMIT 1').get())throw Error('Agent Prototype: artık bağ kaydı.');
  if(db.prepare('SELECT 1 FROM agent_prototypes p LEFT JOIN agent_prototype_versions v ON v.prototype_id=p.id AND v.version=p.current_version WHERE v.prototype_id IS NULL LIMIT 1').get())throw Error('Agent Prototype: geçerli sürüm eksik.');
