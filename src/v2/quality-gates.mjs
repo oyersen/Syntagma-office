@@ -17,10 +17,11 @@ function sqlCheck(source,requiredTables){
    if(key){const cols=names(key[2]);if(/^PRIMARY/i.test(key[1])){if(primary)throw error('SQL birden fazla PRIMARY KEY içeriyor.');primary=true;}keys.push(cols);continue;}
    const fk=/^FOREIGN\s+KEY\s*\(([^()]+)\)\s+REFERENCES\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^()]+)\)$/i.exec(part);
    if(fk){const from=names(fk[1]),target=names(fk[3]);if(from.length!==target.length)throw error('SQL yabancı anahtar sütun sayısı uyuşmuyor.');refs.push({from:name,columns:from,to:fk[2].toLowerCase(),target});continue;}
-   const column=/^([A-Za-z_][A-Za-z0-9_]*)\s+(INTEGER|INT|TEXT|REAL|BLOB|NUMERIC)(.*)$/i.exec(part);
+   const column=/^([A-Za-z_][A-Za-z0-9_]*)\s+(INTEGER|INT|TEXT|REAL|BLOB|NUMERIC|DATETIME|TIMESTAMP|DATE|BOOLEAN|VARCHAR(?:\(([1-9][0-9]{0,4})\))?)(?=\s|$)(.*)$/i.exec(part);
    if(!column)throw error('Desteklenmeyen SQL sütun tanımı.');
+   if(column[3]&&Number(column[3])>65535)throw error('VARCHAR uzunluğu geçersiz.');
    const col=column[1].toLowerCase();if(columns.has(col))throw error('SQL sütunu tekrarlı.');columns.add(col);
-   let rest=column[3].trim(),unique=false,pk=false,notNull=false,reference=false;
+   let rest=column[4].trim(),unique=false,pk=false,notNull=false,reference=false;
    while(rest){
     let m;
     if((m=/^PRIMARY\s+KEY\b/i.exec(rest))){if(primary||pk)throw error('SQL birden fazla PRIMARY KEY içeriyor.');primary=pk=true;keys.push([col]);}

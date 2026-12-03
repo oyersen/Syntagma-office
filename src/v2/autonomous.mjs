@@ -30,7 +30,8 @@ export async function runAutonomous({title,agents,invoke,event,pause,contract:gi
  const artifacts=[];
  function workerPrompt(a,step,feedback=''){
   const own=contract.deliverables.filter(d=>d.agentId===a.id).map(({agentId,...d})=>d);
-  return 'Ana hedef: '+title+'\nAlt görev: '+step.task+'\nKullanıcı amacı: '+contract.purpose+'\nGereksinimler: '+JSON.stringify(contract.requirements)+'\nKabul kriterleri: '+JSON.stringify(contract.acceptanceCriteria)+(contract.explicit?'\nYalnızca JSON teslimat zarfı döndür: {"deliverables":[{"id":"teslimat-id","content":"içerik"}]}. Sana ait teslimatlar: '+JSON.stringify(own):'')+(feedback?'\nDenetim geri bildirimi: '+feedback:'');
+  const ids=own.map(d=>d.id),example={deliverables:ids.map(id=>({id,content:'somut içerik'}))};
+  return 'Ana hedef: '+title+'\nAlt görev: '+step.task+'\nKullanıcı amacı: '+contract.purpose+'\nGereksinimler: '+JSON.stringify(contract.requirements)+'\nKabul kriterleri: '+JSON.stringify(contract.acceptanceCriteria)+(contract.explicit?'\nYalnızca JSON teslimat zarfı döndür: '+JSON.stringify(example)+'. Zorunlu teslimat ID’lerinin tamamını tam birer kez kullan: '+JSON.stringify(ids)+'. Her content alanına kendi biçiminde somut içeriği yaz. Sana ait teslimatlar: '+JSON.stringify(own):'')+(feedback?'\nDenetim geri bildirimi: '+feedback:'');
  }
  function validate(item){try{item.deliverables=validateDeliverables(item.output,contract,item.agentId);item.failure=null;event('validator.result',item.agentId,null,JSON.stringify({version:item.version,ok:true,results:item.deliverables.map(({id,format,check})=>({id,format,check}))}));}catch(e){item.deliverables=null;item.failure=e.message;event('validator.result',item.agentId,null,JSON.stringify({version:item.version,ok:false,reason:e.message,criteria:contract.acceptanceCriteria}));}}
  const dependencies=before=>demo?{}:Object.fromEntries(before.map(a=>[a.agentId,a.version]));
