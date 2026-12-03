@@ -84,7 +84,8 @@ test('MO-04 task profile snapshot is immutable across apply, restart and busy wo
  db.prepare("INSERT INTO objects(id,type,name,x,z,rotation) VALUES('d4','desk','D4',9,0,0)").run();const agent=instances.create({prototypeId:proto,prototypeVersion:1,desk:'d4'},admin).id;
  let release;const run=()=>new Promise(r=>{release=r;});const wf=createWorkforce(db,{ready:()=>true,run:async()=>{await run();return '[SİMÜLASYON] çıktı';}},{delay:0});
  const job=wf.submit({title:'Sentetik',agents:[agent]},admin);await new Promise(r=>setTimeout(r,15));
- assert.throws(()=>createAgentInstances(db,providers,{isBusy:()=>Boolean(wf.active||wf.queued)}).edit(agent,{expectedRevision:1,name:'Yeni'},admin),{status:409});
+ assert.throws(()=>instances.edit(agent,{expectedRevision:1,name:'Yeni'},admin),{status:409});
+ assert.throws(()=>instances.apply(agent,{expectedRevision:1,expectedPrototypeVersion:1,targetVersion:2},admin),{status:409});
  const first={...db.prepare('SELECT * FROM job_agent_snapshots WHERE job=?').get(job.id)};assert.equal(first.instructions,'İlk talimat');
  release();await job.done;
  prototypes.revise(proto,{name:'Yeni Mimar',role:'planner',provider:'demo',department:'Plan',instructions:'Sonraki talimat',expectedVersion:1},admin);

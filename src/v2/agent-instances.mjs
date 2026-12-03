@@ -6,7 +6,7 @@ const instruction=value=>{if(typeof value!=='string'||Buffer.byteLength(value,'u
 
 export function createAgentInstances(db,providers,{isBusy=()=>false}={}){
  const admin=user=>{if(user?.role!=='ADMIN')throw fail(403,'Admin yetkisi gerekli.');};
- const available=()=>{if(isBusy())throw fail(409,'Aktif görev sırasında ajan profili değiştirilemez.');};
+ const available=id=>{if(isBusy()||(id&&db.prepare("SELECT 1 FROM job_agent_snapshots s JOIN jobs j ON j.id=s.job WHERE s.agent_id=? AND j.status IN ('queued','running') LIMIT 1").get(id)))throw fail(409,'Aktif görev sırasında ajan profili değiştirilemez.');};
  const audit=(user,action,office)=>db.prepare('INSERT INTO audit(actor,action,created,office_id) VALUES(?,?,?,?)').run(user.id,action,Date.now(),office);
  const get=(id,office)=>{const row=db.prepare('SELECT * FROM agents WHERE id=? AND office_id=?').get(id,office);if(!row)throw fail(404,'Instance yok.');return row;};
  const office=id=>{const row=db.prepare('SELECT status FROM offices WHERE id=?').get(id);if(!row)throw fail(404,'Ofis yok.');if(row.status!=='active')throw fail(409,'Arşivlenmiş ofis salt okunur.');};
@@ -37,7 +37,7 @@ export function createAgentInstances(db,providers,{isBusy=()=>false}={}){
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
  function edit(id,body,user,officeId='default'){
-  admin(user);available();office(officeId);const old=get(id,officeId);
+  admin(user);available(id);office(officeId);const old=get(id,officeId);
   if(!body||typeof body!=='object'||Object.keys(body).some(k=>!['expectedRevision','name','role','provider','department','instructions','desk','roomId','companyId','companyTitle','companyBrief'].includes(k)))throw fail(400,'Instance alanları geçersiz.');
   if(body.expectedRevision!==old.profile_revision)throw fail(409,'Instance profili değişti.');
   const p=profile(body,old),deskId=body.desk===undefined?old.desk:clean(body.desk,80,'Masa'),roomId=body.roomId===undefined?old.room_id:body.roomId;
@@ -52,7 +52,7 @@ export function createAgentInstances(db,providers,{isBusy=()=>false}={}){
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
  function apply(id,body,user,officeId='default'){
-  admin(user);available();office(officeId);const old=get(id,officeId);
+  admin(user);available(id);office(officeId);const old=get(id,officeId);
   if(!body||typeof body!=='object'||Object.keys(body).some(k=>!['expectedRevision','expectedPrototypeVersion','targetVersion'].includes(k))||!Number.isSafeInteger(body.targetVersion))throw fail(400,'Sürüm uygulama alanları geçersiz.');
   if(body.expectedRevision!==old.profile_revision||body.expectedPrototypeVersion!==old.prototype_version)throw fail(409,'Instance profili veya sürümü değişti.');
   const target=version(old.prototype_id,body.targetVersion);if(target.status!=='active'||target.version<=old.prototype_version||target.version!==target.current_version)throw fail(409,'Uygulanabilir yeni prototip sürümü yok.');
