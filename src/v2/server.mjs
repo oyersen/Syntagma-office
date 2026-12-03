@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {openDb,snapshot,audit} from './db.mjs';
-import {resolveOffice,officeCatalog,createOffice,setOfficeStatus,assertScopedDataReady} from './office-scope.mjs';
+import {resolveOffice,officeCatalog,officeSchema,createOffice,setOfficeStatus,assertScopedDataReady} from './office-scope.mjs';
 import {createAuth,initialize,fail} from './auth.mjs';
 import {validateLocalRequest,validateJsonRequest} from './request-policy.mjs';
 import {saveObject,saveRoom,saveAgent,createUser,updateUser,remove} from './registry.mjs';
@@ -82,7 +82,7 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    // Other-office data paths are withheld until MO-03–07 can scope every module.
    if(office.id!=='default')throw fail(409,'İkinci ofis veri yolları henüz kapalı.');
    assertScopedDataReady(db);
-   if(path==='/api/state'&&method==='GET')return send(200,{...snapshot(db),companies:companySnapshot(db),active:workforce.active,queued:workforce.queued,cancelling:workforce.cancelling,providers:providers.list(),tools:integrations.catalog(),researchGrants:research.list(),memories:memory.metadata(),mcpChoices:mcp.choices(),executionChoices:execution.choices()});
+   if(path==='/api/state'&&method==='GET')return send(200,{...snapshot(db),companies:companySnapshot(db),active:workforce.active,queued:workforce.queued,cancelling:workforce.cancelling,providers:providers.list(),tools:integrations.catalog(),researchGrants:research.list(),memories:memory.metadata(),mcpChoices:mcp.choices(),executionChoices:execution.choices(),schema:officeSchema(office.office)});
    if(path==='/api/projects'&&method==='GET')return send(200,projects.list());
    if(path==='/api/projects'&&method==='POST')return send(201,projects.create(body,user));
    const projectRoute=/^\/api\/projects\/([a-f0-9-]{36})\/(tasks|documents)$/.exec(path);
