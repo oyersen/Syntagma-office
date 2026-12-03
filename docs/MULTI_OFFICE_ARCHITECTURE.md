@@ -154,11 +154,11 @@ MO-01 aracı v0→v1 için ayrı yedek/hedef üretir. MO-02 aracı v1→v2 için
 | MO-05 | Şirket/oda/mobilya/3D ofis seçimi ve kapasite kapsamı geliştirildi | MO-02 + MO-04; son kaynak `20c4e21` exact-head tam `qa:local` **12/12** geçti (`qa-reports/run-p3aiwW/report.json`); önceki `36c0ae5` (`run-T0lyMJ`) RBAC ek kontrolü ile yenilendi; bağımsız QA ve MO-06/07 açık. |
 | MO-06 | Proje/görev/belge/hafıza/Integration Hub ve MCP/Execution kapsamı geliştirildi | MO-02 + MO-04; kaynak `bec9c2a` exact-head tam `qa:local` **12/12** geçti (`qa-reports/run-g7Z5vg/report.json`); bağımsız QA ve MO-07 açık. |
 | MO-07 | AQE/Inspector/dashboard ve iş yaşam döngüsü kapsamı geliştirildi (`office-workforce-migration.mjs` v7, `jobs`/`job_contracts`/`project_runs`/`events`/`usage_log`, `/api/jobs*`, `/api/project-tasks/*/run|accept`, `/api/admin/dashboard`, global bütçe/kuyruk ve `activeOffice` koruması) | MO-04 + MO-06; kaynak `c104cbb` exact-head tam `qa:local` **12/12** geçti (`qa-reports/run-zUem3s/report.json`); bağımsız QA ve MO-08 açık. |
-| MO-08 | Bütünleşik migration, recovery ve release kabul kanıtı | MO-01–07; sentetik/gerçek cihaz ayrı, tam Linux/Windows QA ve bağımsız QA. Ürün sahibi kabulü ayrıca gerekir. |
+| MO-08 | Bütünleşik migration (`v0→v7` zinciri), v7 `tools/recovery-drill.mjs` ve `MO-P1..P4`/`MO-N1..N3` bütünleşik kabul paketi tamamlandı | MO-01–07; kaynak `34399c4` exact-head `qa:local` **12/12** geçti (`qa-reports/run-ltb5zM/report.json`); **Independent QA** ve **Ürün Sahibi** kabulü açık. |
 
 MO-01 registry ve MO-02 şema/resolver/kapalı ikinci-ofis güvenlik sınırı kodlandı. MO-04 instance altyapısı, MO-05–08 gerçek ikinci-ofis iş akışları ve kabul taslağıdır. F-021 orkestrasyon biçimi değişmez.
 
-## 7. Pozitif ve negatif kabul senaryoları (MO-01/02/03/04 sentetik kısmı test edildi; kalanlar açık)
+## 7. Pozitif ve negatif kabul senaryoları (MO-01–08 sentetik/HTTP/migration/recovery test edildi; Independent QA, Ürün Sahibi kabulü, gerçek Ollama ve cutover açık)
 
 | ID | Beklenen kanıt |
 |---|---|
