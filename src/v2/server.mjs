@@ -85,6 +85,7 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
 
 
    if(path==='/api/state'&&method==='GET'){const isDefault=office.id==='default';return send(200,{...snapshot(db,office.id),companies:companySnapshot(db,office.id),active:isDefault?workforce.active:null,queued:isDefault?workforce.queued:0,cancelling:isDefault?workforce.cancelling:null,providers:providers.list(),tools:isDefault?integrations.catalog():[],researchGrants:isDefault?research.list():[],memories:isDefault?memory.metadata():[],mcpChoices:isDefault?mcp.choices():[],executionChoices:isDefault?execution.choices():[]});}
+   if(path.startsWith('/api/admin/')&&user.role!=='ADMIN')throw fail(403,'Admin yetkisi gerekli.');
    if(path==='/api/admin/company/templates'&&method==='GET')return send(200,templates());
    if(path==='/api/admin/instances'&&method==='GET')return send(200,instances.list(user,office.id));
    const instanceDetail=/^\/api\/admin\/instances\/([a-zA-Z0-9-]+)$/.exec(path);

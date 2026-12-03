@@ -187,7 +187,8 @@ test('MO-05 HTTP scene CRUD, isolated /api/state, company install, archived writ
 
  const adminCookie=await login('admin');
  assert.equal((await req('admin/users','POST',{name:'viewer',role:'VIEWER',password},adminCookie)).status,200);
- const viewerCookie=await login('viewer');
+ assert.equal((await req('admin/users','POST',{name:'operator',role:'OPERATOR',password},adminCookie)).status,200);
+ const viewerCookie=await login('viewer'),operatorCookie=await login('operator');
 
  const createdOffice=await req('admin/offices','POST',{name:'Ankara Ofisi'},adminCookie);
  assert.equal(createdOffice.status,201);
@@ -199,12 +200,30 @@ test('MO-05 HTTP scene CRUD, isolated /api/state, company install, archived writ
  const initB=await initBRes.json();
  assert.deepEqual(initB.objects,[]);assert.deepEqual(initB.rooms,[]);assert.deepEqual(initB.agents,[]);assert.deepEqual(initB.companies,[]);assert.deepEqual(initB.jobs,[]);assert.deepEqual(initB.tools,[]);assert.deepEqual(initB.memories,[]);assert.deepEqual(initB.mcpChoices,[]);assert.deepEqual(initB.executionChoices,[]);
 
- // RBAC: viewer cannot mutate second office scene/company/instances.
- for(const [route,body] of [
-  ['admin/objects',{type:'meeting',name:'M1',x:0,z:6,rotation:0}],
-  ['admin/rooms',{name:'R1',x:-5,z:5,width:4,depth:4,doorSide:'north',doorOffset:0}],
-  ['admin/company/preview',{name:'X',templateId:'software'}]
- ])assert.equal((await req(route+'?officeId='+officeB,'POST',body,viewerCookie)).status,403);
+ // RBAC: neither OPERATOR nor VIEWER may call /api/admin/company/* or /api/admin/(objects|rooms|agents|instances) on default or second office.
+ for(const cookie of [operatorCookie,viewerCookie]){
+  for(const officeParam of ['default',officeB]){
+   for(const [route,method,body] of [
+    ['admin/company/templates','GET',{}],
+    ['admin/company/preview','POST',{name:'X',templateId:'software'}],
+    ['admin/company/install','POST',{name:'X',templateId:'software',fingerprint:'bad',confirm:true}],
+    ['admin/objects','POST',{type:'meeting',name:'M1',x:0,z:6,rotation:0}],
+    ['admin/objects/d1','PUT',{type:'desk',name:'M1',x:0,z:6,rotation:0}],
+    ['admin/objects/d1','DELETE',{}],
+    ['admin/rooms','POST',{name:'R1',x:-5,z:5,width:4,depth:4,doorSide:'north',doorOffset:0}],
+    ['admin/rooms/r1','PUT',{name:'R1',x:-5,z:5,width:4,depth:4,doorSide:'north',doorOffset:0}],
+    ['admin/rooms/r1','DELETE',{}],
+    ['admin/agents','POST',{name:'A1',role:'maker',provider:'demo',desk:'d1',department:'Üretim'}],
+    ['admin/agents/atlas','PUT',{name:'A1',role:'maker',provider:'demo',desk:'d1',department:'Üretim'}],
+    ['admin/agents/atlas','DELETE',{}],
+    ['admin/instances','GET',{}],
+    ['admin/instances','POST',{prototypeId:'agent:atlas',prototypeVersion:1,desk:'d1'}],
+    ['admin/instances/atlas','GET',{}],
+    ['admin/instances/atlas','PUT',{expectedRevision:1,name:'X'}],
+    ['admin/instances/atlas/apply','POST',{expectedRevision:1,expectedPrototypeVersion:1,targetVersion:1}]
+   ])assert.equal((await req(route+'?officeId='+officeParam,method,body,cookie)).status,403,method+' '+route+' '+officeParam);
+  }
+ }
 
  // Malformed / unknown / mismatched officeId handling.
  assert.equal((await req('state?officeId=bad','GET',{},adminCookie)).status,400);
