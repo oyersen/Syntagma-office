@@ -46,6 +46,8 @@ const staticFiles={
  '/v2/avatar-motion.js':['public/v2/avatar-motion.js','text/javascript'], '/v2/avatar-rig.js':['public/v2/avatar-rig.js','text/javascript'],
  '/v2/room-geometry.js':['public/v2/room-geometry.js','text/javascript'],
  '/v2/navigation.js':['public/v2/navigation.js','text/javascript'], '/v2/layout.js':['public/v2/layout.js','text/javascript'],
+ '/v2/toast.js':['public/v2/toast.js','text/javascript'],
+ '/v2/wizard.js':['public/v2/wizard.js','text/javascript'],
  '/v2/app.js':['public/v2/app.js','text/javascript'], '/v2/scene.js':['public/v2/scene.js','text/javascript'], '/v2/style.css':['public/v2/style.css','text/css'],
  '/vendor/three.module.js':['node_modules/three/build/three.module.js','text/javascript'], '/vendor/three.core.js':['node_modules/three/build/three.core.js','text/javascript']
 };

@@ -13,7 +13,7 @@ export function renderIntegrationHub({root,tools,api,refresh,notify}){
 export async function renderWorkspace({root,api,officeId='default',isCurrent}){
  const files=await api('artifacts');if(!isCurrent())return;
  root.append(el('p','Tamamlanmış görevlerden üretilen metin teslimleri. Yalnızca kendi dosyalarınızı görürsünüz; yönetici tüm dosyaları görebilir.'));
- if(!files.length){root.append(el('p','Henüz dosya yok. Integration Hub’da dosya üretimi etkinleştirildikten sonra görev oluştururken ilgili seçeneği işaretleyin.'));return;}
+ if(!files.length){root.append(el('p','Henüz dosya yok. Entegrasyon Merkezi’nde dosya üretimi etkinleştirildikten sonra görev oluştururken ilgili seçeneği işaretleyin.'));return;}
  for(const f of files){
   const row=el('div',undefined,'entry'),info=el('div');info.append(el('strong',f.title),el('p',f.filename+' · '+f.bytes+' bayt · '+new Date(f.created).toLocaleString('tr-TR')));const hash=el('small','SHA-256: '+f.sha256);hash.className='artifact-hash';info.append(hash);
   const download=el('a','İndir (.txt)','artifact-download');download.href='/api/artifacts/'+encodeURIComponent(f.id)+(officeId&&officeId!=='default'?'?officeId='+encodeURIComponent(officeId):'');download.download=f.filename;row.append(info,download);root.append(row);
