@@ -60,7 +60,7 @@ Taban PR #23 `ccf1366`; dal `feature/multi-office-architecture`. Phase 1 teknik 
 |---|---|---|
 | MO-01 | v1 Office Registry/migration kodlandı; kaynak `40c7eec` exact-head Linux QA 269/269 Node, 8/8 Chromium | Bağımsız inceleme ve gerçek veri cutover açık |
 | MO-02 | Kodlama ve güncel kaynak tam Linux QA geçti: `e8783ab`, 275/275 Node, 8/8 Chromium | Bağımsız inceleme; ikinci-ofis veri/UI MO-05–07 kapsamında kapalı |
-| MO-03 | v3 prototip registry, immutable sürümler, legacy ajan eşleme, ADMIN API ve audit kodlandı; hedefli 19/19 | Exact-head Linux QA, bağımsız inceleme; MO-04 instance uygulaması açık |
+| MO-03 | v3 prototip registry, immutable sürümler, legacy ajan eşleme, ADMIN API ve audit kodlandı; hedefli 19/19, exact-head Linux QA 279/279 Node ve 8/8 Chromium | Bağımsız inceleme; MO-04 instance uygulaması açık |
 | MO-04 | Ofis/oda/şirket/masa bağlı instance ve görev snapshot'ı tasarlandı; uygulama yok | MO-02/03, bağlam ve geçmiş regresyonu |
 | MO-05–08 | Şirket/3D, proje/hafıza/entegrasyon, AQE/Inspector, migration/kabul bağımlılık sırası taslağı | MO-01–04 ve ayrı uygulama/QA yetkisi; Windows/Ollama/bağımsız QA açık |
 
@@ -71,3 +71,5 @@ Kaynak `9e0dab1` exact-head izole Linux QA geçti: syntax 155/0, Node 275/275, s
 Ek auth kapsam düzeltmesi kaynak `e8783ab` exact-head tam Linux QA'da aynı kapıları geçti: syntax 155/0, Node 275/275, Chromium 8/8 (`qa-reports/run-IAVPbc/report.json`). `/api/login`, `/api/me`, `/api/logout` geçersiz ofis kimliğini reddeder; testte 10/10 ilgili Node. Bu güncel kaynak kanıtıdır; bağımsız kabul açık.
 
 MO-03 uygulama (2026-12-03): v2→v3 doğrulanmış ayrı backup/hedef migration, her eski ajan için bire bir v1 prototip, sürüm immutability ve ajan profil pinning, ADMIN API/audit, model çağrısız sentetik regresyon. İlk hedefli 19/19 geçti; genişletilen ikinci-ofis fixture ilk koşuda geçersiz `other` kimliği nedeniyle 3/4, UUID kullanımı sonrası 4/4 geçti. Tam exact-head QA ve bağımsız inceleme ayrı kaydedilir.
+
+MO-03 kaynak `2f2be8ea655a36dac126b82a4487df3d89504d04` exact-head izole Linux `npm run qa:local` **geçti**: Node v24.22.3, syntax 159/0, Node **279/279**, setup/beta smoke, Chromium **8/8** (`qa-reports/run-R9vWBO/report.json`); v2 WebGL 55,7 sn, 120 sn sınır ve işlevsel kontroller değişmedi. Bağımsız QA, gerçek Windows/Ollama, ikinci ofis ürün kullanımı ve kullanıcı verisi cutover açıktır.

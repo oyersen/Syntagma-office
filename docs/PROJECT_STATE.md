@@ -24,3 +24,5 @@
 - Maliyet: ADR-010. Hiçbir gerçek model çağrısı, hosted CI, merge/yayın yok.
 
 - F-020 MO-03 (2026-12-03): v3 prototip registry/değişmez sürümler, her eski ajan için bire bir başlangıç sürümü, ADMIN yönetim API/audit ve doğrulanmış ayrı hedefli migration geliştirildi. Ajan etkin profili ve geçmiş kayıtlar korunur; ikinci ofis veri kilidi ve MO-04 instance uygulaması açık. Hedefli 19/19; tam exact-head Linux QA/bağımsız kabul ayrı kaydedilir.
+
+MO-03 kaynak `2f2be8ea655a36dac126b82a4487df3d89504d04` exact-head izole Linux `npm run qa:local` **geçti**: Node v24.22.3, syntax 159/0, Node **279/279**, setup/beta smoke, Chromium **8/8** (`qa-reports/run-R9vWBO/report.json`); v2 WebGL 55,7 sn, 120 sn sınır ve işlevsel kontroller değişmedi. Bağımsız QA, gerçek Windows/Ollama, ikinci ofis ürün kullanımı ve kullanıcı verisi cutover açıktır.

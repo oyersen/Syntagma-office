@@ -38,3 +38,5 @@ Yeni kayıtlar tarih, HEAD/parent, özellik ID, değişiklik, kanıt, engel ve s
 Eski sohbetin tam dökümü mevcut olmadığı için geçmişe ilişkin eksik ayrıntılar tahmin edilmemiştir.
 
 | 2026-12-03 | MO-03; parent `5a64e73` | v2→v3 immutable prototip registry/legacy eşleme, ADMIN API/audit, ayrı hedefli migration; hedefli 19/19. Ek ikinci-ofis fixture ilk 3/4, geçersiz ID düzeltilince 4/4. Exact-head tam Linux QA ve bağımsız kabul ayrı; MO-04/ikinci ofis veri yolları kapalı. |
+
+MO-03 kaynak `2f2be8ea655a36dac126b82a4487df3d89504d04` exact-head izole Linux `npm run qa:local` **geçti**: Node v24.22.3, syntax 159/0, Node **279/279**, setup/beta smoke, Chromium **8/8** (`qa-reports/run-R9vWBO/report.json`); v2 WebGL 55,7 sn, 120 sn sınır ve işlevsel kontroller değişmedi. Bağımsız QA, gerçek Windows/Ollama, ikinci ofis ürün kullanımı ve kullanıcı verisi cutover açıktır.
