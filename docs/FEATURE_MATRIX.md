@@ -9,7 +9,7 @@ I-009 belge eşlemesi (PR #23, kaynak `0acc0c1`): [REQUIREMENTS.md](REQUIREMENTS
 | F-003 | Avatar davranışı | K | T | Bekliyor | AVATAR_BEHAVIOR.md; test/avatar-motion.test.mjs |
 | F-004 | Ajan düzenleme ve rol/model seçimi (F02) | P | T | Bekliyor | V2_IMPLEMENTATION.md; tam Agent Studio/prototip ayrımı doğrulanmadı |
 | F-005 | CEO delegasyonu, review ve orkestrasyon | P | T | Bekliyor | AUTONOMOUS_WORKFORCE.md; sıralı CEO/reviewer; isteğe bağlı yönetici ve paralel/hibrit DAG hedef |
-| F-006 | Şirket kurucu | P | T | Bekliyor | COMPANY_BUILDER.md; 6 şablon, ortak workspace |
+| F-006 | Şirket kurucu | P | T | Bekliyor | COMPANY_BUILDER.md; UI-CORE-01 (4 adımlı Wizard, sürükle-bırak overrides + SHA-256 fingerprint, UUID'siz toast; kaynak `f420fbf` exact-head `qa:local` **12/12**, `qa-reports/run-FI9cMi/report.json`) |
 | F-007 | Kapsam kontrollü hafıza | P | T | Bekliyor | AGENT_MEMORY.md; workspace/agent/company, tenant gizliliği değil |
 | F-008 | GitHub araştırma, entegrasyon merkezi (F09) | K | T | Bekliyor | GITHUB_RESEARCH.md, INTEGRATION_HUB.md; canlı kapalı |
 | F-009 | MCP ve güvenli araç yürütme (F09) | P | T | Bekliyor | MCP_MANAGER.md, SECURE_EXECUTION.md; gerçek çalıştırma ayrı |
@@ -17,7 +17,7 @@ I-009 belge eşlemesi (PR #23, kaynak `0acc0c1`): [REQUIREMENTS.md](REQUIREMENTS
 | F-011 | Görsel kalite I–III | K | T | Bekliyor | VISUAL_EXCELLENCE*.md; gerçek görsel kabul bekliyor |
 | F-012 | Canlı model/gateway entegrasyonları (F03,F08) | P | T | Bekliyor | LIVE_INTEGRATION_READINESS.md, LIVE_INTEGRATION_PHASE_2.md; gerçek hesap yok |
 | F-013 | Native CLI/worker | P | T | Bekliyor | NATIVE_AGENT_RUNTIME.md, INTEGRATED_ACCEPTANCE.md; fixture, gerçek CLI yok |
-| F-014 | Command Center, geçmiş, gezinme | K | T | Bekliyor | COMMAND_CENTER.md, TASK_HISTORY_UX.md, WORKSPACE_NAV_UX.md |
+| F-014 | Command Center, geçmiş, gezinme | K | T | Bekliyor | COMMAND_CENTER.md, TASK_HISTORY_UX.md, WORKSPACE_NAV_UX.md; UI-CORE-01 (`toast.js`, `wizard.js`, §1.3 Türkçe dil bütünlüğü, `f420fbf` exact-head `qa:local` **12/12**) |
 | F-015 | Yerel başlatıcı ve yedek/kurtarma | K | T | Bekliyor | LOCAL_BETA_LAUNCH.md, BACKUP_RECOVERY.md; sentetik gerçek Linux drill geçti, Windows/gerçek kullanıcı cutover yok |
 | F-016 | Windows portable | P | T | Bekliyor | PORTABLE_WINDOWS.md; Linux PE/manifest/paket köken hedefli, gerçek Windows başlangıç/ACL yok |
 | F-017 | Render performansı | K | T | Bekliyor | RENDER_PERFORMANCE.md; ölçüm bekliyor |
