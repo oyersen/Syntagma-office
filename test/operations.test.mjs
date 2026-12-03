@@ -30,9 +30,9 @@ test('daily limit stops before provider request and counts failure',async t=>{
  let calls=0;const {ops,wf,status,db}=setup(t,async()=>{calls++;throw Error('network');});
  ops.setLimit(1);const a=wf.submit(config(['atlas']),user);await a.done;
  assert.equal(status(a.id),'failed');assert.equal(calls,1);
- const b=wf.submit(config(['nova']),user);await b.done;assert.equal(status(b.id),'failed');assert.equal(calls,1);
+ assert.throws(()=>wf.submit(config(['nova']),user),{status:429});assert.equal(calls,1);
  assert.equal(ops.summary().liveCallsToday,1);assert.equal(ops.summary().providers[0].input_tokens,null);
- assert.match(db.prepare("SELECT text FROM events WHERE job=? AND kind='task.failed'").get(b.id).text,/sınırı/);
+ assert.equal(db.prepare('SELECT count(*) n FROM jobs').get().n,1);
  ops.setLimit(0);assert.equal(ops.summary().dailyLiveLimit,0);
  assert.throws(()=>ops.setLimit(-1),{status:400});
 });

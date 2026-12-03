@@ -68,7 +68,7 @@ test('F-019.3/4 API cancellation respects ownership and never publishes a late r
  const job=await h.finished(response.data.id,owner);assert.equal(job.job.status,'cancelled');assert.equal(calls,1);assert.ok(!job.events.some(e=>['deliverable.ready','task.completed'].includes(e.kind)));
 });
 
-test('F-019.3 provider error and exhausted dependency budget do not complete',async t=>{
+test('F-019.3 provider error fails and refreshed dependency requires second review',async t=>{
  const owner={id:'owner',role:'ADMIN'};
  for(const failure of ['provider-error']){
   const db=openDb(':memory:');t.after(()=>db.close());db.exec("UPDATE agents SET provider='fixture'");let calls=0;
@@ -80,12 +80,12 @@ test('F-019.3 provider error and exhausted dependency budget do not complete',as
   assert.equal(db.prepare("SELECT count(*) n FROM events WHERE job=? AND kind='deliverable.ready'").get(job.id).n,0);
  }
  const db=openDb(':memory:');t.after(()=>db.close());db.exec("UPDATE agents SET provider='fixture'; INSERT INTO objects VALUES('d4','desk','Code',9,0,0); INSERT INTO agents VALUES('code','Code','maker','fixture','d4','Geliştirme')");let calls=0;
- const providers={ready:()=>true,run:async(_id,r)=>{calls++;r.onUsage({input:2,output:3});if(r.session.endsWith('ceo-plan'))return JSON.stringify({steps:[{agentId:'nova',task:'SQL'},{agentId:'code',task:'JS'}]});if(r.session.endsWith('review-1'))return JSON.stringify({decision:'approve',feedback:'Uygun'});if(r.session.includes('-nova-'))return envelope('schema',r.session.endsWith('revision')?sql:'CREATE TABLE orders (id INTEGER, customer_id INTEGER REFERENCES missing(id));');return envelope('api','export const api=1;');}};
+ const providers={ready:()=>true,run:async(_id,r)=>{calls++;r.onUsage({input:2,output:3});if(r.session.endsWith('ceo-plan'))return JSON.stringify({steps:[{agentId:'nova',task:'SQL'},{agentId:'code',task:'JS'}]});if(r.session.endsWith('review-1')||r.session.endsWith('review-2'))return JSON.stringify({decision:'approve',feedback:'Uygun'});if(r.session.includes('-nova-'))return envelope('schema',r.session.endsWith('revision')?sql:'CREATE TABLE orders (id INTEGER, customer_id INTEGER REFERENCES missing(id));');return envelope('api','export const api=1;');}};
  const wf=createWorkforce(db,providers,{delay:0,operations:createOperations(db)});
  const contract={purpose:'SQL ve API',requirements:['FK'],acceptanceCriteria:['Geçerli SQL ve JS'],requiredExperts:['nova','code'],deliverables:[{id:'schema',agentId:'nova',format:'sql',requiredTables:['customers','orders']},{id:'api',agentId:'code',format:'javascript'}]};
  const job=wf.submit({title:'Sınırlı yenileme',agents:['atlas','nova','code','iris'],mode:'autonomous',confirmLive:true,contract},owner);await job.done;
- assert.equal(db.prepare('SELECT status FROM jobs WHERE id=?').get(job.id).status,'needs_review');assert.equal(calls,6);
- const events=db.prepare('SELECT kind FROM events WHERE job=?').all(job.id).map(e=>e.kind);assert.ok(events.includes('output.stale')&&events.includes('dependency.revalidated')&&events.includes('review.unresolved'));assert.ok(!events.includes('deliverable.ready'));
+ assert.equal(db.prepare('SELECT status FROM jobs WHERE id=?').get(job.id).status,'completed');assert.equal(calls,7);
+ const events=db.prepare('SELECT kind FROM events WHERE job=?').all(job.id).map(e=>e.kind);assert.ok(events.includes('output.stale')&&events.includes('dependency.revalidated')&&events.includes('deliverable.ready'));assert.ok(!events.includes('review.unresolved'));
 });
 
 test('QA-023-03 runtime timeout rejects a late provider response without reviving the job',async t=>{

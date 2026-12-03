@@ -3,6 +3,7 @@ import {taskContract,contractPrompt} from './task-contract.mjs';
 import {validateDeliverables} from './quality-gates.mjs';
 import {normalizeJsonResponse} from './response-normalizer.mjs';
 import {createHash} from 'node:crypto';
+import {createCallBudget} from './workforce-budget.mjs';
 const error=message=>Object.assign(new Error(message),{status:422});
 function text(value,max){return typeof value==='string'&&value.trim()&&value.length<=max;}
 function parse(raw){if(typeof raw!=='string'||raw.length>24000)throw error('Yapılandırılmış model çıktısı geçersiz.');return JSON.parse(normalizeJsonResponse(raw).normalized);}
@@ -14,11 +15,11 @@ export function parsePlan(raw,workers,contract={requiredExperts:[],deliverables:
  return p.steps.map(s=>({agentId:s.agentId,task:s.task.trim()}));
 }
 export function parseReview(raw,artifacts){const r=parse(raw);if(!r||!['approve','revise'].includes(r.decision)||!text(r.feedback,2000)||r.decision==='revise'&&!artifacts.some(a=>a.agentId===r.agentId))throw error('Denetçi kararı geçersiz.');return {decision:r.decision,feedback:r.feedback.trim(),agentId:r.decision==='revise'?r.agentId:null};}
-export async function runAutonomous({title,agents,invoke,event,pause,contract:givenContract}){
- validateTeam(agents);const ceo=agents[0],reviewer=agents.at(-1),workers=agents.slice(1,-1),demo=ceo.provider==='demo';let calls=0;
+export async function runAutonomous({title,agents,invoke,event,pause,contract:givenContract,budget=createCallBudget(agents.length,'autonomous')}){
+ validateTeam(agents);const ceo=agents[0],reviewer=agents.at(-1),workers=agents.slice(1,-1),demo=ceo.provider==='demo';
  const contract=givenContract??taskContract(title,undefined,workers),label=demo?'[SİMÜLASYON] ':'';
  const ctx=artifacts=>artifacts.map(a=>({role:'maker',output:a.deliverables?.map(d=>d.content).join('\n\n')??'Önceki teslimat doğrulanamadı; içeriği kullanılmıyor.'}));
- async function call(a,task,context,suffix){if(calls>=agents.length+2)throw error('Otonom çağrı bütçesi doldu.');calls++;event('task.assigned',a.id,null,label+task.slice(0,1200));await pause();event('agent.working',a.id,null,'Model çalışıyor.');const output=await invoke(a,task,context,suffix);event('agent.output',a.id,null,output);if(!demo&&(suffix==='ceo-plan'||suffix.startsWith('review-')||contract.explicit)){
+ async function call(a,task,context,suffix){budget.take();event('task.assigned',a.id,null,label+task.slice(0,1200));await pause();event('agent.working',a.id,null,'Model çalışıyor.');const output=await invoke(a,task,context,suffix);event('agent.output',a.id,null,output);if(!demo&&(suffix==='ceo-plan'||suffix.startsWith('review-')||contract.explicit)){
   try{const result=normalizeJsonResponse(output);event('response.normalized',a.id,null,JSON.stringify({call:suffix,accepted:true,format:result.format,rawSha256:result.rawSha256,normalizedSha256:result.normalizedSha256}));}
   catch{event('response.normalized',a.id,null,JSON.stringify({call:suffix,accepted:false,reason:'invalid-json-envelope',rawSha256:typeof output==='string'?createHash('sha256').update(output).digest('hex'):null}));}
  }await pause();return output;}
@@ -42,20 +43,20 @@ export async function runAutonomous({title,agents,invoke,event,pause,contract:gi
  if(invalid){decision={decision:'revise',agentId:invalid.agentId,feedback:'Deterministik doğrulama başarısız: '+invalid.failure};event('review.overridden',reviewer.id,invalid.agentId,decision.feedback);}
  if(decision.decision==='revise'){
   const item=artifacts.find(a=>a.agentId===decision.agentId),worker=workers.find(a=>a.id===item.agentId);
+  if(!budget.canAfford(1,1)){event('review.unresolved',reviewer.id,ceo.id,label+'Revizyon ve ikinci denetim çağrı bütçesine sığmadı.');return {status:'needs_review',actor:ceo.id};}
   event('revision.requested',reviewer.id,worker.id,label+decision.feedback);event('revision.detail',reviewer.id,worker.id,JSON.stringify({reason:decision.feedback,criteria:contract.acceptanceCriteria,expert:worker.id,fromVersion:item.version,toVersion:item.version+1}));await handoff(reviewer,worker,decision.feedback);
   const index=artifacts.indexOf(item),oldOutput=item.output;
   item.output=await call(worker,workerPrompt(worker,item,decision.feedback),ctx([...artifacts.slice(0,index),item]),'revision');item.version++;item.dependencies=dependencies(artifacts.slice(0,index));versionEvent(item);validate(item);
-  let unresolved=false;
+  const stale=[];
   if(!demo&&item.output!==oldOutput)for(let i=index+1;i<artifacts.length;i++){
    const downstream=artifacts[i],changed=Object.entries(downstream.dependencies).some(([id,version])=>artifacts.find(a=>a.agentId===id)?.version!==version);
-   if(!changed)continue;
-   downstream.status='stale';event('output.stale',downstream.agentId,item.agentId,JSON.stringify({version:downstream.version,status:'stale',dependencies:downstream.dependencies,sourceVersion:item.version}));
-   if(calls>=agents.length+2){unresolved=true;continue;}
-   const dependent=workers.find(a=>a.id===downstream.agentId);await handoff(worker,dependent,'Üst teslimat revize edildi; güncel bağlamla yeniden üret.');
-   downstream.output=await call(dependent,workerPrompt(dependent,downstream,'Üst teslimatın yeni sürümüne göre yeniden üret.'),ctx(artifacts.slice(0,i)),'dependency-revision');downstream.version++;downstream.dependencies=dependencies(artifacts.slice(0,i));downstream.status='current';versionEvent(downstream);validate(downstream);event('dependency.revalidated',downstream.agentId,item.agentId,JSON.stringify({sourceVersion:item.version,outputVersion:downstream.version,mode:'regenerated'}));
+   if(changed){downstream.status='stale';stale.push({downstream,index:i});event('output.stale',downstream.agentId,item.agentId,JSON.stringify({version:downstream.version,status:'stale',dependencies:downstream.dependencies,sourceVersion:item.version}));}
   }
-  if(unresolved||calls>=agents.length+2){decision={decision:'revise',feedback:unresolved?'Eski bağımlı teslimat çağrı bütçesinde yenilenemedi.':'Yenilenen teslimat ikinci denetçi turuna sığmadı.'};}
-  else decision=await review(2);
+  if(!budget.canAfford(stale.length,1))decision={decision:'revise',feedback:'Eski bağımlı teslimatlar ve ikinci denetim çağrı bütçesine sığmadı.'};
+  else{
+   for(const {downstream,index:i} of stale){const dependent=workers.find(a=>a.id===downstream.agentId);await handoff(worker,dependent,'Üst teslimat revize edildi; güncel bağlamla yeniden üret.');downstream.output=await call(dependent,workerPrompt(dependent,downstream,'Üst teslimatın yeni sürümüne göre yeniden üret.'),ctx(artifacts.slice(0,i)),'dependency-revision');downstream.version++;downstream.dependencies=dependencies(artifacts.slice(0,i));downstream.status='current';versionEvent(downstream);validate(downstream);event('dependency.revalidated',downstream.agentId,item.agentId,JSON.stringify({sourceVersion:item.version,outputVersion:downstream.version,mode:'regenerated'}));}
+   decision=await review(2);
+  }
  }
  invalid=artifacts.find(a=>a.failure||a.status==='stale');if(decision.decision==='revise'||invalid){event('review.unresolved',reviewer.id,ceo.id,label+(invalid?.failure??(invalid?'Eski bağımlı teslimat kaldı.':decision.feedback)));return {status:'needs_review',actor:ceo.id};}
  event('deliverable.ready',ceo.id,null,label+'Denetçi onayı (model değerlendirmesi, bağımsız doğrulama değil).\n'+artifacts.map(a=>a.task+'\n'+(a.deliverables?.map(d=>d.content).join('\n')??a.output)).join('\n\n').slice(0,48000));return {status:'completed',actor:ceo.id};
