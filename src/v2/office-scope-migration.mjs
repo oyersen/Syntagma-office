@@ -5,7 +5,7 @@ export const OFFICE_SCOPE_VERSION=2;
 const parents=['objects','rooms','agents','companies','jobs','projects','memories'];
 const children=['research_grants','company_members','job_contracts','project_tasks','project_runs','project_docs','artifacts','mcp_presets','mcp_runs','execution_presets','execution_runs','events','usage_log'];
 const tables=[...parents,...children];
-const mo05Unlocked=new Set(['objects','rooms','agents','companies','company_members']);
+const mo05Unlocked=new Set(['objects','rooms','agents','companies','company_members']),mo06Unlocked=new Set(['projects','project_tasks','project_docs','memories','artifacts','research_grants','mcp_presets','mcp_runs','execution_presets','execution_runs']);
 const protectedTables=[...tables,'audit','offices','users','sessions','meta','mcp_registry'];
 const links={
  agents:[['desk','objects']], research_grants:[['agent_id','agents']],
@@ -27,9 +27,9 @@ function valid(db,expectedVersion=OFFICE_SCOPE_VERSION){
   const scope=db.prepare(`PRAGMA table_info(${q(t)})`).all().find(c=>c.name==='office_id');
   if(!scope||scope.notnull!==1)throw Error('Office Scope: '+t+' office_id kısıtı eksik.');
   if(db.prepare(`SELECT 1 FROM ${q(t)} e LEFT JOIN offices o ON o.id=e.office_id WHERE o.id IS NULL LIMIT 1`).get())throw Error('Office Scope: '+t+' ofisi eksik.');
-  if((expectedVersion<5||!mo05Unlocked.has(t))&&db.prepare(`SELECT 1 FROM ${q(t)} WHERE office_id<>? LIMIT 1`).get(DEFAULT_OFFICE_ID))throw Error('Office Scope: ikinci ofis veri yolu henüz kapalı.');
+  if(!((expectedVersion>=5&&mo05Unlocked.has(t))||(expectedVersion>=6&&mo06Unlocked.has(t)))&&db.prepare(`SELECT 1 FROM ${q(t)} WHERE office_id<>? LIMIT 1`).get(DEFAULT_OFFICE_ID))throw Error('Office Scope: ikinci ofis veri yolu henüz kapalı.');
   if(!db.prepare(`SELECT 1 FROM pragma_index_list('${t}') WHERE "unique"=1 AND name='mo02_${t}_scope'`).get())throw Error('Office Scope: '+t+' bileşik anahtarı eksik.');
-  if((expectedVersion<5||!mo05Unlocked.has(t))&&!db.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=?").get('mo02_'+t+'_blocked_insert'))throw Error('Office Scope: '+t+' yazma koruması eksik.');
+  if(!((expectedVersion>=5&&mo05Unlocked.has(t))||(expectedVersion>=6&&mo06Unlocked.has(t)))&&!db.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=?").get('mo02_'+t+'_blocked_insert'))throw Error('Office Scope: '+t+' yazma koruması eksik.');
   if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=?").get('mo02_'+t+'_blocked_update'))throw Error('Office Scope: '+t+' taşıma koruması eksik.');
   const fk=db.prepare(`PRAGMA foreign_key_list(${q(t)})`).all();
   for(const [field,parent,parentKey='id'] of links[t]??[]){

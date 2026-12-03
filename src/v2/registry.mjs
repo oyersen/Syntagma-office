@@ -54,6 +54,7 @@ export function updateUser(db,b,id,actor){
 export function remove(db,type,id,actor,officeId=DEFAULT_OFFICE_ID){
  if(type==='objects'&&db.prepare('SELECT 1 FROM agents WHERE desk=? AND office_id=?').get(id,officeId))throw fail(409,'Masa kullanımda.');
  if(type==='rooms'&&db.prepare('SELECT 1 FROM agents WHERE room_id=? AND office_id=?').get(id,officeId))throw fail(409,'Oda kullanımda.');
+ if(type==='agents'&&db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='project_agents'").get()&&db.prepare('SELECT 1 FROM project_agents WHERE agent_id=? AND office_id=?').get(id,officeId))throw fail(409,'Ajan projede kullanılıyor.');
  if(type==='users'&&id===actor)throw fail(409,'Kendi hesabınızı silemezsiniz.');
  const table={objects:'objects',rooms:'rooms',agents:'agents',users:'users'}[type];if(!table)throw fail(404,'Geçersiz işlem.');
  if(type==='users'){if(!db.prepare('DELETE FROM users WHERE id=?').run(id).changes)throw fail(404,'Kayıt yok.');return;}

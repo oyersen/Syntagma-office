@@ -75,7 +75,7 @@ test('MO-02 partial v1 schema is rejected without accepting a half migration',t=
  check(f.db);f.db.close();
 });
 test('MO-02 two-office FK rejects cross-office links; unsupported second-office data stays blocked',t=>{
- const db=openDb(':memory:');t.after(()=>db.close());
+ const db=openDb(':memory:',{scopeFixture:true});t.after(()=>db.close());
  const other='11111111-1111-4111-8111-111111111111';
  db.prepare('INSERT INTO offices(id,name,status,created_at,archived_at) VALUES(?,?,?,?,?)').run(other,'İkinci','active',1,null);
  assert.throws(()=>db.prepare('INSERT INTO jobs(id,title,status,created,owner,office_id) VALUES(?,?,?,?,?,?)').run('other-job','B','completed',1,'x',other),/İkinci ofis veri yolu/);
@@ -107,13 +107,13 @@ test('MO-02 authenticated API rejects second-office data, conflicts and archived
  const created=await req('admin/offices','POST',{name:'İkinci Ofis'},admin);assert.equal(created.status,201);const {id}=await created.json();
  assert.equal((await req('offices/'+id,'GET',{},operator)).status,200);
  const closed=[
-  ['projects','GET'],['projects','POST'],['projects/00000000-0000-0000-0000-000000000000/tasks','POST'],
   ['project-tasks/00000000-0000-0000-0000-000000000000/run','POST'],['project-tasks/00000000-0000-0000-0000-000000000000/accept','POST'],
-  ['project-documents/00000000-0000-0000-0000-000000000000','GET'],['jobs','POST'],['jobs/missing','GET'],['jobs/missing/cancel','POST'],
-  ['artifacts','GET'],['artifacts/00000000-0000-0000-0000-000000000000','GET'],['admin/dashboard','GET'],
+  ['project-tasks/00000000-0000-0000-0000-000000000000/run','POST'],['project-tasks/00000000-0000-0000-0000-000000000000/accept','POST'],
+  ['jobs','POST'],['jobs/missing','GET'],['jobs/missing/cancel','POST'],
+  ['admin/dashboard','GET'],
   ['admin/prototypes','GET'],['admin/prototypes','POST'],
-  ['admin/memory','GET'],['admin/memory','POST'],['admin/research','PUT'],['admin/mcp','GET'],['admin/mcp/discover','POST'],['admin/mcp/presets','POST'],
-  ['admin/execution','GET'],['admin/execution/presets','POST'],['admin/integrations','PUT'],['admin/usage','GET'],['admin/usage','PUT']
+  ['admin/provider-health','GET'],['admin/provider-health','POST'],
+  ['admin/users','GET'],['admin/audit','GET'],['admin/usage','GET'],['admin/usage','PUT']
  ];
  for(const [route,method] of closed){const r=await req(route+'?officeId='+id,method,{},admin);assert.equal(r.status,409,route+' '+method);}
  assert.equal((await req('jobs','POST',{title:'Engellenen',agents:['atlas'],officeId:id},operator)).status,409);

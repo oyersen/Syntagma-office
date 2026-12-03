@@ -51,6 +51,18 @@ test('MO-05 office switcher destroys WebGL scene cleanly and isolates company, l
  await page.locator('[data-view=office]').click();
  await expect(page.locator('#labels .avatar-label')).toHaveCount(4,{timeout:15000});
 
+ await page.locator('[data-view=integrations]').click();
+ await expect(page.locator('[data-tool="workspace.export"]')).toContainText('Etkinleştir');
+ await page.locator('[data-tool="workspace.export"]').click();
+ await expect(page.locator('#notice')).toContainText('Araç politikası güncellendi.');
+ await expect(page.locator('[data-tool="workspace.export"]')).toContainText('Kapat');
+ await page.locator('[data-view=projects]').click();
+ await expect(page.locator('#adminbody h2')).toContainText('Project Workspace');
+ await expect(page.locator('#notice')).toHaveText('');
+ await page.locator('[data-view=memory]').click();
+ await expect(page.locator('#adminbody h2')).toContainText('Agent Memory');
+ await expect(page.locator('#notice')).toHaveText('');
+
  await page.locator('[data-view=dashboard]').click();
  await expect(page.locator('#notice')).toContainText('İkinci ofis veri yolları henüz kapalı.',{timeout:10000});
 
@@ -59,6 +71,9 @@ test('MO-05 office switcher destroys WebGL scene cleanly and isolates company, l
  await expect.poll(()=>page.evaluate(()=>{const c=document.querySelector('#world canvas');return Boolean(c&&c!==window.__secondCanvas);}),{timeout:15000}).toBe(true);
  await page.locator('[data-view=office]').click();
  await expect(page.locator('#labels .avatar-label')).toHaveCount(7,{timeout:15000});
+ await page.locator('[data-view=integrations]').click();
+ await expect(page.locator('[data-tool="workspace.export"]')).toContainText('Etkinleştir');
+ await page.locator('[data-view=office]').click();
 
  await page.setViewportSize({width:390,height:844});
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);

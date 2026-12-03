@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {verifyAgentInstances} from './agent-instance-migration.mjs';
 
 export const OFFICE_SCENE_VERSION=5;
-const unlocked=['objects','rooms','agents','companies','company_members'];
+const unlocked=['objects','rooms','agents','companies','company_members'],mo06Unlocked=new Set(['projects','project_tasks','project_docs','memories','artifacts','research_grants','mcp_presets','mcp_runs','execution_presets','execution_runs']);
 const locked=['jobs','projects','memories','research_grants','job_contracts','project_tasks','project_runs','project_docs','artifacts','mcp_presets','mcp_runs','execution_presets','execution_runs','events','usage_log'];
 const historical=['offices','users','sessions','meta','mcp_registry','agent_prototypes','agent_prototype_versions','agent_prototype_bindings',...unlocked,...locked,'audit','job_agent_snapshots'];
 const q=s=>'"'+s+'"';
@@ -17,14 +17,18 @@ function hasUniqueIndex(db,table,cols){
  return false;
 }
 
-export function verifyOfficeSceneScope(db){
- verifyAgentInstances(db,{expectedVersion:OFFICE_SCENE_VERSION});
+export function verifyOfficeSceneScope(db,{expectedVersion=OFFICE_SCENE_VERSION}={}){
+ verifyAgentInstances(db,{expectedVersion});
  if(db.prepare('PRAGMA integrity_check').get()?.integrity_check!=='ok'||db.prepare('PRAGMA foreign_key_check').get())throw Error('Office Scene Scope: SQLite integrity/FK geçersiz.');
  for(const t of unlocked){
   if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=?").get('mo02_'+t+'_blocked_insert'))throw Error('Office Scene Scope: '+t+' yazma kilidi açık kaldı.');
   if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=?").get('mo02_'+t+'_blocked_update'))throw Error('Office Scene Scope: '+t+' taşıma koruması eksik.');
  }
  for(const t of locked){
+  if(expectedVersion>=6&&mo06Unlocked.has(t)){
+   if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=?").get('mo02_'+t+'_blocked_update'))throw Error('Office Scene Scope: '+t+' taşıma koruması eksik.');
+   continue;
+  }
   if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=?").get('mo02_'+t+'_blocked_insert'))throw Error('Office Scene Scope: '+t+' kilidi eksik.');
   if(db.prepare(`SELECT 1 FROM ${q(t)} WHERE office_id<>'default' LIMIT 1`).get())throw Error('Office Scene Scope: '+t+' içinde ikinci ofis kaydı bulundu.');
  }

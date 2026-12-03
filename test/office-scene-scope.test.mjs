@@ -62,7 +62,7 @@ test('MO-05 v4 backup to separate v5 target preserves records, rollback, duplica
  assert.equal(sha(file),hash);
  assert.notEqual(result.destination,file);
 
- let db=openDb(result.destination);
+ let db=openDb(result.destination,{sceneFixture:true});
  assert.equal(db.prepare('PRAGMA user_version').get().user_version,OFFICE_SCENE_VERSION);
  verifyOfficeSceneScope(db);
  for(const table of preservedTables){
@@ -198,7 +198,7 @@ test('MO-05 HTTP scene CRUD, isolated /api/state, company install, archived writ
  const initBRes=await req('state?officeId='+officeB,'GET',{},viewerCookie);
  assert.equal(initBRes.status,200);
  const initB=await initBRes.json();
- assert.deepEqual(initB.objects,[]);assert.deepEqual(initB.rooms,[]);assert.deepEqual(initB.agents,[]);assert.deepEqual(initB.companies,[]);assert.deepEqual(initB.jobs,[]);assert.deepEqual(initB.tools,[]);assert.deepEqual(initB.memories,[]);assert.deepEqual(initB.mcpChoices,[]);assert.deepEqual(initB.executionChoices,[]);
+ assert.deepEqual(initB.objects,[]);assert.deepEqual(initB.rooms,[]);assert.deepEqual(initB.agents,[]);assert.deepEqual(initB.companies,[]);assert.deepEqual(initB.jobs,[]);assert.equal(initB.tools.find(t=>t.id==='workspace.export')?.enabled,false);assert.deepEqual(initB.memories,[]);assert.deepEqual(initB.mcpChoices,[]);assert.deepEqual(initB.executionChoices,[]);
 
  // RBAC: neither OPERATOR nor VIEWER may call /api/admin/company/* or /api/admin/(objects|rooms|agents|instances) on default or second office.
  for(const cookie of [operatorCookie,viewerCookie]){
@@ -265,11 +265,11 @@ test('MO-05 HTTP scene CRUD, isolated /api/state, company install, archived writ
  ])assert.equal((await req(route+'?officeId='+officeB,method,body,adminCookie)).status,409,route);
  assert.equal((await req('admin/offices/'+officeB,'PUT',{status:'active'},adminCookie)).status,200);
 
- // MO-06/07 and non-MO-05 admin routes stay 409-locked for officeB.
+ // MO-07 and global admin routes stay 409-locked for officeB.
  for(const [route,method] of [
-  ['projects','GET'],['jobs','POST'],['artifacts','GET'],['admin/dashboard','GET'],
-  ['admin/memory','GET'],['admin/research','PUT'],['admin/mcp','GET'],['admin/execution','GET'],
-  ['admin/integrations','PUT'],['admin/usage','GET'],['admin/prototypes','GET'],
+  ['project-tasks/00000000-0000-0000-0000-000000000000/run','POST'],['project-tasks/00000000-0000-0000-0000-000000000000/accept','POST'],['jobs','POST'],['admin/dashboard','GET'],
+  ['admin/usage','GET'],['admin/usage','PUT'],['admin/prototypes','GET'],['admin/prototypes','POST'],
+  ['jobs/missing','GET'],['jobs/missing/cancel','POST'],
   ['admin/provider-health','POST'],['admin/users','GET'],['admin/audit','GET']
  ])assert.equal((await req(route+'?officeId='+officeB,method,{},adminCookie)).status,409,route+' '+method);
 
@@ -281,6 +281,6 @@ test('MO-05 HTTP scene CRUD, isolated /api/state, company install, archived writ
  assert.equal(calls,0);
  const inspect=new DatabaseSync(file,{readOnly:true});
  assert.equal(inspect.prepare("SELECT count(*) AS n FROM audit WHERE office_id=? AND action LIKE 'company.install:%'").get(officeB).n,1);
- verifyOfficeSceneScope(inspect);
+ verifyOfficeSceneScope(inspect,{expectedVersion:6});
  inspect.close();
 });

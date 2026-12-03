@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {fail} from './auth.mjs';
-const MAX_FILE=16384,MAX_RESPONSE=65536;
+const MAX_FILE=16384,MAX_RESPONSE=65536,DEFAULT_OFFICE_ID='default';
 export function validateSource(s){
  if(!s||typeof s!=='object'||Array.isArray(s))throw fail(400,'GitHub kaynak bilgisi gerekli.');
  const {repo,path,ref}=s;
@@ -22,22 +22,37 @@ export async function readPublicSource(source,request=fetch){
  return {...s,blob,bytes:bytes.length,url:'https://github.com/'+s.repo+'/blob/'+s.ref+'/'+s.path.split('/').map(encodeURIComponent).join('/'),content};
 }
 export function createResearch(db,request=fetch){
- const scoped=!!db.prepare("SELECT 1 FROM pragma_table_info('agents') WHERE name='office_id'").get();
- const list=()=>db.prepare('SELECT agent_id,repo,path,ref FROM research_grants ORDER BY agent_id').all();
- function setGrant(body,user){
+ const scoped=!!db.prepare("SELECT 1 FROM pragma_table_info('research_grants') WHERE name='office_id'").get();
+ const hasAgentOffice=!!db.prepare("SELECT 1 FROM pragma_table_info('agents') WHERE name='office_id'").get();
+ const hasAuditOffice=!!db.prepare("SELECT 1 FROM pragma_table_info('audit') WHERE name='office_id'").get();
+ const list=(officeId=DEFAULT_OFFICE_ID)=>scoped?db.prepare('SELECT agent_id,repo,path,ref FROM research_grants WHERE office_id=? ORDER BY agent_id').all(officeId):db.prepare('SELECT agent_id,repo,path,ref FROM research_grants ORDER BY agent_id').all();
+ function setGrant(body,user,officeId=DEFAULT_OFFICE_ID){
   if(user?.role!=='ADMIN')throw fail(403,'Admin yetkisi gerekli.');
-  if(typeof body?.agentId!=='string'||!(scoped?db.prepare('SELECT 1 FROM agents WHERE id=? AND office_id=?').get(body.agentId,'default'):db.prepare('SELECT 1 FROM agents WHERE id=?').get(body.agentId)))throw fail(400,'Ajan bulunamadı.');
+  if(typeof body?.agentId!=='string'||!(hasAgentOffice?db.prepare('SELECT 1 FROM agents WHERE id=? AND office_id=?').get(body.agentId,officeId):db.prepare('SELECT 1 FROM agents WHERE id=?').get(body.agentId)))throw fail(400,'Ajan bulunamadı.');
   if(typeof body.enabled!=='boolean')throw fail(400,'Geçersiz izin.');
   const source=body.enabled?validateSource(body.source):null;
   db.exec('BEGIN IMMEDIATE');try{
-   if(source)db.prepare('INSERT INTO research_grants(agent_id,repo,path,ref) VALUES(?,?,?,?) ON CONFLICT(agent_id) DO UPDATE SET repo=excluded.repo,path=excluded.path,ref=excluded.ref').run(body.agentId,source.repo,source.path,source.ref);
-   else db.prepare('DELETE FROM research_grants WHERE agent_id=?').run(body.agentId);
-   db.prepare('INSERT INTO audit(actor,action,created) VALUES(?,?,?)').run(user.id,'research.grant:'+body.agentId+':'+(source?JSON.stringify(source):'revoked'),Date.now());db.exec('COMMIT');
+   if(source){
+    if(scoped)db.prepare('INSERT INTO research_grants(agent_id,repo,path,ref,office_id) VALUES(?,?,?,?,?) ON CONFLICT(agent_id) DO UPDATE SET repo=excluded.repo,path=excluded.path,ref=excluded.ref').run(body.agentId,source.repo,source.path,source.ref,officeId);
+    else db.prepare('INSERT INTO research_grants(agent_id,repo,path,ref) VALUES(?,?,?,?) ON CONFLICT(agent_id) DO UPDATE SET repo=excluded.repo,path=excluded.path,ref=excluded.ref').run(body.agentId,source.repo,source.path,source.ref);
+   }else{
+    if(scoped)db.prepare('DELETE FROM research_grants WHERE agent_id=? AND office_id=?').run(body.agentId,officeId);
+    else db.prepare('DELETE FROM research_grants WHERE agent_id=?').run(body.agentId);
+   }
+   const action='research.grant:'+body.agentId+':'+(source?JSON.stringify(source):'revoked');
+   if(hasAuditOffice)db.prepare('INSERT INTO audit(actor,action,created,office_id) VALUES(?,?,?,?)').run(user.id,action,Date.now(),officeId);
+   else db.prepare('INSERT INTO audit(actor,action,created) VALUES(?,?,?)').run(user.id,action,Date.now());
+   db.exec('COMMIT');
   }catch(e){db.exec('ROLLBACK');throw e;}
-  return list();
+  return list(officeId);
  }
- function authorize(source,agents){const s=validateSource(source);if(!agents.length||agents.some(a=>!db.prepare('SELECT 1 FROM research_grants WHERE agent_id=? AND repo=? AND path=? AND ref=?').get(a.id,s.repo,s.path,s.ref)))throw fail(403,'Seçili tüm ajanlara bu kesin kaynak için izin verilmeli.');return s;}
- function validateChoice(choice,agents){if(choice===undefined||choice===null)return null;if(choice.confirm!==true)throw fail(400,'Kaynağın seçili model sağlayıcılarına aktarımı için açık onay gerekli.');return authorize(choice.source,agents);}
- async function read(source,agents){authorize(source,agents);const result=await readPublicSource(source,request);authorize(source,agents);return result;}
+ function authorize(source,agents,officeId=DEFAULT_OFFICE_ID){
+  const s=validateSource(source);
+  if(hasAgentOffice&&agents.some(a=>a.office_id&&a.office_id!==officeId))throw fail(403,'Seçili ajanlar başka ofise ait.');
+  if(!agents.length||agents.some(a=>!(scoped?db.prepare('SELECT 1 FROM research_grants WHERE agent_id=? AND repo=? AND path=? AND ref=? AND office_id=?').get(a.id,s.repo,s.path,s.ref,officeId):db.prepare('SELECT 1 FROM research_grants WHERE agent_id=? AND repo=? AND path=? AND ref=?').get(a.id,s.repo,s.path,s.ref))))throw fail(403,'Seçili tüm ajanlara bu kesin kaynak için izin verilmeli.');
+  return s;
+ }
+ function validateChoice(choice,agents,officeId=DEFAULT_OFFICE_ID){if(choice===undefined||choice===null)return null;if(choice.confirm!==true)throw fail(400,'Kaynağın seçili model sağlayıcılarına aktarımı için açık onay gerekli.');return authorize(choice.source,agents,officeId);}
+ async function read(source,agents,officeId=DEFAULT_OFFICE_ID){authorize(source,agents,officeId);const result=await readPublicSource(source,request);authorize(source,agents,officeId);return result;}
  return {list,setGrant,authorize,validateChoice,read};
 }

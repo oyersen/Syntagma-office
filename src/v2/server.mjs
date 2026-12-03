@@ -84,7 +84,22 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
 
 
 
-   if(path==='/api/state'&&method==='GET'){const isDefault=office.id==='default';return send(200,{...snapshot(db,office.id),companies:companySnapshot(db,office.id),active:isDefault?workforce.active:null,queued:isDefault?workforce.queued:0,cancelling:isDefault?workforce.cancelling:null,providers:providers.list(),tools:isDefault?integrations.catalog():[],researchGrants:isDefault?research.list():[],memories:isDefault?memory.metadata():[],mcpChoices:isDefault?mcp.choices():[],executionChoices:isDefault?execution.choices():[]});}
+   if(path==='/api/state'&&method==='GET'){const isDefault=office.id==='default';return send(200,{...snapshot(db,office.id),companies:companySnapshot(db,office.id),active:isDefault?workforce.active:null,queued:isDefault?workforce.queued:0,cancelling:isDefault?workforce.cancelling:null,providers:providers.list(),tools:integrations.catalog(office.id),researchGrants:research.list(office.id),memories:memory.metadata(office.id),mcpChoices:mcp.choices(office.id),executionChoices:execution.choices(office.id)});}
+   if(path==='/api/projects'&&method==='GET')return send(200,projects.list(office.id));
+   if(path==='/api/projects'&&method==='POST')return send(201,projects.create(body,user,office.id));
+
+   const projectRoute=/^\/api\/projects\/([a-f0-9-]{36})\/(tasks|documents)$/.exec(path);
+   if(projectRoute&&method==='POST')return send(201,projectRoute[2]==='tasks'?projects.addTask(projectRoute[1],body,user,office.id):projects.document(projectRoute[1],body,user,office.id));
+
+   const docRoute=/^\/api\/project-documents\/([a-f0-9-]{36})$/.exec(path);
+   if(docRoute&&method==='GET')return send(200,projects.readDoc(docRoute[1],office.id));
+   if(method==='GET'&&path==='/api/artifacts')return send(200,integrations.list(user,office.id));
+
+   if(method==='GET'&&/^\/api\/artifacts\/[a-f0-9-]{36}$/.test(path)){
+    const file=integrations.download(path.split('/').at(-1),user,office.id);
+    res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="'+file.filename+'"','Content-Length':file.content.length,'X-Artifact-SHA256':file.sha256});return res.end(file.content);
+
+   }
    if(path.startsWith('/api/admin/')&&user.role!=='ADMIN')throw fail(403,'Admin yetkisi gerekli.');
    if(path==='/api/admin/company/templates'&&method==='GET')return send(200,templates());
    if(path==='/api/admin/instances'&&method==='GET')return send(200,instances.list(user,office.id));
@@ -113,22 +128,34 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
  
     audit(db,user.id,method+':'+type+':'+result,office.id);return send(200,{id:result});
    }
-   // MO-06/07 and non-MO-05 data paths remain closed for second offices.
+   // MO-06 admin endpoints scoped by office_id (protected by ADMIN check at L73 & L88).
+   if(path==='/api/admin/execution'&&method==='GET')return send(200,execution.registry(user,office.id));
+   if(path==='/api/admin/execution/presets'&&method==='POST')return send(201,execution.create(body,user,office.id));
+   if(method==='DELETE'&&/^\/api\/admin\/execution\/presets\/[a-f0-9-]{36}$/.test(path)){execution.revoke(path.split('/').at(-1),user,office.id);return send(200,{ok:true});}
+   if(path==='/api/admin/mcp'&&method==='GET')return send(200,mcp.registry(user,office.id));
+   if(path==='/api/admin/mcp/discover'&&method==='POST')return send(200,await mcp.discover(body.serverId,user,office.id));
+   if(path==='/api/admin/mcp/presets'&&method==='POST')return send(201,mcp.createPreset(body,user,office.id));
+   if(method==='DELETE'&&/^\/api\/admin\/mcp\/presets\/[a-f0-9-]{36}$/.test(path)){mcp.revoke(path.split('/').at(-1),user,office.id);return send(200,{ok:true});}
+   if(path==='/api/admin/memory'&&method==='GET')return send(200,memory.list(user,new URL(req.url,'http://localhost').searchParams.get('q')||'',office.id));
+   if(path==='/api/admin/memory'&&method==='POST')return send(201,memory.save(body,user,undefined,office.id));
+   if(/^\/api\/admin\/memory\/[a-f0-9-]{36}$/.test(path)){const id=path.split('/').at(-1);if(method==='PUT')return send(200,memory.save(body,user,id,office.id));if(method==='DELETE'){memory.remove(id,body.version,user,office.id);return send(200,{ok:true});}}
+   if(path==='/api/admin/research'&&method==='PUT')return send(200,research.setGrant(body,user,office.id));
+   if(path==='/api/admin/integrations'&&method==='PUT'){integrations.setEnabled(body.enabled,user,office.id);return send(200,integrations.catalog(office.id));}
+   // MO-07 and global admin paths remain closed for second offices.
    if(office.id!=='default')throw fail(409,'İkinci ofis veri yolları henüz kapalı.');
 
-   if(path==='/api/projects'&&method==='GET')return send(200,projects.list());
-   if(path==='/api/projects'&&method==='POST')return send(201,projects.create(body,user));
-   const projectRoute=/^\/api\/projects\/([a-f0-9-]{36})\/(tasks|documents)$/.exec(path);
-   if(projectRoute&&method==='POST')return send(201,projectRoute[2]==='tasks'?projects.addTask(projectRoute[1],body,user):projects.document(projectRoute[1],body,user));
+
+
+
+
    const taskRoute=/^\/api\/project-tasks\/([a-f0-9-]{36})\/(run|accept)$/.exec(path);
    if(taskRoute&&method==='POST'){if(taskRoute[2]==='accept')return send(200,projects.accept(taskRoute[1],body,user));const plan=projects.prepare(taskRoute[1],body,user);const {id,done}=workforce.submit(plan.body,user,plan,office.id);done.catch(()=>console.error('Workflow persistence error'));return send(202,{id});}
-   const docRoute=/^\/api\/project-documents\/([a-f0-9-]{36})$/.exec(path);
-   if(docRoute&&method==='GET')return send(200,projects.readDoc(docRoute[1]));
-   if(method==='GET'&&path==='/api/artifacts')return send(200,integrations.list(user));
-   if(method==='GET'&&/^\/api\/artifacts\/[a-f0-9-]{36}$/.test(path)){
-    const file=integrations.download(path.split('/').at(-1),user);
-    res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="'+file.filename+'"','Content-Length':file.content.length,'X-Artifact-SHA256':file.sha256});return res.end(file.content);
-   }
+
+
+
+
+
+
    if(method==='GET'&&/^\/api\/jobs\/[a-zA-Z0-9-]+$/.test(path)){const id=path.split('/').at(-1),job=db.prepare('SELECT * FROM jobs WHERE id=?').get(id);if(!job)throw fail(404,'Görev yok.');const stored=db.prepare('SELECT contract FROM job_contracts WHERE job=?').get(id);return send(200,{job,contract:stored?JSON.parse(stored.contract):null,events:db.prepare('SELECT * FROM events WHERE job=? ORDER BY seq').all(id),usage:db.prepare('SELECT agent,provider,status,input_tokens,output_tokens,created,finished FROM usage_log WHERE job=? ORDER BY created').all(id),profiles:db.prepare('SELECT position,agent_id,office_id,prototype_id,prototype_version,name,role,provider,department,desk,room_id,company_id,profile_revision FROM job_agent_snapshots WHERE job=? ORDER BY position').all(id)});}
    if(method==='POST'&&/^\/api\/jobs\/[a-zA-Z0-9-]+\/cancel$/.test(path)){
     if(user.role==='VIEWER')throw fail(403,'Yazma yetkisi yok.');const id=path.split('/')[3],status=workforce.cancel(id,user);audit(db,user.id,'cancel:'+id);return send(200,{status});
@@ -141,18 +168,18 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(path==='/api/admin/dashboard'&&method==='GET'){const days=new URL(req.url,'http://localhost').searchParams.get('days')??'7';if(!['7','30'].includes(days))throw fail(400,'Rapor aralığı 7 veya 30 gün olmalı.');return send(200,dashboard(db,Number(days),undefined,office.id));}
    if(path==='/api/admin/users'&&method==='GET')return send(200,db.prepare('SELECT id,name,role FROM users').all());
    if(path==='/api/admin/audit'&&method==='GET')return send(200,db.prepare('SELECT * FROM audit ORDER BY seq DESC LIMIT 100').all());
-   if(path==='/api/admin/execution'&&method==='GET')return send(200,execution.registry(user));
-   if(path==='/api/admin/execution/presets'&&method==='POST')return send(201,execution.create(body,user));
-   if(method==='DELETE'&&/^\/api\/admin\/execution\/presets\/[a-f0-9-]{36}$/.test(path)){execution.revoke(path.split('/').at(-1),user);return send(200,{ok:true});}
-   if(path==='/api/admin/mcp'&&method==='GET')return send(200,mcp.registry(user));
-   if(path==='/api/admin/mcp/discover'&&method==='POST')return send(200,await mcp.discover(body.serverId,user));
-   if(path==='/api/admin/mcp/presets'&&method==='POST')return send(201,mcp.createPreset(body,user));
-   if(method==='DELETE'&&/^\/api\/admin\/mcp\/presets\/[a-f0-9-]{36}$/.test(path)){mcp.revoke(path.split('/').at(-1),user);return send(200,{ok:true});}
-   if(path==='/api/admin/memory'&&method==='GET')return send(200,memory.list(user,new URL(req.url,'http://localhost').searchParams.get('q')||''));
-   if(path==='/api/admin/memory'&&method==='POST')return send(201,memory.save(body,user));
-   if(/^\/api\/admin\/memory\/[a-f0-9-]{36}$/.test(path)){const id=path.split('/').at(-1);if(method==='PUT')return send(200,memory.save(body,user,id));if(method==='DELETE'){memory.remove(id,body.version,user);return send(200,{ok:true});}}
-   if(path==='/api/admin/research'&&method==='PUT')return send(200,research.setGrant(body,user));
-   if(path==='/api/admin/integrations'&&method==='PUT'){integrations.setEnabled(body.enabled,user);return send(200,integrations.catalog());}
+
+
+
+
+
+
+
+
+
+
+
+
    if(path==='/api/admin/provider-health'&&method==='GET')return send(200,health.list());
    if(path==='/api/admin/provider-health'&&method==='POST'){const result=await health.probe(body);audit(db,user.id,'provider.probe:'+result.id+':'+result.status);return send(200,result);}
    if(path==='/api/admin/usage'&&method==='GET')return send(200,operations.summary());

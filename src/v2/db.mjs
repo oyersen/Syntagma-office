@@ -6,11 +6,12 @@ import {migrateOfficeScope,verifyOfficeScope} from './office-scope-migration.mjs
 import {migrateAgentPrototypes,verifyAgentPrototypes} from './agent-prototype-migration.mjs';
 import {migrateAgentInstances,verifyAgentInstances} from './agent-instance-migration.mjs';
 import {migrateOfficeSceneScope,verifyOfficeSceneScope} from './office-scene-migration.mjs';
-export function openDb(path,{legacyFixture=false,scopeFixture=false,prototypeFixture=false,instanceFixture=false}={}){
+import {migrateOfficeModuleScope,verifyOfficeModuleScope} from './office-module-migration.mjs';
+export function openDb(path,{legacyFixture=false,scopeFixture=false,prototypeFixture=false,instanceFixture=false,sceneFixture=false}={}){
  const existing=path!==':memory:'&&existsSync(path);
  if(path!==':memory:')mkdirSync(dirname(path),{recursive:true,mode:0o700});
  const db=new DatabaseSync(path);
- if(existing){try{if(legacyFixture)verifyOfficeRegistry(db);else if(scopeFixture)verifyOfficeScope(db);else if(prototypeFixture)verifyAgentPrototypes(db);else if(instanceFixture)verifyAgentInstances(db);else verifyOfficeSceneScope(db);}catch(e){db.close();throw Error('Mevcut SQLite dosyası açılamadı: doğrulanmış yedek ve ayrı hedefe Agent Instance migration / Office Scene Scope geçişi veya onarım gerekli. '+e.message);}}
+ if(existing){try{if(legacyFixture)verifyOfficeRegistry(db);else if(scopeFixture)verifyOfficeScope(db);else if(prototypeFixture)verifyAgentPrototypes(db);else if(instanceFixture)verifyAgentInstances(db);else if(sceneFixture)verifyOfficeSceneScope(db);else verifyOfficeModuleScope(db);}catch(e){db.close();throw Error('Mevcut SQLite dosyası açılamadı: doğrulanmış yedek ve ayrı hedefe Agent Instance migration / Office Scene Scope / Office Module Scope geçişi veya onarım gerekli. '+e.message);}}
  db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;
  CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, name TEXT UNIQUE NOT NULL COLLATE NOCASE, password TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('ADMIN','OPERATOR','VIEWER')));
  CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
@@ -56,7 +57,7 @@ export function openDb(path,{legacyFixture=false,scopeFixture=false,prototypeFix
    db.prepare("INSERT INTO meta VALUES('seeded','1')").run();db.exec('COMMIT');
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
- if(!existing)try{migrateOfficeRegistry(db);if(!legacyFixture){migrateOfficeScope(db);if(!scopeFixture){migrateAgentPrototypes(db);if(!prototypeFixture){migrateAgentInstances(db);if(!instanceFixture)migrateOfficeSceneScope(db);}}}}catch(e){db.close();throw e;}
+ if(!existing)try{migrateOfficeRegistry(db);if(!legacyFixture){migrateOfficeScope(db);if(!scopeFixture){migrateAgentPrototypes(db);if(!prototypeFixture){migrateAgentInstances(db);if(!instanceFixture){migrateOfficeSceneScope(db);if(!sceneFixture)migrateOfficeModuleScope(db);}}}}}catch(e){db.close();throw e;}
  db.prepare("UPDATE jobs SET status='interrupted' WHERE status IN ('running','queued')").run();
  db.prepare("UPDATE usage_log SET status='interrupted' WHERE status='started'").run();
  db.prepare("UPDATE mcp_runs SET status='interrupted' WHERE status='started'").run();
