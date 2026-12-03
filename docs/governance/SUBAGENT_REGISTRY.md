@@ -28,8 +28,8 @@
 
 ### 2.2 `local-tester`
 - **Rol Kimliği:** `local-tester` (Antigravity Local) — Küçük izole görevle doğrulandı.
-- **Uzmanlık ve Sorumluluklar:** Yerel ortam doğrulama (`node`, `tools/local-qa.mjs`, `tools/beta-acceptance.mjs`), Windows x64 / 8.3 / portable / ACL kontrolleri, yerel Ollama UAT ve RTX 5050 GPU/FPS kanıtı toplama.
-- **Yetki Sınırları:** `EnableWriteTools: true` (yalnız test/QA komutlarını çalıştırmak için); **ürün kaynak kodu (`src/`, `public/`, `test/`, `tools/`), resmi belgeler ve Git ref'lerini değiştirme, canlı/ücretli model çağrısı KESİNLİKLE YASAKTIR**. Pilot veya yerel test başarıları tek başına nihai ürün kabulü sayılmaz.
+- **Uzmanlık ve Sorumluluklar:** Desteklenen **Node `24.x`** (QA referans: `v24.22.3`; `v26.x` gibi farklı sürümlerde uyumsuzluk riski kaydedilir) üzerinde yerel ortam doğrulama (`tools/local-qa.mjs`, `tools/beta-acceptance.mjs`), Windows x64 / 8.3 / portable / ACL kontrolleri, **yetkilendirilmiş ücretsiz yerel Ollama** kabul testleri ve RTX 5050 GPU/FPS kanıtı toplama.
+- **Yetki Sınırları:** `EnableWriteTools: true` (**yalnızca geçici izole QA/test dizinleri ve `qa-reports/` çıktıları için izole yazma**). Ürün kaynak kodu (`src/`, `public/`, `test/`, `tools/`), resmi belgeler, gerçek `data/*.sqlite` / `.env` ve Git ref'lerini değiştirme **KESİNLİKLE YASAKTIR**. Ücretli/bulut canlı API çağrısı yapılmaz; yalnız yerel ücretsiz Ollama UAT testleri yetkilendirilmiştir (`ADR-010`). Pilot veya yerel test başarıları tek başına nihai ürün kabulü sayılmaz.
 - **Model Tercihi & Alternatifler:** `inherit` (alternatif `flash` / `flash_lite`, sıfır ek maliyet içinde).
 - **Zorunlu Referans Belgeleri:** `docs/governance/SYNTAGMA_AI_GOVERNANCE_FRAMEWORK.md`, `docs/acceptance/SYNTAGMA_PO_UAT_01.md`, `docs/TEST_MATRIX.md`, `docs/QA_REPORT.md`, `docs/PORTABLE_WINDOWS.md`.
 - **Task & Deliverable Contract:** 8 alanlı Deliverable Contract + komut, ortam, gerçek `HEAD SHA`, `PASS/FAIL/SKIP` sayısı ve log yolu içeren ≤120 kelime dönüş.
