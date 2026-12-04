@@ -13,7 +13,7 @@ I-009 belge eşlemesi (PR #23, kaynak `0acc0c1`): [REQUIREMENTS.md](REQUIREMENTS
 | F-007 | Kapsam kontrollü hafıza | P | T | Bekliyor | AGENT_MEMORY.md; workspace/agent/company, tenant gizliliği değil |
 | F-008 | GitHub araştırma, entegrasyon merkezi (F09) | K | T | Bekliyor | GITHUB_RESEARCH.md, INTEGRATION_HUB.md; canlı kapalı |
 | F-009 | MCP ve güvenli araç yürütme (F09) | P | T | Bekliyor | MCP_MANAGER.md, SECURE_EXECUTION.md; gerçek çalıştırma ayrı |
-| F-010 | Proje, bağımlılık ve teslimat | K | T | Bekliyor | PROJECT_WORKSPACE.md; test/projects.test.mjs |
+| F-010 | Proje, bağımlılık ve teslimat | K | T | Bekliyor | PROJECT_WORKSPACE.md; PW-01 (Task Contract, hafıza, TXT seçimi) + `PLAT-INT-01` çoklu ofis uyumu (`6f5e014` `qa:local` **12/12**, `qa-reports/run-706z7g/report.json`); test/projects.test.mjs, test/platform-integration.test.mjs |
 | F-011 | Görsel kalite I–III | K | T | Bekliyor | VISUAL_EXCELLENCE*.md; gerçek görsel kabul bekliyor |
 | F-012 | Canlı model/gateway entegrasyonları (F03,F08) | P | T | Bekliyor | LIVE_INTEGRATION_READINESS.md, LIVE_INTEGRATION_PHASE_2.md; gerçek hesap yok |
 | F-013 | Native CLI/worker | P | T | Bekliyor | NATIVE_AGENT_RUNTIME.md, INTEGRATED_ACCEPTANCE.md; fixture, gerçek CLI yok |
@@ -23,9 +23,9 @@ I-009 belge eşlemesi (PR #23, kaynak `0acc0c1`): [REQUIREMENTS.md](REQUIREMENTS
 | F-017 | Render performansı | K | T | Bekliyor | RENDER_PERFORMANCE.md; ölçüm bekliyor |
 | F-018 | Kimlik, RBAC, veri ve güvenlik | P | T | Bekliyor | SECURITY_AUDIT.md; hesap bazlı giriş limiti ve paket dosya hash'leri testli, bağımsız QA/Windows/lisans kabulü açık |
 | F-019 | Tam yerel kabul ve beta yayın | P | T | Bekliyor | USER_ACCEPTANCE.md, ZERO_COST_DEVELOPMENT.md; F-019.1–5 hedefli 24/24 ve `3f882de` exact-head tam yerel QA 263/263 Node, 8/8 Chromium geçti; Windows/Ollama/bağımsız ve nihai kabul açık |
-| F-020 | Çoklu ofis, bağımsız oda instance/izolasyonu | P | T | Bekliyor | VISION.md; MO-01–08 tamamlandı (kaynak `34399c4` exact-head `qa:local` **12/12**, `qa-reports/run-ltb5zM/report.json`); Bağımsız QA, Ürün Sahibi kabulü, gerçek Ollama ve kullanıcı verisi cutover açık; tenant izolasyonu yok. MULTI_OFFICE_ARCHITECTURE.md |
+| F-020 | Çoklu ofis, bağımsız oda instance/izolasyonu | P | T | Bekliyor | VISION.md; MO-01–08 + `PLAT-INT-01` (`integration/platform-v1` kaynak `6f5e014` exact-head `qa:local` **12/12**, `qa-reports/run-706z7g/report.json`); Bağımsız QA, Ürün Sahibi kabulü, gerçek Ollama ve kullanıcı verisi cutover açık; tenant izolasyonu yok. MULTI_OFFICE_ARCHITECTURE.md |
 | F-021 | Tam Workflow Studio, paralel/hibrit DAG, yönetici opsiyonelliği | H | — | Bekliyor | VISION.md; mevcut sıralı delegasyon kapsamı aşılmalı |
 | F-022 | Ticari tenant/ölçek, lisans ve dağıtım (F07,F10) | H | — | Bekliyor | ROADMAP.md; yerel beta dışı, ödeme/CI eski hedefi ADR-010'a tabi |
-| F-023 | Agent Quality Engine (AQE-01–09) | P | T | Bekliyor | AGENT_QUALITY_ENGINE.md; AQE-08/09 kaynak `7b05b6c` Linux tam QA geçti; gerçek Ollama/Windows/bağımsız QA bekliyor |
+| F-023 | Agent Quality Engine (AQE-01–11) | P | T | Bekliyor | AGENT_QUALITY_ENGINE.md; AQE-10/11 + `PLAT-INT-01` kaynak `6f5e014` Windows `qa:local` **12/12** (`qa-reports/run-706z7g/report.json`); gerçek Ollama/Windows kullanıcı/bağımsız QA bekliyor |
 ## İzleme
 Yeni gereksinime yeni ID ver; mevcut ID'yi yeniden kullanma. K/P/H ve T yalnız envanter; TEST_MATRIX.md kesin kanıtları, KNOWN_ISSUES.md açık boşlukları taşır. Birleşik kabul olmadan hiçbir satır nihai kabul olarak işaretlenmez.

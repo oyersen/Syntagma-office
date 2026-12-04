@@ -121,3 +121,9 @@ Kaynak `57eb1454877a3236292133b0696cba29db7863da` exact-head Linux QA **PASS**: 
 | PW-01 | Proje `run` sözleşme/hafıza/TXT, kullanıcı formu, 403/400/422 ve bağımlılık kilidi; kaynak `4624d5a`, hedefli Node 9/9 ve Chromium 2/2, tam QA geçti | Bağımsız QA, gerçek Windows/Ollama, ürün sahibi kabulü |
 
 Kaynak `4624d5abebe8e42fc500f43cb3d0a62989f1a744` üzerinde exact-head izole Linux `npm run qa:local` **PASS**: Node v24.22.3, syntax **150/0**, Node **275/275**, setup/ci-beta-smoke, Chromium **8/8** (proje senaryosu **2/2**); `qa-reports/run-EhNTwN/report.json`. Hedefli `node --test test/projects.test.mjs test/projects-api.test.mjs` **9/9**, proje Chromium **2/2**.
+
+## PLAT-INT-01 — Platform Integration (`integration/platform-v1`)
+
+| ID | Durum | Sonraki kapı |
+|---|---|---|
+| PLAT-INT-01 | `feature/ui-core-01` (`9bdea95`) + `origin/feature/agent-quality-engine` (`08ede92`) merge (`c655a81`), ofis izolasyonu + ortak UTC kota/rezervasyon, `PW-01` sözleşme/hafıza/TXT, `AQE-10`/`UI-CORE-01` uyumu ve `test/platform-integration.test.mjs` kaynak `6f5e0147029decfdcd6ebbfa16179d3cd3b95375` exact-head `npm.cmd run qa:local` **12/12 PASS** (`qa-reports/run-706z7g/report.json`: syntax **179/0**, Node **305 pass / 0 fail / 9 skip** [314 toplam], setup/beta smoke, Chromium **8/8**) | Independent QA, Ürün Sahibi kabulü, gerçek Ollama/Windows/Linux doğrulaması ve cutover (`main`/`release/*` merge yok) |
