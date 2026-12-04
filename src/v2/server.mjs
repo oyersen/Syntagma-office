@@ -12,7 +12,7 @@ import {dashboard} from './dashboard.mjs';
 import {createProjects} from './projects.mjs';
 import {createExecution} from './execution.mjs';
 import {createMcp} from './mcp.mjs';
-import {createMemory} from './memory.mjs';
+import {createMemory,listJobMemories,saveJobMemory} from './memory.mjs';
 import {validateDag,executeDag,listWorkflows,saveWorkflow} from './workflow-dag.mjs';
 import {createResearch} from './github-research.mjs';
 import {createIntegrations} from './integrations.mjs';
@@ -97,6 +97,9 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(path==='/api/models/sync'&&method==='POST')return send(200,await modelHub.sync(body,user));
    if(path==='/api/models/recommend'&&method==='GET'){const role=new URL(req.url,'http://localhost').searchParams.get('role')||'';return send(200,modelHub.recommend(role,office.id));}
    if(path==='/api/workflows'&&method==='GET')return send(200,listWorkflows(db,office.id));
+   const jobMemMatch=path.match(/^\/api\/jobs\/([^/]+)\/memories$/);
+   if(jobMemMatch&&method==='GET')return send(200,listJobMemories(db,decodeURIComponent(jobMemMatch[1]),office.id));
+   if(jobMemMatch&&method==='POST'){const saved=saveJobMemory(db,decodeURIComponent(jobMemMatch[1]),body||{},user,office.id);audit(db,user.id,'job_memory_save',saved.id,{officeId:office.id,jobId:saved.jobId});return send(201,saved);}
    if(path==='/api/workflows'&&method==='POST'){
      if(user.role==='VIEWER')throw fail(403,'Görüntüleyici rolü iş akışı kaydedemez.');
      try{const saved=saveWorkflow(db,office.id,body||{},user);audit(db,user.id,'workflow_save',saved.id,{officeId:office.id});return send(201,saved);}

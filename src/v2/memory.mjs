@@ -37,3 +37,23 @@ export function createMemory(db){
  function validateChoice(choice,agents,officeId=DEFAULT_OFFICE_ID){if(choice==null)return [];if(choice.confirm!==true)throw fail(400,'Hafızanın model sağlayıcılarına aktarımı için açık onay gerekli.');return resolve(choice.items,agents,officeId).map(({id,version})=>({id,version}));}
  return {metadata,list,save,remove,resolve,validateChoice};
 }
+
+function ensureJobMemoryTable(db){
+ db.exec(`CREATE TABLE IF NOT EXISTS job_memories(id TEXT PRIMARY KEY,job_id TEXT NOT NULL,office_id TEXT NOT NULL,title TEXT NOT NULL,content TEXT NOT NULL,created_by TEXT,created INTEGER NOT NULL)`);
+}
+export function listJobMemories(db,jobId,officeId=DEFAULT_OFFICE_ID){
+ ensureJobMemoryTable(db);
+ return db.prepare('SELECT id,job_id,title,content,created_by,created FROM job_memories WHERE job_id=? AND office_id=? ORDER BY created DESC,id').all(text(jobId,100),officeId);
+}
+export function saveJobMemory(db,jobId,body,user,officeId=DEFAULT_OFFICE_ID){
+ if(!user||user.role==='VIEWER')throw fail(403,'Görüntüleyici görev hafızası ekleyemez.');
+ const cleanJob=text(jobId,100);
+ const job=db.prepare('SELECT id FROM jobs WHERE id=? AND office_id=?').get(cleanJob,officeId);
+ if(!job)throw fail(404,'Görev bulunamadı.');
+ const title=text(body?.title,100),content=text(body?.content,MAX_BYTES);
+ if(Buffer.byteLength(content,'utf8')>MAX_BYTES)throw fail(413,'Hafıza metni 8 KiB sınırını aşıyor.');
+ ensureJobMemoryTable(db);
+ const id=randomUUID(),now=Date.now();
+ db.prepare('INSERT INTO job_memories(id,job_id,office_id,title,content,created_by,created) VALUES(?,?,?,?,?,?,?)').run(id,cleanJob,officeId,title,content,user.id||null,now);
+ return {id,jobId:cleanJob,title,content,created:now};
+}
