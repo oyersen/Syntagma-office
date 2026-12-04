@@ -33,6 +33,7 @@ const staticFiles={
  '/v2/department-tone.js':['public/v2/department-tone.js','text/javascript'],
  '/v2/command-center.js':['public/v2/command-center.js','text/javascript'],
  '/v2/workspace-nav.js':['public/v2/workspace-nav.js','text/javascript'],
+ '/v2/ui-kit.js':['public/v2/ui-kit.js','text/javascript'],
  '/v2/job-history.js':['public/v2/job-history.js','text/javascript'],
  '/v2/context-lifecycle.js':['public/v2/context-lifecycle.js','text/javascript'],
  '/v2/performance-monitor.js':['public/v2/performance-monitor.js','text/javascript'],
