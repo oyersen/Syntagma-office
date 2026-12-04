@@ -100,10 +100,10 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(path==='/api/workflows'&&method==='GET')return send(200,listWorkflows(db,office.id));
    const jobMemMatch=path.match(/^\/api\/jobs\/([^/]+)\/memories$/);
    if(jobMemMatch&&method==='GET')return send(200,listJobMemories(db,decodeURIComponent(jobMemMatch[1]),office.id));
-   if(jobMemMatch&&method==='POST'){const saved=saveJobMemory(db,decodeURIComponent(jobMemMatch[1]),body||{},user,office.id);audit(db,user.id,'job_memory_save',saved.id,{officeId:office.id,jobId:saved.jobId});return send(201,saved);}
+   if(jobMemMatch&&method==='POST'){const saved=saveJobMemory(db,decodeURIComponent(jobMemMatch[1]),body||{},user,office.id);audit(db,user.id,'job_memory_save:'+saved.id,office.id);return send(201,saved);}
    if(path==='/api/workflows'&&method==='POST'){
      if(user.role==='VIEWER')throw fail(403,'Görüntüleyici rolü iş akışı kaydedemez.');
-     try{const saved=saveWorkflow(db,office.id,body||{},user);audit(db,user.id,'workflow_save',saved.id,{officeId:office.id});return send(201,saved);}
+     try{const saved=saveWorkflow(db,office.id,body||{},user);audit(db,user.id,'workflow_save:'+saved.id,office.id);return send(201,saved);}
      catch(e){if(e.status)throw e;if(/çağrı sınırı doldu/i.test(e.message))throw fail(429,e.message);throw fail(400,e.message);}
    }
    if(path==='/api/workflows/dag/validate'&&method==='POST'){
@@ -114,13 +114,32 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
      if(user.role==='VIEWER')throw fail(403,'Görüntüleyici rolü iş akışı çalıştıramaz.');
      try{
        const officeAgents=snapshot(db,office.id).agents||[];
-       const outcome=await executeDag(body?.nodes,async(node,{upstreamOutputs})=>{
-         const agent=officeAgents.find((a)=>a.id===node.agentId||(node.role&&a.role===node.role))||officeAgents[0]||null;
+      const nodes=Array.isArray(body?.nodes)?body.nodes:[];
+      let liveCount=0;
+      for(const node of nodes){
+        let matched=null;
+        if(node?.agentId){matched=officeAgents.find((a)=>a.id===node.agentId);if(!matched)throw fail(400,'Ofiste eşleşen ajan bulunamadı: '+node.agentId);}
+        else if(node?.role){matched=officeAgents.find((a)=>a.role===node.role);if(!matched)throw fail(400,'Ofiste eşleşen rol ajanı bulunamadı: '+node.role);}
+        else{matched=officeAgents[0]||null;}
+        const pId=matched?.provider||'demo';
+        if(pId!=='demo')liveCount++;
+      }
+      if(liveCount>0){
+        const uSum=operations.summary();
+        const rem=Math.max(0,uSum.dailyLiveLimit-uSum.liveCallsToday);
+        if(liveCount>rem)throw fail(429,'Günlük gerçek model çağrı sınırı doldu.');
+      }
+      const dagJobId='dag-'+office.id+'-'+Date.now();
+      let dagJobCreated=false;
+      let outcome;
+      try{
+       outcome=await executeDag(body?.nodes,async(node,{upstreamOutputs})=>{
+         const agent=node.agentId?officeAgents.find((a)=>a.id===node.agentId):node.role?officeAgents.find((a)=>a.role===node.role):(officeAgents[0]||null);
          const providerId=agent?.provider||'demo';
          if(providerId!=='demo'){
            if(!providers.ready(providerId))throw new Error('Model hazır değil: ENABLE_LIVE=1, OLLAMA_MODEL ve Ollama servisini kontrol edin.');
            if(body?.confirmLive!==true)throw new Error('Gerçek model kullanımı için confirmLive onayı gerekli.');
-          const dagJobId='dag-'+office.id+'-'+Date.now();
+          if(!dagJobCreated){db.prepare("INSERT OR IGNORE INTO jobs(id,title,status,created,owner,office_id) VALUES(?,?,?,?,?,?)").run(dagJobId,'DAG Run','running',Date.now(),user.id,office.id);dagJobCreated=true;}
           db.prepare("INSERT OR IGNORE INTO jobs(id,title,status,created,owner,office_id) VALUES(?,?,?,?,?,?)").run(dagJobId,'DAG Run','running',Date.now(),user.id,office.id);
           const usageId=operations.begin(dagJobId,agent?.id||'dag',providerId,office.id);
           let usage=null;
@@ -147,7 +166,9 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
            output
          };
        },{concurrency:body?.concurrency});
-       audit(db,user.id,'workflow_dag_run',null,{officeId:office.id,nodes:outcome.order.length,live:body?.confirmLive===true});
+       if(dagJobCreated)db.prepare("UPDATE jobs SET status='completed' WHERE id=?").run(dagJobId);
+      }catch(dagErr){if(dagJobCreated)db.prepare("UPDATE jobs SET status='failed' WHERE id=?").run(dagJobId);throw dagErr;}
+      audit(db,user.id,'workflow_dag_run',office.id);
        return send(200,outcome);
      }catch(e){if(e.status)throw e;throw fail(400,e.message);}
    }

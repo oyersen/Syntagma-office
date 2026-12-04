@@ -21,6 +21,6 @@ export function betaPort(value){const raw=value??'4180';if(typeof raw!=='string'
 export async function denyNetwork(){throw Error('Beta demo: harici araç ve model ağı kapalı.');}
 export async function localOllamaFetch(url,opts){
  const u=new URL(url);
- if(!['127.0.0.1','localhost','::1'].includes(u.hostname))throw Error('Beta live: yalnızca yerel Ollama (loopback) adresine izin verilir.');
+ if(u.protocol!=='http:'||!['127.0.0.1','localhost','::1','[::1]'].includes(u.hostname))throw Error('Beta live: yalnızca yerel Ollama (loopback) adresine izin verilir.');
  return fetch(url,opts);
 }

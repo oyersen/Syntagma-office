@@ -27,3 +27,30 @@ test('job_memories isolates memory strictly per job_id and office_id', () => {
     try { rmSync(dir, { recursive: true, force: true }); } catch {}
   }
 });
+
+
+test('QA-F021-03 cross-office HTTP access to job returns 404', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'syntagma-job-iso-http-'));
+  const file = join(dir, 'v2.sqlite');
+  const { buildV2 } = await import('../src/v2/server.mjs');
+  const server = buildV2({ file, env: { SYNTAGMA_ADMIN_PASSWORD: 'admin-pass-1234', ENABLE_LIVE: '0' }, delay: 1 });
+  t.after(async () => { server.closeAllConnections?.(); await new Promise(r => server.close(r)); rmSync(dir, { recursive: true, force: true }); });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  const base = `http://127.0.0.1:${port}`;
+  const req = (path, method = 'GET', body, cookie) => fetch(`${base}/api/${path}`, {
+    method,
+    headers: { Host: `127.0.0.1:${port}`, ...(cookie ? { Cookie: cookie } : {}), ...(method === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-Syntagma-Request': '1' }) },
+    ...(method === 'GET' ? {} : { body: JSON.stringify(body || {}) })
+  });
+  const loginRes = await req('login', 'POST', { name: 'admin', password: 'admin-pass-1234' });
+  const cookie = loginRes.headers.get('set-cookie').split(';')[0];
+
+  const officeB = await (await req('admin/offices', 'POST', { name: 'Ofis B' }, cookie)).json();
+  const jobRes = await req('jobs?officeId=default', 'POST', { title: 'Default Job', agents: ['atlas'], mode: 'manual' }, cookie);
+  assert.equal(jobRes.status, 202);
+  const { id: jobId } = await jobRes.json();
+
+  const crossGet = await req(`jobs/${jobId}?officeId=${officeB.id}`, 'GET', {}, cookie);
+  assert.equal(crossGet.status, 404);
+});
