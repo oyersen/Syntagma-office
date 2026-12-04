@@ -6,3 +6,17 @@ test('dependencies are same-project existing tasks; acceptance unlocks successor
 test('actual job state, stale submission, retry and current acceptance',t=>{const h=setup(t),a=h.add('A');const r=h.link(a,'j');assert.deepEqual(r.body.agents,['a','b']);assert.equal(h.get(a).status,'running');assert.throws(()=>h.p.prepare(a,{expectedJob:null},op),{status:409});h.db.exec("UPDATE jobs SET status='failed' WHERE id='j'");assert.equal(h.get(a).status,'retry');h.link(a,'j2','completed','j');assert.throws(()=>h.p.prepare(a,{expectedJob:'j2'},op),{status:409});assert.throws(()=>h.p.accept(a,{job:'j',confirm:true,confirmDemo:true},admin),{status:409});assert.throws(()=>h.p.accept(a,{job:'j2',confirm:true,confirmDemo:true},op),{status:403});h.link(a,'j3','needs_review','j2',{retryCompleted:true});assert.equal(h.get(a).status,'review');assert.throws(()=>h.p.accept(a,{job:'j3',confirm:true,confirmDemo:true},admin),{status:409});});
 test('interrupted work becomes retryable; removed team fails closed',t=>{const h=setup(t),a=h.add('A');h.link(a,'j','interrupted');assert.equal(h.get(a).status,'retry');h.db.exec("DELETE FROM agents WHERE id='b'");assert.throws(()=>h.p.prepare(a,{expectedJob:'j'},op),{status:409});});
 test('virtual document version and path rules, read and audit',t=>{const h=setup(t);assert.throws(()=>h.p.document(h.project,{path:'../README.md',content:'x'},admin),{status:400});assert.throws(()=>h.p.document(h.project,{path:'docs/README.md',content:'x'},op),{status:403});const {id}=h.p.document(h.project,{path:'docs/README.md',content:'Türkçe'},admin);assert.equal(h.p.readDoc(id).version,1);assert.throws(()=>h.p.document(h.project,{path:'docs/README.md',content:'new'},admin),{status:409});h.p.document(h.project,{path:'docs/README.md',content:'new',version:1},admin);assert.equal(h.p.readDoc(id).content,'new');assert.equal(h.p.list()[0].documents[0].version,2);assert.ok(h.db.prepare('SELECT count(*) n FROM audit').get().n>=3);});
+test('PW-01 prepare forwards optional contract, memory and export without changing dependency acceptance',t=>{
+ const h=setup(t),first=h.add('First'),second=h.add('Second',[first]);
+ const contract={purpose:'Somut teslim',requirements:[],acceptanceCriteria:[],requiredExperts:['a'],deliverables:[{id:'report',agentId:'a',format:'markdown'}]};
+ const memory={items:[{id:'note',version:1}],confirm:true};
+ const plan=h.p.prepare(first,{expectedJob:null,mode:'autonomous',contract,memory,exportFile:true},op);
+ assert.equal(plan.body.contract,contract);assert.equal(plan.body.memory,memory);assert.equal(plan.body.exportFile,true);
+ for(const state of ['needs_review','failed','cancelled','interrupted']){
+  const id='job-'+state;h.db.prepare('INSERT INTO jobs VALUES(?,?)').run(id,state);h.db.prepare('INSERT INTO project_runs(task_id,job_id,demo) VALUES(?,?,1)').run(first,id);
+  assert.equal(h.get(second).status,'blocked');assert.throws(()=>h.p.accept(first,{job:id,confirm:true,confirmDemo:true},admin),{status:409});
+ }
+ h.link(first,'completed','completed','job-interrupted');assert.equal(h.get(second).status,'blocked');
+ assert.throws(()=>h.p.accept(first,{job:'completed',confirm:true,confirmDemo:true},op),{status:403});
+ h.p.accept(first,{job:'completed',confirm:true,confirmDemo:true},admin);assert.equal(h.get(second).status,'ready');
+});

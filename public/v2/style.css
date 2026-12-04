@@ -73,3 +73,9 @@
 .company-view-tabs{display:inline-flex;gap:4px;padding:3px;border-radius:8px;border:1px solid #3d5365;background:#14202e}.company-view-tabs button{padding:7px 11px;font-size:12px}.company-view-tabs button[aria-pressed=true]{background:#365e56;color:#f1fff8}
 .company-capacity{margin:0;font-size:12px;color:#bfe4dc}.company-snapshot-canvas{width:100%;max-width:760px;height:auto;border-radius:8px;border:1px solid #45576a;background:#14202e;display:block}
 @media(max-width:650px){.toast-stack{top:8px;left:8px;right:8px;width:auto;max-width:none}.wizard-actions button{flex:1 1 110px;min-height:44px}}
+
+
+/* Project Workspace run choices follow the existing card and form language. */
+.project-run-options{display:grid;gap:12px;margin:16px 0;padding:16px;background:#192838;border:1px solid #34495c;border-radius:12px}.project-contract-fields{display:grid;gap:12px;margin-top:10px}.project-expert{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(130px,.7fr);gap:10px;align-items:end}.project-contract details{border:1px solid #34495c;border-radius:8px;padding:10px}.project-contract summary{cursor:pointer;color:#cce8e4}.project-contract details textarea{margin-top:8px}.project-run-options select[multiple]{min-height:100px}
+@media(max-width:650px){.project-expert{grid-template-columns:minmax(0,1fr)}}
+.project-contract[hidden],.project-contract-fields[hidden]{display:none}

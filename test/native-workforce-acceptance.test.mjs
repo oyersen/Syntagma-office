@@ -45,9 +45,9 @@ test('live consent, mixed team and zero quota block worker execution; failed cal
  const f=await fixture(t,async()=>{throw Error('upstream fixture secret');});f.assign('atlas');
  assert.throws(()=>f.workforce.submit({title:'No consent',agents:['atlas']},owner),{status:400});
  assert.throws(()=>f.workforce.submit(job('Mixed',['atlas','nova']),owner),{status:400});assert.equal(f.calls(),0);
- f.operations.setLimit(0);const q=f.workforce.submit(job('No quota',['atlas']),owner);await q.done;assert.equal(status(f.db,q.id),'failed');assert.equal(ledger(f.db,q.id).length,0);assert.equal(f.calls(),0);
+ f.operations.setLimit(0);assert.throws(()=>f.workforce.submit(job('No quota',['atlas']),owner),{status:429});assert.equal(f.db.prepare('SELECT count(*) n FROM jobs').get().n,0);assert.equal(f.calls(),0);
  f.operations.setLimit(1);const j=f.workforce.submit(job('Failed attempt',['atlas']),owner);await j.done;assert.equal(status(f.db,j.id),'failed');assert.equal(f.calls(),1);const rows=ledger(f.db,j.id);assert.equal(rows.length,1);assert.equal(rows[0].status,'failed');assert.equal(rows[0].input_tokens,null);assert.ok(!JSON.stringify(events(f.db,j.id)).includes('upstream fixture secret'));
- const b=f.workforce.submit(job('Exhausted',['atlas']),owner);await b.done;assert.equal(status(f.db,b.id),'failed');assert.equal(f.calls(),1);assert.equal(f.operations.summary().liveCallsToday,1);
+ assert.throws(()=>f.workforce.submit(job('Exhausted',['atlas']),owner),{status:429});assert.equal(f.db.prepare('SELECT count(*) n FROM jobs').get().n,1);assert.equal(f.calls(),1);assert.equal(f.operations.summary().liveCallsToday,1);
 });
 test('queued cancellation and active HTTP abort preserve usage; no subsequent agent or automatic retry',{timeout:10000},async t=>{
  const started=latch(),stopped=latch();const f=await fixture(t,async(d,{signal})=>{started.resolve();await new Promise(r=>{if(signal.aborted)r();else signal.addEventListener('abort',r,{once:true});});stopped.resolve();throw Error('fixture stopped');});f.assign(...team);

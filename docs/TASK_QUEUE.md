@@ -39,6 +39,7 @@ Release hedefli AQE PR #23 incelemeye açık; RC2 henüz merge edilmediğinden b
 | QA-023-02 | Kodlama ve yerel tam QA geçti; bağımsız QA bekliyor | `50de0dd`: sürüm/bağımlılık/stale, bütçe içinde yenileme ve ikinci denetim kapısı; Inspector ayrımı |
 | AQE-08 | Kodlama ve Linux tam QA geçti; Antigravity kabulü açık | `7b05b6c`: tek tam JSON fence/ham JSON, şema kapıları ve SHA-256 normalizasyon geçmişi |
 | AQE-09 | Kodlama ve Linux tam QA geçti; Antigravity kabulü açık | `7b05b6c`: Ollama yalnız yapılandırılmış AQE çağrısında JSON modu; profil aktarımı, sınırlı hata akışı |
+| AQE-10 | Kodlama ve exact-head Linux QA geçti; bağımsız/gerçek kabul açık | `63888b4`: çoklu zorunlu teslimat prompt örneği ve sınırlı SQL tip whitelist'i; hedefli 25/25, tam Node 267/267 ve Chromium 8/8. AQE-11 ayrı pakette tamamlandı; PW-01 açık. |
 | LOCAL-QA-001 | Linux tam QA geçti; Windows kabulü bekliyor | `7b05b6c`: `realpathSync.native`, kanonik sınır ve symlink; gerçek Windows 8.3 ile üç başarısız koşu yeniden çalıştırılmalı |
 
 ## F-019 — bütünleşik beta sertleştirme (PR #23)
@@ -102,3 +103,21 @@ MO-08 kaynak `34399c4d74e36b0a9296b7b58d322f34ff2a9ea4` exact-head izole Windows
 | ID | Durum | Sonraki kapı |
 |---|---|---|
 | UI-CORE-01 | `toast.js`, `wizard.js`, `workspace-nav.js`/`index.html` §1.3 Türkçe etiketler, `company-builder.js` 4 adımlı Wizard + Adım 2 sürükle-bırak (`layout.js`) ve `company.mjs` `AD-UI-01` Yol A `overrides` geliştirildi; kaynak `f420fbf1e1e0dc07ce5ee54f0a458ebc6684953e` exact-head `npm.cmd run qa:local` **12/12** geçti (`qa-reports/run-FI9cMi/report.json`: syntax **176/0**, Node **292 pass/0 fail/9 skip** [301 toplam], setup/beta smoke, Chromium **8/8** [`v2` 26,6 sn, `company` 2/2 9,0 sn]) | Push öncesi Director + Local Tester incelemesi; sonraki fazlar (`PO-UAT`/veri odaklı 3D şablonlar, Independent QA, Ürün Sahibi kabulü) açık |
+
+Kaynak `63888b4c72442a1ffc3ba7e8e85b2b5cb4546ba5` üzerinde exact-head izole Linux `npm run qa:local` **geçti**: Node v24.22.3, syntax **148/0**, Node **267/267**, setup/ci-beta-smoke ve Chromium **8/8** (`qa-reports/run-uiDOpx/report.json`); v2 WebGL 55,7 sn. Gerçek Ollama, Windows ve bağımsız QA kabulü yapılmadı; PR #21/#22 ve RC2 yayın kapıları değişmez.
+
+## AQE-11 (2026-12-03)
+
+| ID | Kodlama / yerel doğrulama | Açık kabul |
+|---|---|---|
+| AQE-11 | Ortak bütçe, 4/8 ajan `2N - 1`, `review-2` rezervi, üç aşamalı canlı kota, iptal/gün/ADMIN limit; kaynak `57eb145` tam QA geçti | Bağımsız QA, gerçek Ollama ve Windows |
+
+Kaynak `57eb1454877a3236292133b0696cba29db7863da` exact-head Linux QA **PASS**: Node v24.22.3, syntax **150/0**, Node **273/273**, setup/beta smoke, Chromium **8/8**; `qa-reports/run-NownrR/report.json`. İlk kaynak `a549869` QA Node **271/273** ile **FAIL**; diğer kapılar ve Chromium 8/8 geçti; `qa-reports/run-1fnXhD/report.json` korunur. PW-01 ayrı pakette tamamlandı.
+
+## PW-01 (2026-12-03)
+
+| ID | Kodlama / Linux QA | Açık kabul |
+|---|---|---|
+| PW-01 | Proje `run` sözleşme/hafıza/TXT, kullanıcı formu, 403/400/422 ve bağımlılık kilidi; kaynak `4624d5a`, hedefli Node 9/9 ve Chromium 2/2, tam QA geçti | Bağımsız QA, gerçek Windows/Ollama, ürün sahibi kabulü |
+
+Kaynak `4624d5abebe8e42fc500f43cb3d0a62989f1a744` üzerinde exact-head izole Linux `npm run qa:local` **PASS**: Node v24.22.3, syntax **150/0**, Node **275/275**, setup/ci-beta-smoke, Chromium **8/8** (proje senaryosu **2/2**); `qa-reports/run-EhNTwN/report.json`. Hedefli `node --test test/projects.test.mjs test/projects-api.test.mjs` **9/9**, proje Chromium **2/2**.
