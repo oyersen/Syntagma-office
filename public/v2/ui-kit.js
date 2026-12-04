@@ -44,3 +44,33 @@ export const NAV_ICONS=Object.freeze({
  users:'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
  audit:'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'
 });
+
+export function createStatusCard({title,subtitle='',badge='',tone='neutral',selected=false,onClick}={},doc=globalThis.document){
+ const card=doc.createElement('article');
+ card.className='status-card'+(selected?' selected':'');
+ card.dataset.tone=tone;
+ const head=doc.createElement('div');
+ head.className='status-card-head';
+ const h=doc.createElement('strong');
+ h.textContent=title||'';
+ head.append(h);
+ if(badge){
+  const b=doc.createElement('span');
+  b.className='status-card-badge';
+  b.textContent=badge;
+  head.append(b);
+ }
+ card.append(head);
+ if(subtitle){
+  const p=doc.createElement('p');
+  p.className='text-muted';
+  p.textContent=subtitle;
+  card.append(p);
+ }
+ if(typeof onClick==='function'){
+  card.tabIndex=0;
+  card.setAttribute('role','button');
+  card.addEventListener('click',onClick);
+ }
+ return card;
+}

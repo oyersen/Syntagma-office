@@ -142,6 +142,23 @@
 .nav-label{min-width:0}
 @media(min-width:651px){aside{width:240px;transition:width .18s ease}aside[data-collapsed=true]{width:64px;padding:24px 10px}aside[data-collapsed=true] .logo,aside[data-collapsed=true] .eyebrow,aside[data-collapsed=true] .workspace-nav-title,aside[data-collapsed=true] .nav-label,aside[data-collapsed=true] .identity strong,aside[data-collapsed=true] .identity small{display:none}aside[data-collapsed=true] .aside-head{justify-content:center}aside[data-collapsed=true] .workspace-nav-group button{justify-content:center;padding:8px}aside[data-collapsed=true] .identity button{padding:8px;font-size:11px;width:100%}}
 @media(max-width:650px){#sidebar-collapse{display:none}}
+
+/* UI-DESIGN-P34: Live Office drawer, Tasks split-screen, and status cards. */
+.office-grid{grid-template-columns:minmax(0,1fr) 340px}
+#timeline{max-height:220px}
+#tasks:not([hidden]){display:grid;grid-template-columns:minmax(320px,420px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:960px){.office-grid{grid-template-columns:1fr}#tasks:not([hidden]){grid-template-columns:1fr}}
+.job-status-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.job-status-tabs button{font-size:12px;padding:6px 10px}
+.job-status-tabs button[aria-pressed=true]{background:#365e56;color:#f1fff8;box-shadow:inset 0 0 0 1px var(--accent)}
+.status-card{display:grid;gap:6px;padding:12px 14px;border-radius:var(--radius-md);border:1px solid var(--border-subtle);background:var(--bg-surface)}
+.status-card.selected{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.status-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.status-card-badge{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:5px;font-size:11px;font-weight:700;background:var(--bg-elevated);border:1px solid var(--border-subtle);color:var(--accent)}
+.company-template{position:relative}
+.company-template.chosen{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.template-check{display:none;font-size:11px;font-weight:700;color:var(--accent)}
+.company-template.chosen .template-check{display:inline-block}
 .project-contract[hidden],.project-contract-fields[hidden]{display:none}
 
 /* Workflow Studio (F-021) */

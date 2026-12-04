@@ -2,7 +2,9 @@ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefine
 export function renderIntegrationHub({root,tools,api,refresh,notify}){
  root.append(el('p','Araçlar varsayılan olarak kapalıdır. Dosya üretimi görev başına ayrıca seçilir; yeni model çağrısı yapılmaz.'));
  for(const tool of tools){
-  const row=el('div',undefined,'entry'),info=el('div');info.append(el('strong',tool.name),el('p',tool.description));
+  const row=el('div',undefined,'entry'),info=el('div');
+  const badge=el('span',tool.implemented?(tool.enabled?'Etkin':'Kapalı'):'Planlandı','status-card-badge');
+  info.append(el('strong',tool.name),badge,el('p',tool.description));
   const control=el('button',tool.perAgent?'Ajan bazlı izin':tool.implemented?(tool.enabled?'Kapat':'Etkinleştir'):'Planlandı','secondary');control.type='button';control.disabled=!tool.implemented||!!tool.perAgent;
   control.dataset.tool=tool.id;
   control.onclick=async()=>{control.disabled=true;try{await api('admin/integrations','PUT',{enabled:!tool.enabled});await refresh();notify('Araç politikası güncellendi.');}catch(e){notify(e.message);control.disabled=false;}};

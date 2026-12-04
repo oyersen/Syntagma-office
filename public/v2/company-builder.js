@@ -126,7 +126,7 @@ export async function renderCompanyBuilder({root,state,api,refresh,notify,toast,
      for(const t of templates){
       const b=el('button',undefined,'company-template');
       b.type='button';b.dataset.template=t.id;
-      b.append(el('strong',t.name),el('span',t.description),el('small',t.team.length+' ajan · 1 oda'));
+      b.append(el('strong',t.name),el('span',t.description),el('small',t.team.length+' ajan · 1 oda'),el('span','✓ Seçili','template-check'));
       b.onclick=()=>{
        if(s.templateId!==t.id){s.plan=null;s.overrides=null;s.confirm=false;s.previewKey=null;}
        s.templateId=t.id;
