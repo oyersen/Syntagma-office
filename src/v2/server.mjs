@@ -18,6 +18,7 @@ import {createIntegrations} from './integrations.mjs';
 import {createAgentPrototypes} from './agent-prototypes.mjs';
 import {createAgentInstances} from './agent-instances.mjs';
 import {createOperations} from './operations.mjs';
+import {createModelHub} from './model-hub.mjs';
 import {createWorkforce} from './workforce.mjs';
 import {createProviders} from '../providers.mjs';
 import {createProviderHealth} from '../provider-health.mjs';
@@ -25,6 +26,7 @@ const root=fileURLToPath(new URL('../../',import.meta.url));
 const staticFiles={
  '/':['public/v2/index.html','text/html'], '/login':['public/v2/index.html','text/html'], '/office':['public/v2/index.html','text/html'], '/admin':['public/v2/index.html','text/html'],
  '/v2/provider-panel.js':['public/v2/provider-panel.js','text/javascript'],
+ '/v2/model-hub-panel.js':['public/v2/model-hub-panel.js','text/javascript'],
  '/v2/dashboard-panel.js':['public/v2/dashboard-panel.js','text/javascript'],
  '/v2/department-tone.js':['public/v2/department-tone.js','text/javascript'],
  '/v2/command-center.js':['public/v2/command-center.js','text/javascript'],
@@ -54,7 +56,7 @@ const staticFiles={
  '/vendor/three.module.js':['node_modules/three/build/three.module.js','text/javascript'], '/vendor/three.core.js':['node_modules/three/build/three.core.js','text/javascript']
 };
 export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,providers=createProviders(env),delay=1000,researchRequest=fetch,mcpRequest=fetch,executionRunner}={}){
- const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const health=createProviderHealth(providers),auth=createAuth(db),operations=createOperations(db),integrations=createIntegrations(db),research=createResearch(db,researchRequest),memory=createMemory(db),mcp=createMcp(db,env,mcpRequest),execution=createExecution(db,env,executionRunner),projects=createProjects(db),prototypes=createAgentPrototypes(db,providers),workforce=createWorkforce(db,providers,{delay,operations,integrations,research,memory,mcp,execution}),instances=createAgentInstances(db,providers,{isBusy:()=>Boolean(workforce.active||workforce.queued)});
+ const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const health=createProviderHealth(providers),auth=createAuth(db),operations=createOperations(db),modelHub=createModelHub(db,providers,operations),integrations=createIntegrations(db),research=createResearch(db,researchRequest),memory=createMemory(db),mcp=createMcp(db,env,mcpRequest),execution=createExecution(db,env,executionRunner),projects=createProjects(db),prototypes=createAgentPrototypes(db,providers),workforce=createWorkforce(db,providers,{delay,operations,integrations,research,memory,mcp,execution}),instances=createAgentInstances(db,providers,{isBusy:()=>Boolean(workforce.active||workforce.queued)});
  const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
@@ -89,6 +91,7 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
 
 
    if(path==='/api/state'&&method==='GET'){return send(200,{...snapshot(db,office.id),companies:companySnapshot(db,office.id),active:workforce.activeOffice===office.id?workforce.active:null,queued:workforce.queued,cancelling:workforce.activeOffice===office.id?workforce.cancelling:null,providers:providers.list(),tools:integrations.catalog(office.id),researchGrants:research.list(office.id),memories:memory.metadata(office.id),mcpChoices:mcp.choices(office.id),executionChoices:execution.choices(office.id),schema:officeSchema(office.office)});}
+   if(path==='/api/models/catalog'&&method==='GET')return send(200,modelHub.catalog());
    if(path==='/api/projects'&&method==='GET')return send(200,projects.list(office.id));
    if(path==='/api/projects'&&method==='POST')return send(201,projects.create(body,user,office.id));
 
@@ -185,6 +188,8 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
 
 
 
+   if(path==='/api/admin/models/policy'&&method==='PUT')return send(200,modelHub.setPolicy(body,user));
+   if(path==='/api/admin/models/benchmarks'&&method==='POST')return send(201,modelHub.recordBenchmark(body,user));
    if(path==='/api/admin/provider-health'&&method==='GET')return send(200,health.list());
    if(path==='/api/admin/provider-health'&&method==='POST'){const result=await health.probe(body);audit(db,user.id,'provider.probe:'+result.id+':'+result.status);return send(200,result);}
    if(path==='/api/admin/usage'&&method==='GET')return send(200,operations.summary());

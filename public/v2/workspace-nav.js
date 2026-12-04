@@ -3,7 +3,7 @@ const group=(title,items)=>Object.freeze({title,items:Object.freeze(items.map(([
 export const NAV_GROUPS=Object.freeze([
  group('Operasyon',[['office','Canlı ofis'],['organizations','Organizasyonlarım'],['tasks','Görevler'],['projects','Proje Çalışma Alanı'],['workspace','Dosya çalışma alanı']]),
  group('Organizasyon',[['company','Şirket Kurulumu','Şirket Kurulumu',true],['agents','Ajan yönetimi','Ajan yönetimi',true],['layout','Ofis tasarımı','Ofis tasarımı',true],['rooms','Oda tasarımı','Oda tasarımı',true]]),
- group('Entegrasyon',[['integrations','Entegrasyon Merkezi','Entegrasyon Merkezi',true],['providers','Model sağlayıcıları','Model sağlayıcıları',true],['memory','Ajan Hafızası','Ajan Hafızası',true],['mcp','MCP Araçları','MCP Araçları',true],['execution','Güvenli Kod Yürütme','Güvenli Kod Yürütme',true]]),
+ group('Entegrasyon',[['integrations','Entegrasyon Merkezi','Entegrasyon Merkezi',true],['modelhub','Model Hub','Model Hub',true],['providers','Model sağlayıcıları','Model sağlayıcıları',true],['memory','Ajan Hafızası','Ajan Hafızası',true],['mcp','MCP Araçları','MCP Araçları',true],['execution','Güvenli Kod Yürütme','Güvenli Kod Yürütme',true]]),
  group('Yönetim',[['dashboard','Yönetici paneli','Yönetici kontrol paneli',true],['usage','Kullanım & limitler','Kullanım ve limitler',true],['users','Kullanıcılar','Kullanıcılar',true],['audit','Denetim kayıtları','Denetim kayıtları',true]])
 ]);
 const views=new Map(NAV_GROUPS.flatMap(g=>g.items.map(v=>[v.id,v])));

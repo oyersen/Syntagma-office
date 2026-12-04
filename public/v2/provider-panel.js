@@ -18,5 +18,5 @@ export async function renderProviderPanel({root,providers,api,isCurrent,notify})
   }else row.append(el('small','Bu sağlayıcı için panel metadata kontrolü yok.'));
   root.append(row);
  }
- root.append(el('p','Native Codex isteğe bağlıdır; Claude üyeliği zorunlu değildir. CLI yalnızca ayrı worker üzerinden çalıştırılır. İlk kurulum demo; gerçek model denemeleri ayrıca onaylanmalıdır.'));
+ root.append(el('p','Native Codex isteğe bağlıdır; Claude üyeliği zorunlu değildir. CLI yalnızca ayrı worker üzerinden çalıştırılır. İlk kurulum demo; gerçek model denemeleri ayrıca onaylanmalıdır. Katalog puanlama, bulut onayı ve günlük UTC kota yönetimi için Model Hub sekmesini kullanın.'));
 }

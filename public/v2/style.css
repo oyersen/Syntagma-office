@@ -107,4 +107,20 @@
 .inspector-status-working,.inspector-status-meeting,.inspector-status-consult,.inspector-status-review{background:#453b27;border-color:#796945;color:#f3d79e}
 .inspector-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
 .inspector-actions button{font-size:12px;padding:7px 11px}
+
+/* F-024: Model Hub panel styles. */
+.mh-panel{display:grid;gap:14px}
+.mh-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.mh-header h3{margin:0;font-size:17px;color:#eefbf7}
+.mh-quota{background:#192838;border-color:#4b9a84;color:#a0e9d0;font-size:12px}
+.mh-filters{display:flex;flex-wrap:wrap;gap:6px}
+.mh-filters button{font-size:12px;padding:7px 12px}
+.mh-filters button[aria-pressed=true]{background:#365e56;color:#f1fff8;box-shadow:inset 0 0 0 1px #87bbab}
+.mh-status{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;border:1px solid #46586a;background:#273648;color:#dce6ef}
+.mh-status-ready{background:#203c37;border-color:#3c655d;color:#a0e9d0}
+.mh-status-approved{background:#273a4c;border-color:#4b7699;color:#b8dcf8}
+.mh-status-closed{background:#30212a;border-color:#694552;color:#ffb3b6}
+.mh-controls-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:14px}
+.mh-policy-card{display:grid;gap:8px;padding:14px;border-radius:10px;border:1px solid #34495c;background:#192838;align-content:start}
+.mh-warning{margin:0;padding:8px 10px;border-radius:7px;border:1px solid #8c6a38;background:#292117;color:#f5dcae;font-size:12px}
 .project-contract[hidden],.project-contract-fields[hidden]{display:none}
