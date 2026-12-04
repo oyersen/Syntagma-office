@@ -246,8 +246,12 @@ test('F-024 Phase 2 MH-03 sync and MH-06 smart router preserve ADR-010/015 and R
  assert.equal(stillNoCloud.recommended,null);
 
  await req('admin/models/benchmarks','POST',{modelId:'ollama',role:'planner',passed:true},admin);
+ const unconfiguredSkipped=await (await req('models/recommend?role=planner','GET',{},operator)).json();
+ assert.equal(unconfiguredSkipped.recommended,null);
+
+ await req('admin/models/benchmarks','POST',{modelId:'demo',role:'planner',passed:true},admin);
  const recLocal=await (await req('models/recommend?role=planner','GET',{},operator)).json();
- assert.equal(recLocal.recommended.id,'ollama');
+ assert.equal(recLocal.recommended.id,'demo');
  assert.equal(recLocal.recommended.score,100);
  assert.equal(recLocal.recommended.sampleCount,1);
  assert.equal(recLocal.autoFallback,false);

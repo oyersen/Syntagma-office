@@ -206,7 +206,7 @@ export function createModelHub(db,providers,operations,{now=Date.now,syncCatalog
   const cat=catalog();
   const quotaExhausted=cat.quota.liveCallsToday>=cat.quota.dailyLiveLimit;
   const eligible=cat.models.filter(m=>{
-   if(!m.enabled)return false;
+   if(!m.enabled||!m.configured)return false;
    if(quotaExhausted&&m.accessType!=='demo')return false;
    return true;
   });
