@@ -127,3 +127,9 @@ Kaynak `4624d5abebe8e42fc500f43cb3d0a62989f1a744` üzerinde exact-head izole Lin
 | ID | Durum | Sonraki kapı |
 |---|---|---|
 | PLAT-INT-01 | `feature/ui-core-01` (`9bdea95`) + `origin/feature/agent-quality-engine` (`08ede92`) merge (`c655a81`), ofis izolasyonu + ortak UTC kota/rezervasyon, `PW-01` sözleşme/hafıza/TXT, `AQE-10`/`UI-CORE-01` uyumu ve `test/platform-integration.test.mjs` kaynak `6f5e0147029decfdcd6ebbfa16179d3cd3b95375` exact-head `npm.cmd run qa:local` **12/12 PASS** (`qa-reports/run-706z7g/report.json`: syntax **179/0**, Node **305 pass / 0 fail / 9 skip** [314 toplam], setup/beta smoke, Chromium **8/8**) | Independent QA, Ürün Sahibi kabulü, gerçek Ollama/Windows/Linux doğrulaması ve cutover (`main`/`release/*` merge yok) |
+
+## AD-UI-02 ? Aktif Ofis ?ema Metadata's? + Organization Management & Agent Inspector (`feature/ad-ui-02`)
+
+| ID | Durum | Sonraki kap? |
+|---|---|---|
+| AD-UI-02 | `feature/ad-ui-02` kaynak `d96fd93b9c97b7b1e380782683969943a6c1affc` exact-head `npm.cmd run qa:local` **12/12 PASS** (`qa-reports/run-dZisg4/report.json`: syntax **183/0**, Node **311 pass / 0 fail / 9 skip** [320 toplam], setup/beta smoke, Chromium **8/8**) | Independent QA, ?r?n Sahibi kabul? ve onay sonras? `F-024 Model Hub` (`main`/`release/*`/`integration/platform-v1` merge yok) |
