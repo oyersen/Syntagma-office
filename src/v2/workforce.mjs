@@ -23,7 +23,8 @@ export function createWorkforce(db,providers,{delay=1000,callTimeout=90000,opera
   const title=typeof body?.title==='string'?body.title.trim():'';
   if(!title||title.length>4000||!Array.isArray(body.agents)||body.agents.length<1||body.agents.length>8||new Set(body.agents).size!==body.agents.length||body.agents.some(id=>typeof id!=='string'))throw fail(400,'Görev ve 1–8 farklı ajan seçin.');
   const agents=body.agents.map(id=>scoped?db.prepare('SELECT a.*,m.company_id AS companyId,m.brief AS companyBrief,m.title AS companyTitle FROM agents a LEFT JOIN company_members m ON m.agent_id=a.id AND m.office_id=a.office_id WHERE a.id=? AND a.office_id=?').get(id,officeId):db.prepare('SELECT a.*,m.company_id AS companyId,m.brief AS companyBrief,m.title AS companyTitle FROM agents a LEFT JOIN company_members m ON m.agent_id=a.id WHERE a.id=?').get(id));
-  if(agents.some(a=>!a||!providers.ready(a.provider)))throw fail(400,'Ajan veya model hazır değil.');
+  if(agents.some(a=>!a))throw fail(400,'Seçili ajan bulunamadı.');
+if(agents.some(a=>!providers.ready(a.provider)))throw fail(400,'Model hazır değil: ENABLE_LIVE=1, OLLAMA_MODEL ayarlarını ve Ollama servisini kontrol edin.');
   if(agents.some(a=>a.provider==='demo')&&agents.some(a=>a.provider!=='demo'))throw fail(400,'Demo ve canlı modeller karıştırılamaz.');
   if(agents.some(a=>a.provider!=='demo')&&body.confirmLive!==true)throw fail(400,'Gerçek model onayı gerekli.');
   const autonomous=body.mode==='autonomous';if(body.mode!==undefined&&!['manual','autonomous'].includes(body.mode))throw fail(400,'Geçersiz çalışma modu.');if(autonomous)validateTeam(agents);if(!autonomous&&body.contract!=null)throw fail(400,'Görev sözleşmesi otonom mod gerektirir.');const contract=autonomous?taskContract(title,body.contract,agents.slice(1,-1)):null;
