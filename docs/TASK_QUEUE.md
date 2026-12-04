@@ -133,3 +133,9 @@ Kaynak `4624d5abebe8e42fc500f43cb3d0a62989f1a744` üzerinde exact-head izole Lin
 | ID | Durum | Sonraki kap? |
 |---|---|---|
 | AD-UI-02 | `feature/ad-ui-02` kaynak `d96fd93b9c97b7b1e380782683969943a6c1affc` exact-head `npm.cmd run qa:local` **12/12 PASS** (`qa-reports/run-dZisg4/report.json`: syntax **183/0**, Node **311 pass / 0 fail / 9 skip** [320 toplam], setup/beta smoke, Chromium **8/8**) | Independent QA, ?r?n Sahibi kabul? ve onay sonras? `F-024 Model Hub` (`main`/`release/*`/`integration/platform-v1` merge yok) |
+
+## F-024 ? Model Hub ?ekirdek & Aray?z (`feature/model-hub`)
+
+| ID | Durum | Sonraki kap? |
+|---|---|---|
+| F-024 | `feature/model-hub` kaynak `a66d8baf27845ed055fc21ee54dba9d2e0609a83` exact-head `npm.cmd run qa:local` **12/12 PASS** (`qa-reports/run-sPXG9b/report.json`: syntax **186/0**, Node **314 pass / 0 fail / 9 skip** [323 toplam], setup/beta smoke, Chromium **8/8**) | Independent QA, ?r?n Sahibi kabul? (`main`/`release/*`/`integration/platform-v1` merge yok) |

@@ -61,3 +61,7 @@ PR #23 dalında Project Workspace görev başlatma artık Task Contract, açık 
 ## AD-UI-02 durumu (2026-12-04)
 
 `feature/ad-ui-02` dal?nda (`integration/platform-v1` @ `263e789` tabanl?) aktif ofis ?ema metadata's? (`bounds`, `corridor`, `capacity`), Organization Management paneli (`org-panel.js`: KPI ?eridi, aktif ba?lam rozeti, izometrik kart ?zgaras?, `?al??ma Alan?n? A? ?` izolasyonu) ve Agent Inspector (`agent-inspector.js`: ger?ek `/api/state` olaylar?, prototip s?r?m?, fiziksel konum, `Kameray? Odakla` / `G?reve Ekle`) vanilla ESM + `textContent` ile tamamland?. Kaynak `d96fd93` exact-head `npm.cmd run qa:local` tam modu **PASS (12/12, `passed: true`)**: syntax **183/0**, Node **311 pass / 0 fail / 9 skip** (320 toplam), Chromium **8/8** (`qa-reports/run-dZisg4/report.json`).
+
+## F-024 Model Hub durumu (2026-12-04)
+
+`feature/model-hub` dal?nda (`feature/ad-ui-02` @ `6ed1035` tabanl?) `MH-01/02/04/05/07` Model Hub ?ekirde?i (`src/v2/model-hub.mjs`) ve aray?z? (`public/v2/model-hub-panel.js`) tamamland?. Kaynak `a66d8ba` exact-head `npm.cmd run qa:local` tam modu **PASS (12/12, `passed: true`)**: syntax **186/0**, Node **314 pass / 0 fail / 9 skip** (323 toplam), Chromium **8/8** (`qa-reports/run-sPXG9b/report.json`).

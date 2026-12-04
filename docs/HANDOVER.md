@@ -77,3 +77,7 @@ PR #23 kaynak `4624d5a`: proje `prepare` `contract` yanında `memory`/`exportFil
 ## AD-UI-02 devri (2026-12-04)
 
 `feature/ad-ui-02` dal?nda kaynak commit `d96fd93b9c97b7b1e380782683969943a6c1affc` ve ayr? kan?t commit'i ile `AD-UI-02` tamamland?. Salt-okunur `OFFICE_SCHEMA` (`office-scope.mjs`/`server.mjs`), Organization Management (`org-panel.js`) ve Agent Inspector (`agent-inspector.js`) eklendi; `F-024` Model Hub kapsam d??? b?rak?ld?. Exact-head `npm.cmd run qa:local` **PASS (12/12)**: syntax **183/0**, Node **311 pass / 0 fail / 9 skip**, Chromium **8/8** (`qa-reports/run-dZisg4/report.json`). S?radaki ad?m ba??ms?z QA incelemesi ve onay sonras? `F-024 Model Hub` planlamas?d?r; `integration/platform-v1`/`main`/`release/*` merge yap?lmad?.
+
+## F-024 Model Hub devri (2026-12-04)
+
+`feature/model-hub` dal?nda kaynak commit `a66d8baf27845ed055fc21ee54dba9d2e0609a83` ve ayr? kan?t commit'i ile `F-024` (`MH-01/02/04/05/07`) tamamland?. Exact-head `npm.cmd run qa:local` **PASS (12/12)**: syntax **186/0**, Node **314 pass / 0 fail / 9 skip**, Chromium **8/8** (`qa-reports/run-sPXG9b/report.json`). S?radaki ad?m ba??ms?z QA incelemesi ve ?r?n Sahibi kabul?d?r; `integration/platform-v1`/`feature/ad-ui-02`/`main`/`release/*` merge yap?lmad?.
