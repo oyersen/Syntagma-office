@@ -16,7 +16,7 @@ export function localConfig(root){
  return {password,port:betaPort(env.V2_PORT)};
 }
 export function launchEnv(config,source=process.env){return betaEnv({...qaEnv(source),SYNTAGMA_ADMIN_PASSWORD:config.password,V2_PORT:String(config.port)});}
-function ensureRuntime(version=process.versions.node){const [major,minor]=version.split('.').map(Number);if(![22,24].includes(major)||major===22&&minor<16)throw Error('Node.js 22.16+ veya 24 LTS gerekli.');}
+function ensureRuntime(version=process.versions.node){const [major,minor]=version.split('.').map(Number);if(major<22||(major===22&&minor<16))throw Error('Node.js 22.16+ gerekli.');}
 export async function prepareBeta(root,{prepareOnly=false,source=process.env,run=runStep,ports=checkPorts}={}){
  root=resolve(root);ensureRuntime();let config=localConfig(root);if(!prepareOnly)await ports([config?.port??4180]);
  const env=qaEnv(source);delete env.CI;
