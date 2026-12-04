@@ -321,12 +321,18 @@ test('workspace-global daily_live_limit (UTC) enforces combined live call quota 
  assert.equal(db.prepare('SELECT status FROM jobs WHERE id=?').get(jDef.id).status,'completed');
  assert.equal(ops.summary().liveCallsToday,2);
 
- const jB=wf.submit({title:'OfficeB Live',agents:[agB1,agB2],confirmLive:true},admin,null,officeB);
+ // AQE-11 submit-time reservation rejects 2-agent live submit when only 1 shared UTC call remains.
+ assert.throws(()=>wf.submit({title:'OfficeB Live Over',agents:[agB1,agB2],confirmLive:true},admin,null,officeB),{status:429});
+ assert.equal(db.prepare('SELECT count(*) n FROM jobs WHERE office_id=?').get(officeB).n,0);
+ assert.equal(calls,2);
+
+ const jB=wf.submit({title:'OfficeB Live 1',agents:[agB1],confirmLive:true},admin,null,officeB);
  await jB.done;
  assert.equal(calls,3);
- assert.equal(db.prepare('SELECT status FROM jobs WHERE id=?').get(jB.id).status,'failed');
+ assert.equal(db.prepare('SELECT status FROM jobs WHERE id=?').get(jB.id).status,'completed');
  assert.equal(ops.summary().liveCallsToday,3);
- assert.match(db.prepare("SELECT text FROM events WHERE job=? AND office_id=? AND kind='task.failed'").get(jB.id,officeB).text,/sınırı/);
+ assert.throws(()=>wf.submit({title:'OfficeB Exhausted',agents:[agB2],confirmLive:true},admin,null,officeB),{status:429});
+ assert.equal(db.prepare('SELECT count(*) n FROM jobs WHERE office_id=?').get(officeB).n,1);
 });
 
 test('restart marks in-flight second-office jobs as interrupted without leaking across offices',t=>{

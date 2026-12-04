@@ -259,11 +259,10 @@ test('MO-08 end-to-end v0->v1->v2->v3->v4->v5->v6->v7 chain preserves all record
  await q1.done;
  const q2=qwf.submit({title:'B Quota',agents:[instB],confirmLive:true},{id:'u-admin',role:'ADMIN'},null,officeB);
  await q2.done;
- const q3=qwf.submit({title:'Over Quota',agents:[instB],confirmLive:true},{id:'u-admin',role:'ADMIN'},null,officeB);
- await q3.done;
+ assert.throws(()=>qwf.submit({title:'Over Quota',agents:[instB],confirmLive:true},{id:'u-admin',role:'ADMIN'},null,officeB),{status:429});
  assert.equal(mockLive,2);
  assert.equal(ops.summary().liveCallsToday,2);
- assert.equal(qdb.prepare('SELECT status FROM jobs WHERE id=?').get(q3.id).status,'failed');
+ assert.equal(qdb.prepare("SELECT count(*) n FROM jobs WHERE office_id=? AND title='Over Quota'").get(officeB).n,0);
 });
 
 test('MO-N3 corrupt legacy project JSON is rejected during migration without altering source file',async t=>{

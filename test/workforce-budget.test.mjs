@@ -32,7 +32,7 @@ test('AQE-11 queue reservation rejects overcommit and cancellation releases mini
  assert.equal(db.prepare('SELECT status FROM jobs WHERE id=?').get(c.id).status,'completed');assert.equal(calls.length,2);
 });
 test('AQE-11 active cancellation, UTC rollover and changed limit preserve three quota gates',async t=>{
- let now=Date.UTC(2026,11,3,23,59,59);const db=openDb(':memory:');t.after(()=>db.close());db.exec("UPDATE agents SET provider='fixture'");const ops=createOperations(db,{now:()=>now});ops.setLimit(1);
+ let now=Date.UTC(2026,11,3,23,59,59);const db=openDb(':memory:');t.after(()=>db.close());db.exec("UPDATE agents SET provider='fixture'");db.prepare("INSERT INTO jobs(id,title,status,created,owner,office_id) VALUES('old','Old','running',?,'owner','default'),('new','New','running',?,'owner','default')").run(now,now);const ops=createOperations(db,{now:()=>now});ops.setLimit(1);
  const first=ops.begin('old','atlas','fixture');assert.throws(()=>ops.begin('blocked','nova','fixture'),{status:429});ops.finish(first,'completed');
  now+=2000;assert.equal(ops.summary().liveCallsToday,0);const next=ops.begin('new','nova','fixture');ops.finish(next,'completed');
  ops.setLimit(0);assert.throws(()=>ops.begin('blocked2','iris','fixture'),{status:429});ops.setLimit(2);assert.equal(ops.summary().dailyLiveLimit,2);
