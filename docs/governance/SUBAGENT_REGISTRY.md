@@ -65,3 +65,10 @@
 3. **Yaşam Döngüsü Sonlandırma:** Görev ve kabul (`ACCEPTED` / `BLOCKED`) tamamlandığında geçici subagent **`manage_subagents(kill)`** ile sonlandırılır; gereksiz ajan çoğalması ve kaynak tüketimi önlenir.
 4. **Kalıcı Rol & Yetki Eskalasyonu:** Tekrarlanan uzmanlık ihtiyaçlarında Director kalıcı rol önerisi hazırlar; **yeni kalıcı roller, genişletilmiş yetkiler, ürün koduna yazma erişimi ve ücretli kaynak kullanımı** Ürün Sahibi onayına tabidir.
 5. **Bağımsızlık:** Dinamik ajan mekanizması hiçbir koşulda Bağımsız QA veya Governance Auditor rollerinin yerine geçemez.
+
+---
+
+## 4. Context Lifecycle, Persistent Memory & Tool Efficiency `[ONAYLI]`
+- **Kimlik vs Oturum:** Kalıcı rol kimliği oturumdan bağımsızdır. Director dahil tüm ajanlarda context izlenir: **100K uyarı → 150K checkpoint hazırlığı → 200K güvenli oturum yenileme**. Büyük fazlar arası temiz oturum, aynı görev kısa revizyonlarında `send_message` kullanılır; kod değişikliği ortasında kontrolsüz kesme yapılmaz.
+- **Kompakt Checkpoint:** Oturum yenilemeden önce yalnız rol/yetki, aktif görev/kabul kriteri, branch/`HEAD`/worktree, tamamlanan/bekleyenler, ilgili ADR referansları, değişen dosyalar, test sonuçları, açık riskler ve sıradaki adım kaydedilir.
+- **Tool & Model Disiplini:** Göreve odaklı okuma, gruplanmış düzenleme, uzun çıktıları dosyada tutma, hata kök nedeni olmadan tekrarlamama; QA/güvenlik kontrolleri azaltılmaz. İlk optimizasyon döneminde `lead-developer` modeli (`pro`) değiştirilmez; ücretli fallback yasaktır.
