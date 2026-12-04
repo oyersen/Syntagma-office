@@ -132,3 +132,12 @@
 .mh-router-roles button[aria-pressed=true]{background:#365e56;color:#f1fff8;box-shadow:inset 0 0 0 1px #87bbab}
 .mh-router-result{margin:0;color:#d6e4f0}
 .project-contract[hidden],.project-contract-fields[hidden]{display:none}
+
+/* Workflow Studio (F-021) */
+.ws-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.ws-actions { display: flex; gap: 0.5rem; }
+.ws-nodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+.ws-node-card { border: 1px solid var(--border, #334155); border-radius: 8px; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.35rem; background: rgba(15, 23, 42, 0.45); }
+.ws-add-form { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+.ws-add-form input { flex: 1 1 150px; }
+.ws-layers, .ws-results { border-top: 1px solid var(--border, #334155); padding-top: 0.75rem; margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.35rem; }
