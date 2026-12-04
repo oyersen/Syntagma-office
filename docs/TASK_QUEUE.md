@@ -128,16 +128,16 @@ Kaynak `4624d5abebe8e42fc500f43cb3d0a62989f1a744` üzerinde exact-head izole Lin
 |---|---|---|
 | PLAT-INT-01 | `feature/ui-core-01` (`9bdea95`) + `origin/feature/agent-quality-engine` (`08ede92`) merge (`c655a81`), ofis izolasyonu + ortak UTC kota/rezervasyon, `PW-01` sözleşme/hafıza/TXT, `AQE-10`/`UI-CORE-01` uyumu ve `test/platform-integration.test.mjs` kaynak `6f5e0147029decfdcd6ebbfa16179d3cd3b95375` exact-head `npm.cmd run qa:local` **12/12 PASS** (`qa-reports/run-706z7g/report.json`: syntax **179/0**, Node **305 pass / 0 fail / 9 skip** [314 toplam], setup/beta smoke, Chromium **8/8**) | Independent QA, Ürün Sahibi kabulü, gerçek Ollama/Windows/Linux doğrulaması ve cutover (`main`/`release/*` merge yok) |
 
-## AD-UI-02 ? Aktif Ofis ?ema Metadata's? + Organization Management & Agent Inspector (`feature/ad-ui-02`)
+## AD-UI-02 — Aktif Ofis Şema Metadata'sı + Organization Management & Agent Inspector (`feature/ad-ui-02`)
 
-| ID | Durum | Sonraki kap? |
+| ID | Durum | Sonraki kapı |
 |---|---|---|
-| AD-UI-02 | `feature/ad-ui-02` kaynak `d96fd93b9c97b7b1e380782683969943a6c1affc` exact-head `npm.cmd run qa:local` **12/12 PASS** (`qa-reports/run-dZisg4/report.json`: syntax **183/0**, Node **311 pass / 0 fail / 9 skip** [320 toplam], setup/beta smoke, Chromium **8/8**) | Independent QA, ?r?n Sahibi kabul? ve onay sonras? `F-024 Model Hub` (`main`/`release/*`/`integration/platform-v1` merge yok) |
+| AD-UI-02 | `feature/ad-ui-02` kaynak `d96fd93b9c97b7b1e380782683969943a6c1affc` exact-head `npm.cmd run qa:local` **12/12 PASS** (`qa-reports/run-dZisg4/report.json`: syntax **183/0**, Node **311 pass / 0 fail / 9 skip** [320 toplam], setup/beta smoke, Chromium **8/8**) | Independent QA, Ürün Sahibi kabulü ve onay sonrası `F-024 Model Hub` (`main`/`release/*`/`integration/platform-v1` merge yok) |
 
-## F-024 ? Model Hub ?ekirdek & Aray?z (`feature/model-hub`)
+## F-024 — Model Hub Çekirdek & Arayüz (`feature/model-hub`, `feature/model-hub-router`)
 
-| ID | Durum | Sonraki kap? |
+| ID | Durum | Sonraki kapı |
 |---|---|---|
-| F-024 | `feature/model-hub` kaynak `a66d8baf27845ed055fc21ee54dba9d2e0609a83` exact-head `npm.cmd run qa:local` **12/12 PASS** (`qa-reports/run-sPXG9b/report.json`: syntax **186/0**, Node **314 pass / 0 fail / 9 skip** [323 toplam], setup/beta smoke, Chromium **8/8**) | Independent QA, ?r?n Sahibi kabul? (`main`/`release/*`/`integration/platform-v1` merge yok) |
-
-| F-024-PHASE-2 | `feature/model-hub-router` kaynak `488c7dd` exact-head `qa:local --core` **4/4 PASS** (`316 pass / 0 fail / 9 skip`, `qa-reports/run-nSUjXW/report.json`) | Tam Playwright + Independent QA & ?r?n Sahibi kabul? |
+| F-024 | `feature/model-hub` kaynak `a66d8baf27845ed055fc21ee54dba9d2e0609a83` exact-head `npm.cmd run qa:local` **12/12 PASS** (`qa-reports/run-sPXG9b/report.json`: syntax **186/0**, Node **314 pass / 0 fail / 9 skip** [323 toplam], setup/beta smoke, Chromium **8/8**) | Independent QA, Ürün Sahibi kabulü (`main`/`release/*`/`integration/platform-v1` merge yok) |
+| F-024-PHASE-2 | `feature/model-hub-router` kaynak `488c7dd` exact-head `qa:local --core` **4/4 PASS** (`316 pass / 0 fail / 9 skip`, `qa-reports/run-nSUjXW/report.json`); Independent QA `run-fociDW` **12/12 PASS** + Ollama `completed` | `FIX-MH-QA-01` doğrulandı |
+| FIX-MH-QA-01 | `feature/model-hub-router` kaynak `2081fa7` (`recommend()` `configured: true` + UTF-8 doküman temizliği) `qa:local --core` **4/4 PASS** (`qa-reports/run-fRdEdi/report.json`) | Independent QA final doğrulama & Ürün Sahibi kabulü |

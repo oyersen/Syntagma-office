@@ -27,6 +27,6 @@ I-009 belge eşlemesi (PR #23, kaynak `0acc0c1`): [REQUIREMENTS.md](REQUIREMENTS
 | F-021 | Tam Workflow Studio, paralel/hibrit DAG, yönetici opsiyonelliği | H | — | Bekliyor | VISION.md; mevcut sıralı delegasyon kapsamı aşılmalı |
 | F-022 | Ticari tenant/ölçek, lisans ve dağıtım (F07,F10) | H | — | Bekliyor | ROADMAP.md; yerel beta dışı, ödeme/CI eski hedefi ADR-010'a tabi |
 | F-023 | Agent Quality Engine (AQE-01–11) | P | T | Bekliyor | AGENT_QUALITY_ENGINE.md; AQE-10/11 + `PLAT-INT-01` kaynak `6f5e014` Windows `qa:local` **12/12** (`qa-reports/run-706z7g/report.json`); gerçek Ollama/Windows kullanıcı/bağımsız QA bekliyor |
-| F-024 | Model Hub (MH-01/02/04/05/07) | P | T | Bekliyor | MODEL_HUB.md, ADR-016; `feature/model-hub` @ `a66d8ba` (`model-hub.mjs`, `model-hub-panel.js`, `test/model-hub.test.mjs`, `qa:local` **12/12**, `qa-reports/run-sPXG9b/report.json`); bağımsız QA ve Ürün Sahibi kabulü bekliyor |
+| F-024 | Model Hub (MH-01/02/04/05/07) | P | T | Bekliyor | MODEL_HUB.md, ADR-016; `feature/model-hub` @ `a66d8ba` (`12/12`, `qa-reports/run-sPXG9b/report.json`) + `feature/model-hub-router` (`MH-03/06`, `FIX-MH-QA-01` @ `2081fa7`, `qa:local --core` **4/4**, `qa-reports/run-fRdEdi/report.json`; Independent QA `run-fociDW` **12/12**, Ollama `completed`) |
 ## İzleme
 Yeni gereksinime yeni ID ver; mevcut ID'yi yeniden kullanma. K/P/H ve T yalnız envanter; TEST_MATRIX.md kesin kanıtları, KNOWN_ISSUES.md açık boşlukları taşır. Birleşik kabul olmadan hiçbir satır nihai kabul olarak işaretlenmez.
