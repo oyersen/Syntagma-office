@@ -141,3 +141,6 @@
 .ws-add-form { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
 .ws-add-form input { flex: 1 1 150px; }
 .ws-layers, .ws-results { border-top: 1px solid var(--border, #334155); padding-top: 0.75rem; margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.35rem; }
+
+/* Hızlı Başlangıç Şeridi */
+.onboarding-guide { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; font-size: 0.9rem; padding: 0.65rem 1rem; margin-bottom: 0.75rem; border-left: 3px solid var(--accent, #38bdf8); }
