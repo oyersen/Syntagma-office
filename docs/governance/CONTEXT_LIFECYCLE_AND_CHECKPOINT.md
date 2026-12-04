@@ -31,3 +31,26 @@
 - **Tamamlananlar & Bekleyenler:** `MO-01..08` tamamlandı; `UI-CORE-01` `lead-developer` tarafından bitirildi. **Bekleyen sıradaki işlem:** `UI-CORE-01` (`f420fbf` / `9bdea95`) Director diff incelemesi + `local-tester` bağımsız doğrulaması → `origin/feature/ui-core-01` fast-forward push; ardından `lead-developer` için yeni temiz oturumda (`MO-08` sonrası/`AD-UI-02`/`Model Hub`) devam.
 - **İlgili Kararlar:** `ADR-001..016`, `SYNTAGMA_AI_GOVERNANCE_FRAMEWORK.md`, `SUBAGENT_REGISTRY.md`, `DEVELOPER_HANDOVER.md`.
 - **Açık Riskler:** Director (`511K`) ve `lead-developer` (`510K`) yüksek context nedeniyle bu checkpoint sonrası taze oturuma geçirilmelidir.
+
+
+---
+
+## 3. Güncel Ölçüm & Checkpoint (2026-12-04 — Platform Integration & Bağımsız GUI Sohbet Modeli)
+
+### Token Efficiency Ölçümü (`lead-developer` @ `77057785` — `PUSH-UI-CORE-01` + `PLAT-INT-01`)
+| Oturum | Adım | Araç | `input_tokens` | `output_tokens` | `cache_read_tokens` | Maks Bağlam | QA Sonucu |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `lead-developer` (`77057785`) | 103 | 164 | 1.261.057 | 121.179 | 21.448.080 | 442.711 | `12/12 PASS` (`run-706z7g`) |
+
+- `maxCtx` (`442.711`) > `200K` eşiği aşıldığı için `PLAT-INT-01` sonrası oturum güvenli şekilde kapatılmıştır.
+
+### CLI Event Bridge Ar-Ge Kaydı (Operasyonel Kullanıma Alınmadı)
+- **Fizibilite & Pilot:** `agy.exe` (`1.5.24`) kuruldu; `event-bridge-pilot.mjs` (`brain/9628cbfb-.../scratch/`) ile `ConvA` (`77578559...`) ↔ `ConvB` (`9d908e81...`) arasında `--dry-run` (`0` çağrı) ve `--live` (`2` çağrı, `DUPLICATE_IGNORED` + `LOOP_BLOCKED`, Gemini 5-Saatlik kota `73% → 72%`) **PASS** verdi.
+- **Karar:** `Antigravity.exe` (`~/.gemini/antigravity/`) ile `agy` CLI (`~/.gemini/antigravity-cli/`) ayrı depolar kullanmaktadır; ayrıca `agy -p` her soğuk turn'de `~14,5K` sabit sistem/araç/MCP taban yükü taşıdığından kaynak verimliliği yetersiz bulunmuştur. Operasyonel kullanıma alınmayacak, yalnız Ar-Ge kaydı olarak korunacaktır.
+
+### Aktif Dal & Çalışma Modeli Durumu
+- **Çalışma Modeli:** Bağımsız GUI sohbet tabanlı modele dönüldü (Director, Lead Developer, Local Tester, UI/UX Engineer bağımsız GUI sohbetlerinde çalışır; rutin operasyonlarda subagent kullanılmaz).
+- **Güncel SHA'lar:**
+  - `origin/feature/ui-core-01`: `9bdea95` (kaynak `f420fbf`; `run-FI9cMi` & `local-tester` `run-XknJWC` `12/12 PASS`)
+  - `origin/integration/platform-v1`: `263e789` (merge `c655a81`, kaynak `6f5e014`; `run-706z7g` & `local-tester` `run-KFTJeF` `12/12 PASS` + yerel Ollama `qwen2.5-coder:7b` `completed`)
+- **Açık Kapılar & Sıradaki Adım:** `integration/platform-v1` (`263e789`) Independent QA ve Ürün Sahibi kabulü tamamlandıktan sonra yeni bağımsız GUI `lead-developer` sohbetinde `AD-UI-02` (`1e3adc2` referans alınarak), ardından `F-024 Model Hub` geliştirilecektir.
