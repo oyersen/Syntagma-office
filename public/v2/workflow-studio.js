@@ -12,7 +12,9 @@ export function createWorkflowStudio({ container, api, toast }) {
       { id: 'uygulama', role: 'developer', task: 'Modülü birleştir', dependsOn: ['analiz', 'tasarim'] }
     ],
     layers: [],
-    results: null
+    results: null,
+    saved: [],
+    useManager: false
   };
 
   function el(tag, attrs = {}, text = '') {
@@ -51,7 +53,35 @@ export function createWorkflowStudio({ container, api, toast }) {
     validateBtn.addEventListener('click', () => runAction('/api/workflows/dag/validate', 'DAG yapısı geçerli.'));
     const runBtn = el('button', { type: 'button' }, 'Paralel Çalıştır');
     runBtn.addEventListener('click', () => runAction('/api/workflows/dag/run', 'DAG yürütmesi tamamlandı.'));
-    actions.append(validateBtn, runBtn);
+
+    const mgrLabel = el('label', { className: 'inline' });
+    const mgrCheck = el('input', { type: 'checkbox' });
+    mgrCheck.checked = state.useManager;
+    mgrCheck.addEventListener('change', () => { state.useManager = mgrCheck.checked; });
+    mgrLabel.append(mgrCheck, document.createTextNode(' Yönetici (CEO) denetimi'));
+
+    const saveNameIn = el('input', { type: 'text', placeholder: 'Şablon adı' });
+    const saveBtn = el('button', { type: 'button' }, 'Kaydet');
+    saveBtn.addEventListener('click', async () => {
+      const name = saveNameIn.value.trim();
+      if (!name) return toast?.warning?.('Şablon adı girin.');
+      try {
+        const saved = await api('/api/workflows', { method: 'POST', body: JSON.stringify({ name, nodes: state.nodes }) });
+        state.saved.unshift(saved);
+        toast?.success?.(`"${saved.name}" kaydedildi.`);
+        render();
+      } catch (err) { toast?.error?.(err?.message || 'Kaydedilemedi.'); }
+    });
+
+    const loadBtn = el('button', { type: 'button' }, 'Kayıtlıları Yükle');
+    loadBtn.addEventListener('click', async () => {
+      try {
+        state.saved = await api('/api/workflows', { method: 'GET' });
+        render();
+      } catch (err) { toast?.error?.(err?.message || 'Yüklenemedi.'); }
+    });
+
+    actions.append(mgrLabel, validateBtn, runBtn, saveNameIn, saveBtn, loadBtn);
     header.appendChild(actions);
     container.appendChild(header);
 
@@ -120,6 +150,22 @@ export function createWorkflowStudio({ container, api, toast }) {
         resBox.appendChild(el('div', {}, `${id}: ${out?.output || JSON.stringify(out)}`));
       }
       container.appendChild(resBox);
+    }
+
+    if (state.saved.length > 0) {
+      const savedBox = el('div', { className: 'ws-results' });
+      savedBox.appendChild(el('h4', {}, 'Kayıtlı İş Akışları'));
+      state.saved.forEach((wf) => {
+        const btn = el('button', { type: 'button' }, `${wf.name} (${wf.nodes.length} düğüm)`);
+        btn.addEventListener('click', () => {
+          state.nodes = wf.nodes.map((n) => ({ ...n }));
+          state.layers = [];
+          state.results = null;
+          render();
+        });
+        savedBox.appendChild(btn);
+      });
+      container.appendChild(savedBox);
     }
   }
 
