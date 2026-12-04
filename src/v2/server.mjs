@@ -13,6 +13,7 @@ import {createProjects} from './projects.mjs';
 import {createExecution} from './execution.mjs';
 import {createMcp} from './mcp.mjs';
 import {createMemory} from './memory.mjs';
+import {validateDag,executeDag} from './workflow-dag.mjs';
 import {createResearch} from './github-research.mjs';
 import {createIntegrations} from './integrations.mjs';
 import {createAgentPrototypes} from './agent-prototypes.mjs';
@@ -94,6 +95,24 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(path==='/api/models/catalog'&&method==='GET')return send(200,modelHub.catalog());
    if(path==='/api/models/sync'&&method==='POST')return send(200,await modelHub.sync(body,user));
    if(path==='/api/models/recommend'&&method==='GET'){const role=new URL(req.url,'http://localhost').searchParams.get('role')||'';return send(200,modelHub.recommend(role,office.id));}
+   if(path==='/api/workflows/dag/validate'&&method==='POST'){
+     try{const dag=validateDag(body?.nodes);return send(200,{valid:true,layers:dag.layers.map((l)=>l.map((n)=>n.id))});}
+     catch(e){throw fail(400,e.message);}
+   }
+   if(path==='/api/workflows/dag/run'&&method==='POST'){
+     if(user.role==='VIEWER')throw fail(403,'Görüntüleyici rolü iş akışı çalıştıramaz.');
+     try{
+       const outcome=await executeDag(body?.nodes,async(node,{upstreamOutputs})=>({
+         id:node.id,
+         role:node.role||null,
+         status:'completed',
+         upstreamCount:Object.keys(upstreamOutputs).length,
+         output:node.task?`[DAG] ${node.task}`:`[DAG] ${node.id} tamamlandı`
+       }),{concurrency:body?.concurrency});
+       audit(db,user.id,'workflow_dag_run',null,{officeId:office.id,nodes:outcome.order.length});
+       return send(200,outcome);
+     }catch(e){throw fail(400,e.message);}
+   }
    if(path==='/api/projects'&&method==='GET')return send(200,projects.list(office.id));
    if(path==='/api/projects'&&method==='POST')return send(201,projects.create(body,user,office.id));
 
