@@ -3,6 +3,13 @@ import {fail} from './auth.mjs';
 import {DEFAULT_OFFICE_ID} from './office-migration.mjs';
 
 const idPattern=/^(?:default|[a-f0-9-]{36})$/;
+const deepFreeze=value=>{if(value&&typeof value==='object'){Object.freeze(value);for(const child of Object.values(value))deepFreeze(child);}return value;};
+export const OFFICE_SCHEMA=deepFreeze({
+ bounds:{width:20,depth:16,minX:-10,maxX:10,minZ:-8,maxZ:8},
+ corridor:{axis:'z',min:-1,max:1},
+ capacity:{maxObjects:40,maxRooms:8,maxAgents:12}
+});
+export function officeSchema(office){return office?.status==='active'?OFFICE_SCHEMA:null;}
 export function assertScopedDataReady(){}
 export function resolveOffice(db,req,body={},write=false){
  const values=new URL(req.url,'http://localhost').searchParams.getAll('officeId');
@@ -18,7 +25,7 @@ export function resolveOffice(db,req,body={},write=false){
  return {id,office};
 }
 
-export function officeCatalog(db){return db.prepare('SELECT id,name,status,created_at,archived_at FROM offices ORDER BY created_at,id').all();}
+export function officeCatalog(db){return db.prepare('SELECT id,name,status,created_at,archived_at FROM offices ORDER BY created_at,id').all().map(office=>({...office,schema:officeSchema(office)}));}
 export function createOffice(db,body,user){
  if(user.role!=='ADMIN')throw fail(403,'Admin yetkisi gerekli.');
  const name=body.name;

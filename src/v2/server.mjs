@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {openDb,snapshot,audit} from './db.mjs';
-import {resolveOffice,officeCatalog,createOffice,setOfficeStatus,assertScopedDataReady} from './office-scope.mjs';
+import {resolveOffice,officeCatalog,officeSchema,createOffice,setOfficeStatus,assertScopedDataReady} from './office-scope.mjs';
 import {createAuth,initialize,fail} from './auth.mjs';
 import {validateLocalRequest,validateJsonRequest} from './request-policy.mjs';
 import {saveObject,saveRoom,saveAgent,createUser,updateUser,remove} from './registry.mjs';
@@ -43,6 +43,8 @@ const staticFiles={
  '/v2/memory-panel.js':['public/v2/memory-panel.js','text/javascript'],
  '/v2/integration-hub.js':['public/v2/integration-hub.js','text/javascript'],
  '/v2/company-builder.js':['public/v2/company-builder.js','text/javascript'],
+ '/v2/org-panel.js':['public/v2/org-panel.js','text/javascript'],
+ '/v2/agent-inspector.js':['public/v2/agent-inspector.js','text/javascript'],
  '/v2/avatar-motion.js':['public/v2/avatar-motion.js','text/javascript'], '/v2/avatar-rig.js':['public/v2/avatar-rig.js','text/javascript'],
  '/v2/room-geometry.js':['public/v2/room-geometry.js','text/javascript'],
  '/v2/navigation.js':['public/v2/navigation.js','text/javascript'], '/v2/layout.js':['public/v2/layout.js','text/javascript'],
@@ -86,7 +88,7 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
 
 
 
-   if(path==='/api/state'&&method==='GET'){return send(200,{...snapshot(db,office.id),companies:companySnapshot(db,office.id),active:workforce.activeOffice===office.id?workforce.active:null,queued:workforce.queued,cancelling:workforce.activeOffice===office.id?workforce.cancelling:null,providers:providers.list(),tools:integrations.catalog(office.id),researchGrants:research.list(office.id),memories:memory.metadata(office.id),mcpChoices:mcp.choices(office.id),executionChoices:execution.choices(office.id)});}
+   if(path==='/api/state'&&method==='GET'){return send(200,{...snapshot(db,office.id),companies:companySnapshot(db,office.id),active:workforce.activeOffice===office.id?workforce.active:null,queued:workforce.queued,cancelling:workforce.activeOffice===office.id?workforce.cancelling:null,providers:providers.list(),tools:integrations.catalog(office.id),researchGrants:research.list(office.id),memories:memory.metadata(office.id),mcpChoices:mcp.choices(office.id),executionChoices:execution.choices(office.id),schema:officeSchema(office.office)});}
    if(path==='/api/projects'&&method==='GET')return send(200,projects.list(office.id));
    if(path==='/api/projects'&&method==='POST')return send(201,projects.create(body,user,office.id));
 
