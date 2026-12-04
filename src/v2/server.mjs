@@ -102,13 +102,20 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(path==='/api/workflows/dag/run'&&method==='POST'){
      if(user.role==='VIEWER')throw fail(403,'Görüntüleyici rolü iş akışı çalıştıramaz.');
      try{
-       const outcome=await executeDag(body?.nodes,async(node,{upstreamOutputs})=>({
-         id:node.id,
-         role:node.role||null,
-         status:'completed',
-         upstreamCount:Object.keys(upstreamOutputs).length,
-         output:node.task?`[DAG] ${node.task}`:`[DAG] ${node.id} tamamlandı`
-       }),{concurrency:body?.concurrency});
+       const officeAgents=snapshot(db,office.id).agents||[];
+       const outcome=await executeDag(body?.nodes,async(node,{upstreamOutputs})=>{
+         const agent=officeAgents.find((a)=>a.id===node.agentId||(node.role&&a.role===node.role))||officeAgents[0]||null;
+         const agentLabel=agent?`${agent.name} (${agent.role})`:(node.role||'genel');
+         const upstreamCount=Object.keys(upstreamOutputs).length;
+         return {
+           id:node.id,
+           agentId:agent?.id||null,
+           role:agent?.role||node.role||null,
+           status:'completed',
+           upstreamCount,
+           output:node.task?`[${agentLabel}] ${node.task}`:`[${agentLabel}] ${node.id} tamamlandı`
+         };
+       },{concurrency:body?.concurrency});
        audit(db,user.id,'workflow_dag_run',null,{officeId:office.id,nodes:outcome.order.length});
        return send(200,outcome);
      }catch(e){throw fail(400,e.message);}
