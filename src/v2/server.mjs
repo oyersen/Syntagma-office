@@ -103,11 +103,11 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    if(path==='/api/workflows'&&method==='POST'){
      if(user.role==='VIEWER')throw fail(403,'Görüntüleyici rolü iş akışı kaydedemez.');
      try{const saved=saveWorkflow(db,office.id,body||{},user);audit(db,user.id,'workflow_save',saved.id,{officeId:office.id});return send(201,saved);}
-     catch(e){throw fail(400,e.message);}
+     catch(e){if(e.status)throw e;if(/çağrı sınırı doldu/i.test(e.message))throw fail(429,e.message);throw fail(400,e.message);}
    }
    if(path==='/api/workflows/dag/validate'&&method==='POST'){
      try{const dag=validateDag(body?.nodes);return send(200,{valid:true,layers:dag.layers.map((l)=>l.map((n)=>n.id))});}
-     catch(e){throw fail(400,e.message);}
+     catch(e){if(e.status)throw e;if(/çağrı sınırı doldu/i.test(e.message))throw fail(429,e.message);throw fail(400,e.message);}
    }
    if(path==='/api/workflows/dag/run'&&method==='POST'){
      if(user.role==='VIEWER')throw fail(403,'Görüntüleyici rolü iş akışı çalıştıramaz.');
@@ -119,6 +119,17 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
          if(providerId!=='demo'){
            if(!providers.ready(providerId))throw new Error('Model hazır değil: ENABLE_LIVE=1, OLLAMA_MODEL ve Ollama servisini kontrol edin.');
            if(body?.confirmLive!==true)throw new Error('Gerçek model kullanımı için confirmLive onayı gerekli.');
+          const dagJobId='dag-'+office.id+'-'+Date.now();
+          db.prepare("INSERT OR IGNORE INTO jobs(id,title,status,created,owner,office_id) VALUES(?,?,?,?,?,?)").run(dagJobId,'DAG Run','running',Date.now(),user.id,office.id);
+          const usageId=operations.begin(dagJobId,agent?.id||'dag',providerId,office.id);
+          let usage=null;
+          const upstreamText=Object.entries(upstreamOutputs).map(([k,v])=>`${k}: ${v?.output||''}`).join('\n');
+          const prompt=upstreamText?`${node.task||node.id}\n\nÖnceki çıktılar:\n${upstreamText}`:(node.task||node.id);
+          try{
+           const output=String(await providers.run(providerId,{agent,prompt,context:[],onUsage:u=>{usage=u;}})||'');
+           operations.finish(usageId,'completed',usage);
+           return {id:node.id,agentId:agent?.id||null,role:agent?.role||node.role||null,provider:providerId,status:'completed',upstreamCount:Object.keys(upstreamOutputs).length,output};
+          }catch(err){operations.finish(usageId,'failed',usage);throw err;}
          }
          const upstreamText=Object.entries(upstreamOutputs).map(([k,v])=>`${k}: ${v?.output||''}`).join('\n');
          const prompt=upstreamText?`${node.task||node.id}\n\nÖnceki çıktılar:\n${upstreamText}`:(node.task||node.id);
@@ -137,7 +148,7 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
        },{concurrency:body?.concurrency});
        audit(db,user.id,'workflow_dag_run',null,{officeId:office.id,nodes:outcome.order.length,live:body?.confirmLive===true});
        return send(200,outcome);
-     }catch(e){throw fail(400,e.message);}
+     }catch(e){if(e.status)throw e;throw fail(400,e.message);}
    }
    if(path==='/api/projects'&&method==='GET')return send(200,projects.list(office.id));
    if(path==='/api/projects'&&method==='POST')return send(201,projects.create(body,user,office.id));

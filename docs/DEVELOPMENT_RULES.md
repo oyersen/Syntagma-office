@@ -1,9 +1,11 @@
-# Geliştirme Standardı (Sadeleştirilmiş)
+# Zorunlu geliştirme standardı
+1. AGENTS.md, HANDOVER.md, PROJECT_STATE.md, ROADMAP.md, VISION.md, FEATURE_MATRIX.md, DECISIONS.md, TEST_MATRIX.md, KNOWN_ISSUES.md ve ZERO_COST_DEVELOPMENT.md oku. Güncel HEAD ve QA bulgularını kontrol et.
+2. Mevcut yol haritasındaki görevi seç. Vizyon/maliyet/yetki değişikliği yapma; belirsiz kararları öneri olarak kaydet. Modüler, küçük ve geri alınabilir değişiklik yap. Ücretsiz/izinli bağımlılıkları ayrı değerlendir; yeni bağımlılık gereksinimini belgele.
+3. Gerçek kaynak ve gereksinimleri eşleştir. Önce test senaryosu, sonra mümkün olan yerel test; fixture ile gerçek ortamı ayır. Kanıt için komut, ortam, kaynak SHA, sonuç, kapsam ve çalıştırılmayan kapılar.
+4. Aynı commit'te etkilenen özellik ID ve durum, test matrisi, sorunlar, güncel durum, devir ve kronolojik log'u güncelle. Doküman değişikliği de loglanır. Gizli veri yok.
+5. Dal başını yeniden doğrula; fast-forward/expected SHA kullan. Mevcut PR/ref geçmişini koru. Aktif Actions ekleme, CI rerun, ücretli servis, gerçek model çağrısı, main merge veya yayın yapma. Güvenli olmayan işlemi durdur.
+6. Her oturum sonunda commit, test, engel, sonraki görev raporla. QA otomasyonu bağımsız salt okunur; doküman ile kod ve kanıt uyumsuzluğunu raporlar, ref değiştirmez. Dokümantasyonu güncellenmeyen geliştirme tamamlanmış sayılmaz.
+7. Nihai kabul yalnız güncel exact-head core/full browser, Windows ve gereken Linux, güvenlik, performans, backup drill ve manuel kabul kanıtlarıyla. Fixture testleri, eski CI ve kod varlığı kabul değildir. No public deployment.
 
-1. **Oturum Başlangıcı:** Yalnızca `AGENTS.md`, `docs/STATUS.md` ve ilgili modül kaynak/belgelerini oku; güncel `HEAD` değerini doğrula.
-2. **Günlük Geliştirme Akışı:** Küçük, tek sorumluluğa sahip ve geri alınabilir kod değişiklikleri yap. Günlük commit'lerde yalnızca **kod + ilgili birim testi** yeterlidir; her commit'te 6–7 dokümanı senkronize etme zorunluluğu kaldırılmıştır.
-3. **İki Katmanlı Test Stratejisi:**
-   - **Geliştirme sırasında:** Yalnızca ilgili hedefli testleri çalıştır (`node --test <ilgili-test>`).
-   - **PR / Release / Milestone öncesinde:** Tam yerel QA kapısını çalıştır (`npm run qa:local` veya Windows'ta `npm.cmd run qa:local`).
-4. **Faz / PR Kapanışı:** `FEATURE_MATRIX.md`, `TEST_MATRIX.md`, `QA_REPORT.md`, `KNOWN_ISSUES.md` ve `STATUS.md` güncellemelerini yalnızca faz/milestone veya PR kapanışında tek seferde yap.
-5. **Güvenlik ve Maliyet (ADR-010):** Gizli veri, ücretli API, hosted CI, gerçek model çağrısı, `force push` veya sahip onayı olmadan merge/yayın yapma.
+## ADR-012 uygulaması
+GitHub PR yorumlarında TASK_QUEUE.md biçimiyle görev ID, SHA, kodlama/test/kabul ayrımı, kısa kanıt ve engel kullan. Geliştirme ajanı ilgili dosyalarla belgeleri aynı küçük commit'e alır; bağımsız QA ajanı salt okunur inceler ve bulguları ID ile döner; yönetim ajanı açık kararları izler. Değişiklik odaklı hedefli testleri çalıştır, ardından tüm görevler bitince exact-head tam QA yap. Önceden okunan değişmemiş dosyaları gereksiz çözümleme; bu ilke test kapsamını veya güvenlik incelemesini azaltmaz.

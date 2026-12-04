@@ -83,7 +83,7 @@ export function installCompany(db,input,providers,actor,officeId=DEFAULT_OFFICE_
  const p=plan(db,input,officeId);if(p.fingerprint!==input.fingerprint)throw fail(409,'Ofis değişti. Yeni önizleme oluşturun.');
  const id=randomUUID();db.prepare('INSERT INTO companies(id,name,name_key,template_id,created,office_id) VALUES(?,?,?,?,?,?)').run(id,p.name,p.name.toLocaleLowerCase('tr'),p.templateId,Date.now(),officeId);
  saveRoom(db,p.room,undefined,officeId);saveObject(db,p.decor,undefined,officeId);const add=db.prepare('INSERT INTO company_members(company_id,agent_id,title,brief,position,office_id) VALUES(?,?,?,?,?,?)');
- const chosenProvider=['demo','ollama'].includes(body?.provider)?body.provider:'demo';
+ const chosenProvider=['demo','ollama'].includes(input?.provider)?input.provider:'demo';
 for(let i=0;i<p.team.length;i++){const m=p.team[i],desk=saveObject(db,p.desks[i],undefined,officeId),agent=saveAgent(db,{name:p.name+' · '+m.title,role:m.role,department:m.department,provider:chosenProvider,desk},undefined,providers,officeId);add.run(id,agent,m.title,m.brief,i,officeId);}
  db.prepare('INSERT INTO audit(actor,action,created,office_id) VALUES(?,?,?,?)').run(actor,'company.install:'+id,Date.now(),officeId);db.exec('COMMIT');return {id,name:p.name,agentCount:p.team.length,roomCount:1};
  }catch(e){db.exec('ROLLBACK');throw e;}
