@@ -114,3 +114,45 @@ export async function executeDag(nodes, runner, { concurrency = 4, signal } = {}
     results: Object.fromEntries(results)
   };
 }
+
+function ensureWorkflowTable(db) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS workflows (
+      id TEXT PRIMARY KEY,
+      office_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      nodes_json TEXT NOT NULL,
+      created_by TEXT,
+      created_at TEXT NOT NULL
+    )
+  `);
+}
+
+export function listWorkflows(db, officeId) {
+  ensureWorkflowTable(db);
+  const rows = db.prepare(
+    'SELECT id, name, nodes_json, created_by, created_at FROM workflows WHERE office_id = ? ORDER BY created_at DESC LIMIT 50'
+  ).all(officeId);
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    nodes: JSON.parse(r.nodes_json),
+    createdBy: r.created_by,
+    createdAt: r.created_at
+  }));
+}
+
+export function saveWorkflow(db, officeId, { name, nodes }, user) {
+  const cleanName = String(name || '').trim();
+  if (!cleanName || cleanName.length > 120) {
+    throw new Error('Geçerli bir iş akışı adı (1-120 karakter) gereklidir.');
+  }
+  validateDag(nodes);
+  ensureWorkflowTable(db);
+  const id = `wf-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const createdAt = new Date().toISOString();
+  db.prepare(
+    'INSERT INTO workflows (id, office_id, name, nodes_json, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+  ).run(id, officeId, cleanName, JSON.stringify(nodes), user?.id || null, createdAt);
+  return { id, name: cleanName, nodes, createdBy: user?.id || null, createdAt };
+}
