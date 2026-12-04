@@ -13,7 +13,7 @@ export function createIcon(pathD,size=16,doc=globalThis.document){
  svg.setAttribute('stroke-linecap','round');
  svg.setAttribute('stroke-linejoin','round');
  svg.setAttribute('aria-hidden','true');
- svg.className='nav-icon';
+ svg.setAttribute('class','nav-icon');
  const path=typeof doc?.createElementNS==='function'
   ?doc.createElementNS(SVG_NS,'path')
   :doc.createElement('path');
