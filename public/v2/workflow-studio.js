@@ -72,7 +72,13 @@ export function createWorkflowStudio({ container, api, toast }) {
       } catch (err) { toast?.error?.(err?.message || 'Yüklenemedi.'); }
     });
 
-    actions.append(validateBtn, runBtn, saveNameIn, saveBtn, loadBtn);
+    const liveLabel = el('label', { className: 'inline' });
+    const liveCheck = el('input', { type: 'checkbox' });
+    liveCheck.checked = state.confirmLive;
+    liveCheck.addEventListener('change', () => { state.confirmLive = liveCheck.checked; });
+    liveLabel.append(liveCheck, document.createTextNode(' Gerçek model onayı'));
+
+    actions.append(liveLabel, validateBtn, runBtn, saveNameIn, saveBtn, loadBtn);
     header.appendChild(actions);
     container.appendChild(header);
 
