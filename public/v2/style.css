@@ -123,4 +123,12 @@
 .mh-controls-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:14px}
 .mh-policy-card{display:grid;gap:8px;padding:14px;border-radius:10px;border:1px solid #34495c;background:#192838;align-content:start}
 .mh-warning{margin:0;padding:8px 10px;border-radius:7px;border:1px solid #8c6a38;background:#292117;color:#f5dcae;font-size:12px}
+.mh-header-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mh-sync-status{margin:0}
+.mh-router-box{display:grid;gap:8px;padding:12px 14px;border-radius:10px;border:1px solid #34495c;background:#14202e}
+.mh-router-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.mh-router-roles{display:flex;flex-wrap:wrap;gap:6px}
+.mh-router-roles button{font-size:12px;padding:6px 10px}
+.mh-router-roles button[aria-pressed=true]{background:#365e56;color:#f1fff8;box-shadow:inset 0 0 0 1px #87bbab}
+.mh-router-result{margin:0;color:#d6e4f0}
 .project-contract[hidden],.project-contract-fields[hidden]{display:none}

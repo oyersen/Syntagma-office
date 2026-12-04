@@ -27,7 +27,7 @@ function summarizeRole(rows){
  return {score,sampleCount:rows.length,measuredAt:latest};
 }
 
-export function createModelHub(db,providers,operations,{now=Date.now}={}){
+export function createModelHub(db,providers,operations,{now=Date.now,syncCatalog=null}={}){
  function baseDefinitions(){
   const listed=typeof providers?.list==='function'?providers.list():[];
   const byId=new Map();
@@ -168,5 +168,74 @@ export function createModelHub(db,providers,operations,{now=Date.now}={}){
   return catalog().models.find(m=>m.id===modelId);
  }
 
- return {catalog,setPolicy,recordBenchmark};
+ async function sync(body,user){
+  if(user.role!=='ADMIN')throw fail(403,'Admin yetkisi gerekli.');
+  if(body!==undefined&&body!==null&&(typeof body!=='object'||Array.isArray(body)))throw fail(400,'Geçersiz istek.');
+  for(const key of Object.keys(body||{})){
+   if(FORBIDDEN_INPUT_KEYS.has(key))throw fail(400,'Serbest URL veya gizli anahtar ekleme desteklenmez.');
+  }
+  const source=typeof body?.source==='string'&&body.source.trim()?body.source.trim().slice(0,80):'local-catalog';
+  const prevRaw=db.prepare("SELECT value FROM meta WHERE key='model_hub_sync_snapshot'").get()?.value;
+  const prevMap=new Map(prevRaw?JSON.parse(prevRaw).map(x=>[x.id,x]):[]);
+
+  const injected=typeof syncCatalog==='function'?await syncCatalog({source}):null;
+  const current=(Array.isArray(injected)?injected:baseDefinitions()).map(d=>({
+   id:d.id,
+   version:d.version||'local',
+   accessType:d.accessType||classifyAccess(d.id,d.provider||''),
+   configured:Boolean(d.configured)
+  })).filter(d=>d.accessType!==null);
+
+  const currMap=new Map(current.map(x=>[x.id,x]));
+  const added=[],changed=[],removed=[];
+  for(const item of current){
+   const prev=prevMap.get(item.id);
+   if(!prev)added.push(item.id);
+   else if(prev.version!==item.version||prev.accessType!==item.accessType||prev.configured!==item.configured)changed.push(item.id);
+  }
+  for(const id of prevMap.keys())if(!currMap.has(id))removed.push(id);
+
+  const syncedAt=now();
+  db.prepare("INSERT INTO meta(key,value) VALUES('model_hub_sync_snapshot',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(current));
+  audit(db,user.id,'model_hub.sync:'+source);
+  return {added,changed,removed,source,syncedAt,inferenceStarted:false};
+ }
+
+ function recommend(role,officeId='default'){
+  if(!ROLES.has(role))throw fail(400,'Geçersiz rol. planner, maker veya reviewer olmalı.');
+  const cat=catalog();
+  const quotaExhausted=cat.quota.liveCallsToday>=cat.quota.dailyLiveLimit;
+  const eligible=cat.models.filter(m=>{
+   if(!m.enabled)return false;
+   if(quotaExhausted&&m.accessType!=='demo')return false;
+   return true;
+  });
+
+  const measured=eligible.filter(m=>m.scores[role]!==null).sort((a,b)=>{
+   const sa=a.scores[role],sb=b.scores[role];
+   if(sb.score!==sa.score)return sb.score-sa.score;
+   if(sb.sampleCount!==sa.sampleCount)return sb.sampleCount-sa.sampleCount;
+   return (a.accessType==='local'?0:1)-(b.accessType==='local'?0:1);
+  });
+
+  const top=measured[0]||null;
+  const reason=top
+   ? `${top.label} (${role} skoru: ${top.scores[role].score}/100, n=${top.scores[role].sampleCount}); onaylı ve ${quotaExhausted?'demo kotası içinde':'UTC kota uygun'}.`
+   : quotaExhausted
+    ? 'Günlük UTC canlı çağrı kotası dolu; yalnızca demo veya yeni kota beklenebilir.'
+    : 'Bu rol için henüz kanıtlı ölçüm yok; onaylı yerel/demo model seçilebilir (puan uydurulmaz).';
+
+  return {
+   role,
+   officeId,
+   recommended:top?{id:top.id,label:top.label,accessType:top.accessType,score:top.scores[role].score,sampleCount:top.scores[role].sampleCount}:null,
+   reason,
+   quota:cat.quota,
+   quotaExhausted,
+   autoFallback:false,
+   preservesSnapshots:true
+  };
+ }
+
+ return {catalog,setPolicy,recordBenchmark,sync,recommend};
 }

@@ -55,8 +55,8 @@ const staticFiles={
  '/v2/app.js':['public/v2/app.js','text/javascript'], '/v2/scene.js':['public/v2/scene.js','text/javascript'], '/v2/style.css':['public/v2/style.css','text/css'],
  '/vendor/three.module.js':['node_modules/three/build/three.module.js','text/javascript'], '/vendor/three.core.js':['node_modules/three/build/three.core.js','text/javascript']
 };
-export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,providers=createProviders(env),delay=1000,researchRequest=fetch,mcpRequest=fetch,executionRunner}={}){
- const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const health=createProviderHealth(providers),auth=createAuth(db),operations=createOperations(db),modelHub=createModelHub(db,providers,operations),integrations=createIntegrations(db),research=createResearch(db,researchRequest),memory=createMemory(db),mcp=createMcp(db,env,mcpRequest),execution=createExecution(db,env,executionRunner),projects=createProjects(db),prototypes=createAgentPrototypes(db,providers),workforce=createWorkforce(db,providers,{delay,operations,integrations,research,memory,mcp,execution}),instances=createAgentInstances(db,providers,{isBusy:()=>Boolean(workforce.active||workforce.queued)});
+export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,providers=createProviders(env),delay=1000,researchRequest=fetch,mcpRequest=fetch,executionRunner,modelSync=null}={}){
+ const db=openDb(file);try{initialize(db,env);}catch(e){db.close();throw e;}const health=createProviderHealth(providers),auth=createAuth(db),operations=createOperations(db),modelHub=createModelHub(db,providers,operations,{syncCatalog:modelSync}),integrations=createIntegrations(db),research=createResearch(db,researchRequest),memory=createMemory(db),mcp=createMcp(db,env,mcpRequest),execution=createExecution(db,env,executionRunner),projects=createProjects(db),prototypes=createAgentPrototypes(db,providers),workforce=createWorkforce(db,providers,{delay,operations,integrations,research,memory,mcp,execution}),instances=createAgentInstances(db,providers,{isBusy:()=>Boolean(workforce.active||workforce.queued)});
  const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
@@ -92,6 +92,8 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
 
    if(path==='/api/state'&&method==='GET'){return send(200,{...snapshot(db,office.id),companies:companySnapshot(db,office.id),active:workforce.activeOffice===office.id?workforce.active:null,queued:workforce.queued,cancelling:workforce.activeOffice===office.id?workforce.cancelling:null,providers:providers.list(),tools:integrations.catalog(office.id),researchGrants:research.list(office.id),memories:memory.metadata(office.id),mcpChoices:mcp.choices(office.id),executionChoices:execution.choices(office.id),schema:officeSchema(office.office)});}
    if(path==='/api/models/catalog'&&method==='GET')return send(200,modelHub.catalog());
+   if(path==='/api/models/sync'&&method==='POST')return send(200,await modelHub.sync(body,user));
+   if(path==='/api/models/recommend'&&method==='GET'){const role=new URL(req.url,'http://localhost').searchParams.get('role')||'';return send(200,modelHub.recommend(role,office.id));}
    if(path==='/api/projects'&&method==='GET')return send(200,projects.list(office.id));
    if(path==='/api/projects'&&method==='POST')return send(201,projects.create(body,user,office.id));
 

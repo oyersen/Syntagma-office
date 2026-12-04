@@ -27,8 +27,59 @@ export function renderModelHubPanel({root,data,user=null,api,notify,refresh,isCu
  const header=el('div',undefined,'mh-header');
  header.append(el('div',undefined,'mh-title-wrap'));
  header.firstChild.append(el('div','AI RESOURCE MANAGEMENT','eyebrow'),el('h3','Model Hub · Sıfır Maliyet & Kanıta Dayalı Katalog'));
- header.append(el('span','Günlük UTC Kota: '+quota.liveCallsToday+' / '+quota.dailyLiveLimit+' Canlı Çağrı','pill mh-quota'));
- panel.append(header);
+ const headerRight=el('div',undefined,'mh-header-actions');
+ headerRight.append(el('span','Günlük UTC Kota: '+quota.liveCallsToday+' / '+quota.dailyLiveLimit+' Canlı Çağrı','pill mh-quota'));
+ const syncStatus=el('p','','subtle mh-sync-status');
+ if(user?.role==='ADMIN'){
+  const syncBtn=el('button','Senkronize Et (Metadata)','secondary');
+  syncBtn.type='button';
+  syncBtn.className='secondary mh-sync-btn';
+  syncBtn.addEventListener('click',async()=>{
+   syncBtn.disabled=true;
+   syncStatus.textContent='Katalog metadata senkronize ediliyor…';
+   try{
+    const res=await api('models/sync','POST',{source:'local-catalog'});
+    if(isCurrent()){
+     syncStatus.textContent='Senkronizasyon ('+res.source+'): +'+res.added.length+' eklendi, '+res.changed.length+' değişti, '+res.removed.length+' kaldırıldı.';
+     notify?.('Katalog metadata senkronize edildi.');
+    }
+   }catch(e){
+    if(isCurrent()){syncStatus.textContent=e.message;notify?.(e.message);}
+   }finally{syncBtn.disabled=false;}
+  });
+  headerRight.append(syncBtn);
+ }
+ header.append(headerRight);
+ panel.append(header,syncStatus);
+
+ const routerBox=el('section',undefined,'mh-router-box');
+ const routerHead=el('div',undefined,'mh-router-head');
+ routerHead.append(el('strong','Akıllı Model Önerisi (MH-06)'));
+ const roleGroup=el('div',undefined,'mh-router-roles');
+ const routerOut=el('p','Rol seçerek kanıtlı model önerisi alın (kanıtsız modelde puan uydurulmaz).','subtle mh-router-result');
+ for(const [rId,rLabel] of [['planner','Planlama'],['maker','Üretim'],['reviewer','Denetim']]){
+  const rb=el('button',rLabel,'secondary');
+  rb.type='button';
+  rb.dataset.role=rId;
+  rb.addEventListener('click',async()=>{
+   for(const btn of roleGroup.children)btn.setAttribute('aria-pressed',String(btn.dataset.role===rId));
+   routerOut.textContent='Öneri hesaplanıyor…';
+   try{
+    const rec=await api('models/recommend?role='+encodeURIComponent(rId));
+    if(isCurrent()){
+     routerOut.textContent=rec.recommended
+      ? 'Önerilen ('+rLabel+'): '+rec.recommended.label+' · '+rec.reason
+      : 'Öneri yok ('+rLabel+'): '+rec.reason;
+    }
+   }catch(e){
+    if(isCurrent())routerOut.textContent=e.message;
+   }
+  });
+  roleGroup.append(rb);
+ }
+ routerHead.append(roleGroup);
+ routerBox.append(routerHead,routerOut);
+ panel.append(routerBox);
 
  const filterBar=el('div',undefined,'mh-filters');
  filterBar.setAttribute('role','group');

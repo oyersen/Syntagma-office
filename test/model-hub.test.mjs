@@ -186,3 +186,96 @@ test('F-024 Model Hub UI enforces filters, unmeasured badge, cloud consent gate 
  filterBtns[2].dispatchEvent(new Event('click'));
  assert.equal(root.querySelector('tbody').querySelectorAll('tr').length,1);
 });
+
+
+test('F-024 Phase 2 MH-03 sync and MH-06 smart router preserve ADR-010/015 and RBAC',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'syntagma-mh-p2-'));
+ const file=join(dir,'v2.sqlite');
+ let syncPhase=0;
+ const server=buildV2({
+  file,
+  env:{SYNTAGMA_ADMIN_PASSWORD:'admin-pass-1234',ENABLE_LIVE:'0'},
+  delay:1,
+  modelSync:async()=>{
+   syncPhase++;
+   if(syncPhase===1)return [{id:'demo',version:'v1',accessType:'demo',configured:true},{id:'ollama',version:'qwen2.5:7b',accessType:'local',configured:true}];
+   return [{id:'demo',version:'v1',accessType:'demo',configured:true},{id:'ollama',version:'qwen2.5:14b',accessType:'local',configured:true},{id:'openrouter:free',version:'free-tier',accessType:'free_cloud',configured:false}];
+  }
+ });
+ t.after(async()=>{server.closeAllConnections?.();await new Promise(r=>server.close(r));rmSync(dir,{recursive:true,force:true});});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const {port}=server.address();
+ const base=`http://127.0.0.1:${port}`;
+ const req=(path,method='GET',body,cookie)=>{
+  const headers={Host:`127.0.0.1:${port}`};
+  if(cookie)headers.Cookie=cookie;
+  if(method!=='GET'){headers['Content-Type']='application/json';headers['X-Syntagma-Request']='1';}
+  return fetch(`${base}/api/${path}`,{method,headers,body:method==='GET'?undefined:JSON.stringify(body||{})});
+ };
+ const login=async(name,password)=>{
+  const r=await req('login','POST',{name,password});
+  assert.equal(r.status,200);
+  return r.headers.get('set-cookie').split(';')[0];
+ };
+
+ const admin=await login('admin','admin-pass-1234');
+ assert.equal((await req('admin/users','POST',{name:'operator',password:'oper-pass-1234',role:'OPERATOR'},admin)).status,200);
+ const operator=await login('operator','oper-pass-1234');
+
+ assert.equal((await req('models/sync','POST',{source:'local-catalog'},operator)).status,403);
+ assert.equal((await req('models/sync','POST',{url:'http://169.254.169.254'},admin)).status,400);
+ assert.equal((await req('models/sync','POST',{apiKey:'sk-secret'},admin)).status,400);
+
+ const s1=await (await req('models/sync','POST',{source:'local-test'},admin)).json();
+ assert.deepEqual(s1.added,['demo','ollama']);
+ assert.deepEqual(s1.changed,[]);
+ assert.equal(s1.inferenceStarted,false);
+ const s2=await (await req('models/sync','POST',{source:'local-test'},admin)).json();
+ assert.deepEqual(s2.added,['openrouter:free']);
+ assert.deepEqual(s2.changed,['ollama']);
+
+ assert.equal((await req('models/recommend?role=invalid','GET',{},operator)).status,400);
+ const unmeasured=await (await req('models/recommend?role=maker','GET',{},operator)).json();
+ assert.equal(unmeasured.recommended,null);
+ assert.equal(unmeasured.autoFallback,false);
+ assert.equal(unmeasured.preservesSnapshots,true);
+ assert.match(unmeasured.reason,/puan uydurulmaz/);
+
+ await req('admin/models/benchmarks','POST',{modelId:'openrouter:free',role:'planner',passed:true},admin);
+ const stillNoCloud=await (await req('models/recommend?role=planner','GET',{},operator)).json();
+ assert.equal(stillNoCloud.recommended,null);
+
+ await req('admin/models/benchmarks','POST',{modelId:'ollama',role:'planner',passed:true},admin);
+ const recLocal=await (await req('models/recommend?role=planner','GET',{},operator)).json();
+ assert.equal(recLocal.recommended.id,'ollama');
+ assert.equal(recLocal.recommended.score,100);
+ assert.equal(recLocal.recommended.sampleCount,1);
+ assert.equal(recLocal.autoFallback,false);
+ assert.equal(recLocal.preservesSnapshots,true);
+});
+
+test('F-024 Phase 2 UI renders Metadata Sync button and Smart Router role controls with textContent',async()=>{
+ const doc=makeDoc();
+ const root=doc.createElement('div');
+ const calls=[];
+ renderModelHubPanel({
+  root,
+  user:{role:'ADMIN'},
+  data:{quota:{liveCallsToday:1,dailyLiveLimit:20},models:[{id:'ollama',provider:'ollama',label:'Ollama',accessType:'local',costLabel:'0₺ · Yerel',configured:true,enabled:true,requiresConsent:false,measuredCount:1,scores:{planner:{score:90,sampleCount:2},maker:null,reviewer:null},usage:{calls:0,measured:0,inputTokens:null,outputTokens:null}}]},
+  api:async(p,m)=>{
+   calls.push({p,m});
+   if(p==='models/sync')return {added:['ollama'],changed:[],removed:[],source:'local-catalog'};
+   if(p.startsWith('models/recommend'))return {recommended:{id:'ollama',label:'Ollama'},reason:'Ollama (planner skoru: 90/100, n=2)'};
+   return {};
+  }
+ });
+
+ root.querySelector('.mh-sync-btn').dispatchEvent(new Event('click'));
+ await new Promise(r=>setTimeout(r,0));
+ assert.match(root.querySelector('.mh-sync-status').textContent,/\+1 eklendi/);
+
+ root.querySelector('.mh-router-roles').querySelector('button').dispatchEvent(new Event('click'));
+ await new Promise(r=>setTimeout(r,0));
+ assert.match(root.querySelector('.mh-router-result').textContent,/Önerilen \(Planlama\): Ollama/);
+ assert.equal(calls.length,2);
+});
