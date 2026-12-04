@@ -13,8 +13,7 @@ export function createWorkflowStudio({ container, api, toast }) {
     ],
     layers: [],
     results: null,
-    saved: [],
-    useManager: false
+    saved: []
   };
 
   function el(tag, attrs = {}, text = '') {
@@ -29,10 +28,7 @@ export function createWorkflowStudio({ container, api, toast }) {
 
   async function runAction(endpoint, successMsg) {
     try {
-      const res = await api(endpoint, {
-        method: 'POST',
-        body: JSON.stringify({ nodes: state.nodes, concurrency: 4 })
-      });
+      const res = await api(endpoint, 'POST', { nodes: state.nodes, concurrency: 4 });
       if (res.layers) state.layers = res.layers;
       if (res.results) state.results = res.results;
       toast?.success?.(successMsg);
@@ -51,14 +47,8 @@ export function createWorkflowStudio({ container, api, toast }) {
     const actions = el('div', { className: 'ws-actions' });
     const validateBtn = el('button', { type: 'button' }, 'DAG Doğrula');
     validateBtn.addEventListener('click', () => runAction('/api/workflows/dag/validate', 'DAG yapısı geçerli.'));
-    const runBtn = el('button', { type: 'button' }, 'Paralel Çalıştır');
-    runBtn.addEventListener('click', () => runAction('/api/workflows/dag/run', 'DAG yürütmesi tamamlandı.'));
-
-    const mgrLabel = el('label', { className: 'inline' });
-    const mgrCheck = el('input', { type: 'checkbox' });
-    mgrCheck.checked = state.useManager;
-    mgrCheck.addEventListener('change', () => { state.useManager = mgrCheck.checked; });
-    mgrLabel.append(mgrCheck, document.createTextNode(' Yönetici (CEO) denetimi'));
+    const runBtn = el('button', { type: 'button' }, 'Paralel Çalıştır (Simülasyon)');
+    runBtn.addEventListener('click', () => runAction('/api/workflows/dag/run', 'DAG simülasyonu tamamlandı.'));
 
     const saveNameIn = el('input', { type: 'text', placeholder: 'Şablon adı' });
     const saveBtn = el('button', { type: 'button' }, 'Kaydet');
@@ -66,7 +56,7 @@ export function createWorkflowStudio({ container, api, toast }) {
       const name = saveNameIn.value.trim();
       if (!name) return toast?.warning?.('Şablon adı girin.');
       try {
-        const saved = await api('/api/workflows', { method: 'POST', body: JSON.stringify({ name, nodes: state.nodes }) });
+        const saved = await api('/api/workflows', 'POST', { name, nodes: state.nodes });
         state.saved.unshift(saved);
         toast?.success?.(`"${saved.name}" kaydedildi.`);
         render();
@@ -76,12 +66,12 @@ export function createWorkflowStudio({ container, api, toast }) {
     const loadBtn = el('button', { type: 'button' }, 'Kayıtlıları Yükle');
     loadBtn.addEventListener('click', async () => {
       try {
-        state.saved = await api('/api/workflows', { method: 'GET' });
+        state.saved = await api('/api/workflows', 'GET');
         render();
       } catch (err) { toast?.error?.(err?.message || 'Yüklenemedi.'); }
     });
 
-    actions.append(mgrLabel, validateBtn, runBtn, saveNameIn, saveBtn, loadBtn);
+    actions.append(validateBtn, runBtn, saveNameIn, saveBtn, loadBtn);
     header.appendChild(actions);
     container.appendChild(header);
 
