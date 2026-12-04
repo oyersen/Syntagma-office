@@ -13,7 +13,8 @@ export function createWorkflowStudio({ container, api, toast }) {
     ],
     layers: [],
     results: null,
-    saved: []
+    saved: [],
+    confirmLive: false
   };
 
   function el(tag, attrs = {}, text = '') {
@@ -28,7 +29,7 @@ export function createWorkflowStudio({ container, api, toast }) {
 
   async function runAction(endpoint, successMsg) {
     try {
-      const res = await api(endpoint, 'POST', { nodes: state.nodes, concurrency: 4 });
+      const res = await api(endpoint, 'POST', { nodes: state.nodes, concurrency: 4, confirmLive: state.confirmLive });
       if (res.layers) state.layers = res.layers;
       if (res.results) state.results = res.results;
       toast?.success?.(successMsg);
