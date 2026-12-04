@@ -11,8 +11,8 @@ test('job_memories isolates memory strictly per job_id and office_id', () => {
   try {
     const db = openDb(join(dir, 'test.sqlite'));
     const now = Date.now();
-    db.prepare("INSERT INTO jobs(id,title,mode,status,demo,created) VALUES('job-1','A','manual','queued',1,?)").run(now);
-    db.prepare("INSERT INTO jobs(id,title,mode,status,demo,created) VALUES('job-2','B','manual','queued',1,?)").run(now);
+    db.prepare("INSERT INTO jobs(id,title,status,created,owner) VALUES('job-1','A','queued',?,'u1')").run(now);
+    db.prepare("INSERT INTO jobs(id,title,status,created,owner) VALUES('job-2','B','queued',?,'u1')").run(now);
 
     saveJobMemory(db, 'job-1', { title: 'Gizli Not', content: 'Sadece job-1 için' }, { id: 'u1', role: 'OPERATOR' }, 'default');
 
