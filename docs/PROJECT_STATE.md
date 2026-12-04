@@ -65,3 +65,5 @@ PR #23 dalında Project Workspace görev başlatma artık Task Contract, açık 
 ## F-024 Model Hub durumu (2026-12-04)
 
 `feature/model-hub` dal?nda (`feature/ad-ui-02` @ `6ed1035` tabanl?) `MH-01/02/04/05/07` Model Hub ?ekirde?i (`src/v2/model-hub.mjs`) ve aray?z? (`public/v2/model-hub-panel.js`) tamamland?. Kaynak `a66d8ba` exact-head `npm.cmd run qa:local` tam modu **PASS (12/12, `passed: true`)**: syntax **186/0**, Node **314 pass / 0 fail / 9 skip** (323 toplam), Chromium **8/8** (`qa-reports/run-sPXG9b/report.json`).
+
+- **F-024-PHASE-2 (`feature/model-hub-router` @ `488c7dd`, 2026-12-04):** `MH-03` (`POST /api/models/sync`) ve `MH-06` (`GET /api/models/recommend`) + UI tamamland?; `qa:local --core` **4/4 PASS** (`qa-reports/run-nSUjXW/report.json`).

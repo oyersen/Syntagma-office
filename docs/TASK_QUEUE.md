@@ -139,3 +139,5 @@ Kaynak `4624d5abebe8e42fc500f43cb3d0a62989f1a744` üzerinde exact-head izole Lin
 | ID | Durum | Sonraki kap? |
 |---|---|---|
 | F-024 | `feature/model-hub` kaynak `a66d8baf27845ed055fc21ee54dba9d2e0609a83` exact-head `npm.cmd run qa:local` **12/12 PASS** (`qa-reports/run-sPXG9b/report.json`: syntax **186/0**, Node **314 pass / 0 fail / 9 skip** [323 toplam], setup/beta smoke, Chromium **8/8**) | Independent QA, ?r?n Sahibi kabul? (`main`/`release/*`/`integration/platform-v1` merge yok) |
+
+| F-024-PHASE-2 | `feature/model-hub-router` kaynak `488c7dd` exact-head `qa:local --core` **4/4 PASS** (`316 pass / 0 fail / 9 skip`, `qa-reports/run-nSUjXW/report.json`) | Tam Playwright + Independent QA & ?r?n Sahibi kabul? |

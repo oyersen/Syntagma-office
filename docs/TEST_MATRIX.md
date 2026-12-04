@@ -100,3 +100,5 @@ Kaynak `6f5e0147029decfdcd6ebbfa16179d3cd3b95375` exact-head izole Windows (`win
 ## F-024 Model Hub (2026-12-04)
 
 `feature/model-hub` (`feature/ad-ui-02` @ `6ed1035` tabanl?) ?zerinde `src/v2/model-hub.mjs` (`MH-01/02/04/05`), `db.mjs` (`D-MO-06` uyumlu `model_hub_policies` & `model_hub_benchmarks`), `server.mjs` (`GET /api/models/catalog`, `PUT /api/admin/models/policy`, `POST /api/admin/models/benchmarks`), `public/v2/model-hub-panel.js`, `provider-panel.js`, `workspace-nav.js`, `app.js`, `style.css` ve `test/model-hub.test.mjs` uyguland?. Kaynak `a66d8baf27845ed055fc21ee54dba9d2e0609a83` exact-head izole Windows (`win32`, Node `v24.23.0`, `three@0.183.2`, `@playwright/test@1.58.0`) `npm.cmd run qa:local` tam modu **PASS (12/12, `passed: true`)**: syntax **186/0**, Node **314 pass / 0 fail / 9 skip** (323 toplam), setup/beta smoke ve Chromium **8/8** (`qa-reports/run-sPXG9b/report.json`).
+
+- **F-024-PHASE-2 (`488c7dd`, 2026-12-04):** `test/model-hub.test.mjs` **5/5 PASS**; `qa:local --core` (`Node v24.23.0`) **4/4 PASS** (syntax 186/0, Node **316 pass / 0 fail / 9 skip**, setup/beta smoke; `qa-reports/run-nSUjXW/report.json`).
