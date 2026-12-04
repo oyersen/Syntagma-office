@@ -28,6 +28,7 @@ const staticFiles={
  '/':['public/v2/index.html','text/html'], '/login':['public/v2/index.html','text/html'], '/office':['public/v2/index.html','text/html'], '/admin':['public/v2/index.html','text/html'],
  '/v2/provider-panel.js':['public/v2/provider-panel.js','text/javascript'],
  '/v2/model-hub-panel.js':['public/v2/model-hub-panel.js','text/javascript'],
+'/v2/workflow-studio.js':['public/v2/workflow-studio.js','text/javascript'],
  '/v2/dashboard-panel.js':['public/v2/dashboard-panel.js','text/javascript'],
  '/v2/department-tone.js':['public/v2/department-tone.js','text/javascript'],
  '/v2/command-center.js':['public/v2/command-center.js','text/javascript'],
