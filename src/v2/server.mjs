@@ -112,18 +112,27 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
        const officeAgents=snapshot(db,office.id).agents||[];
        const outcome=await executeDag(body?.nodes,async(node,{upstreamOutputs})=>{
          const agent=officeAgents.find((a)=>a.id===node.agentId||(node.role&&a.role===node.role))||officeAgents[0]||null;
-         const agentLabel=agent?`${agent.name} (${agent.role})`:(node.role||'genel');
-         const upstreamCount=Object.keys(upstreamOutputs).length;
+         const providerId=agent?.provider||'demo';
+         if(providerId!=='demo'){
+           if(!providers.ready(providerId))throw new Error('Model hazır değil: ENABLE_LIVE=1, OLLAMA_MODEL ve Ollama servisini kontrol edin.');
+           if(body?.confirmLive!==true)throw new Error('Gerçek model kullanımı için confirmLive onayı gerekli.');
+         }
+         const upstreamText=Object.entries(upstreamOutputs).map(([k,v])=>`${k}: ${v?.output||''}`).join('\n');
+         const prompt=upstreamText?`${node.task||node.id}\n\nÖnceki çıktılar:\n${upstreamText}`:(node.task||node.id);
+         const output=providerId==='demo'
+           ?`[Simülasyon · ${agent?`${agent.name} (${agent.role})`:(node.role||'genel')}] ${node.task||node.id}`
+           :String(await providers.run(providerId,{agent,prompt,context:[]})||'');
          return {
            id:node.id,
            agentId:agent?.id||null,
            role:agent?.role||node.role||null,
+           provider:providerId,
            status:'completed',
-           upstreamCount,
-           output:node.task?`[${agentLabel}] ${node.task}`:`[${agentLabel}] ${node.id} tamamlandı`
+           upstreamCount:Object.keys(upstreamOutputs).length,
+           output
          };
        },{concurrency:body?.concurrency});
-       audit(db,user.id,'workflow_dag_run',null,{officeId:office.id,nodes:outcome.order.length});
+       audit(db,user.id,'workflow_dag_run',null,{officeId:office.id,nodes:outcome.order.length,live:body?.confirmLive===true});
        return send(200,outcome);
      }catch(e){throw fail(400,e.message);}
    }
