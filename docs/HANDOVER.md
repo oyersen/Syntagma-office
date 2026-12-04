@@ -81,3 +81,7 @@ PR #23 kaynak `4624d5a`: proje `prepare` `contract` yanında `memory`/`exportFil
 ## F-024 Model Hub devri (2026-12-04)
 
 `feature/model-hub` dalında kaynak commit `a66d8baf27845ed055fc21ee54dba9d2e0609a83` ve ayrı kanıt commit'i ile `F-024` (`MH-01/02/04/05/07`) tamamlandı. Exact-head `npm.cmd run qa:local` **PASS (12/12)**: syntax **186/0**, Node **314 pass / 0 fail / 9 skip**, Chromium **8/8** (`qa-reports/run-sPXG9b/report.json`). Ardından `feature/model-hub-router` üzerinde `MH-03`/`MH-06` (`488c7dd`), Independent QA (`qa-reports/run-fociDW/report.json` **12/12 PASS**, Ollama `completed`) ve `FIX-MH-QA-01` (`2081fa7`, `qa:local --core` **4/4 PASS**, `qa-reports/run-fRdEdi/report.json`) tamamlandı; `integration/platform-v1`/`feature/ad-ui-02`/`main`/`release/*` merge yapılmadı.
+
+## F-021 & UI-DESIGN-V2-01 devri (2026-12-04)
+
+`feature/ui-design-v2` dalında `F-021` (`feature/f021-dag` @ `81d905a`), `UI-DESIGN-V2-01` Faz 1–4 (`513c0b1`) ve `FIX-F021-AUDIT-01` (`QA-F021-01..05` @ `1a50415`) tamamlandı. Exact-head `npm.cmd run qa:local` **12/12 PASS** (`322 pass / 0 fail / 9 skip`, Chromium **8/8**, `qa-reports/run-NEugRK/report.json`). Sıradaki adım bağımsız QA final doğrulaması ve Ürün Sahibi kabulüdür; `main`/`release/*` merge yapılmadı.

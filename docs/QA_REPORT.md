@@ -87,3 +87,7 @@ Merge sonrası çalışma ağacı ilk çalıştırmasında 3 Node testi (`workfo
 ## F-024 Model Hub (2026-12-04)
 
 `feature/model-hub` dalında `MODEL_HUB.md` ve `UI_ORG_INSPECTOR_MODEL_SPEC.md` §3 (`PO-UAT-05`, `AD-MH-01`) kapsamında Model Hub çekirdek ve arayüzü geliştirildi: ücretsiz bulut modelleri varsayılan kapalı, açık onay + veri uyarısı zorunlu, SSRF/serbest URL/secret reddi, ölçülmemiş modellerde `Ölçülmedi`, yalnızca kaydedilmiş AQE/görev kanıtlarından `0–100` skor hesaplama ve günlük UTC kota şeridi. Kaynak `a66d8baf27845ed055fc21ee54dba9d2e0609a83` exact-head `npm.cmd run qa:local` tam modu **PASS (12/12, `passed: true`, Windows `win32`, Node `v24.23.0`)**: syntax **186/0**, Node **314 pass / 0 fail / 9 skip** (323 toplam), setup, beta smoke ve Chromium **8/8** (`qa-reports/run-sPXG9b/report.json`). Bağımsız QA (`qa-reports/run-fociDW/report.json` **12/12 PASS**, Ollama `completed`) sonrası `FIX-MH-QA-01` (`2081fa7`) ile `recommend()` `configured: true` filtresi eklendi ve `qa:local --core` **4/4 PASS** (`qa-reports/run-fRdEdi/report.json`).
+
+## F-021 & UI-DESIGN-V2-01 + FIX-F021-AUDIT-01 (2026-12-04)
+
+`feature/f021-dag` (`81d905a`) ve `feature/ui-design-v2` (`191ace4`, `513c0b1`, `1a50415`) üzerinde `F-021` DAG/hafıza izolasyonu, `UI-DESIGN-V2-01` (Faz 1–4) ve `QA-F021-01..05` bulguları kapatıldı. Exact-head `1a50415` (`Node v24.23.0`) `npm.cmd run qa:local` tam modu **PASS (12/12, `passed: true`)**: syntax **191/0**, Node **322 pass / 0 fail / 9 skip** (331 toplam), setup, beta smoke ve Chromium **8/8** (`qa-reports/run-NEugRK/report.json`).
