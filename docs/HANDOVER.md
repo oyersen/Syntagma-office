@@ -94,3 +94,8 @@ PR #23 kaynak `4624d5a`: proje `prepare` `contract` yanında `memory`/`exportFil
 ## ADR-018 devri (2026-12-08)
 
 Ürün Sahibi `ADR-018` kararını onayladı: **Model A** (*Şirket = Ana Çalışma Alanı / Ofis*, Operasyon altında Aktif Şirket seçici) ve **Hibrit Proje Teslimi** (*Şirket CEO / Oda-Departman / Tek Ajan* + Proje Takip Merkezi: durum, ilerleyiş, ilgili dokümanlar). Yalnız dokümantasyon kaydıdır; ürün kodu ve `4051145` QA kanıtı değişmedi. Sıradaki somut fazlar: `UX-ORG-01` (Faz 1) ve `UX-PROJ-01` (Faz 2).
+
+
+## UX-ORG-01 & UX-PROJ-01 devri (2026-12-08)
+
+`feature/ux-model-a` dalında `ADR-018` Faz 1 (`UX-ORG-01` @ `acda363`) ve Faz 2 (`UX-PROJ-01` @ `f374994`) tamamlandı. `/app` arayüzünde Model A şirket hiyerarşisi (`Şirketlerim`, `Odalar & Departmanlar`, sol menü/header Aktif Şirket seçici, izole şirket kurulum sihirbazı) ile Hibrit Proje Teslimi ve Proje Takip Merkezi (`Görevler & İlerleyiş` + `İlgili Dokümanlar` + `JobDetailModal`) çalışır durumdadır. Exact-head `f374994da9bbf7b5c099e6a4bbdf0caa0c6c308c` `npm.cmd run qa:local` **12/12 PASS** (`syntax 192/0`, `Node 322 pass / 0 fail / 9 skip`, Chromium **8/8**, `qa-reports/run-Is5OYx/report.json`). Sıradaki adım bağımsız QA incelemesi ve Ürün Sahibi kabulüdür.

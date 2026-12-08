@@ -81,3 +81,8 @@ PR #23 dalında Project Workspace görev başlatma artık Task Contract, açık 
 ## ADR-018 kararı (2026-12-08)
 
 Ürün Sahibi **Model A** (*Şirket = Ana Çalışma Alanı / Ofis*, Operasyon altında Aktif Şirket seçici) ve **Hibrit Proje Teslimi** (*CEO / Oda-Departman / Tek Ajan* + Proje Takip Merkezi: durum, ilerleyiş, ilgili dokümanlar) kararını onayladı (`docs/DECISIONS.md` `ADR-018`). Yalnız dokümantasyon kaydıdır; ürün kodu değişmedi. Sıradaki fazlar: `UX-ORG-01` ve `UX-PROJ-01`.
+
+
+## UX-ORG-01 & UX-PROJ-01 (ADR-018 Model A & Hibrit Proje Teslimi, 2026-12-08)
+
+`feature/ux-model-a` dalında (`release/v1-beta-local-only` @ `d0f94f5` tabanlı) `UX-ORG-01` (`acda363`: Aktif Şirket seçici, `Şirketlerim`/`Odalar & Departmanlar`, `Yeni İzole Şirket Kur` 4 adımlı sihirbaz) ve `UX-PROJ-01` (`f374994`: Hibrit Proje Teslimi — Şirket CEO / Oda-Departman / Tek Ajan + Proje Takip Merkezi, `JobDetailModal` çıktı inceleme, sanal belge önizleme/ekleme ve proje artifact listesi) tamamlandı; legacy `/` (`public/v2/`) ve veritabanı şeması korundu. Exact-head `f374994da9bbf7b5c099e6a4bbdf0caa0c6c308c` (`win32`, `Node v24.23.0`) üzerinde `tsc/build` **0 hata** ve `npm.cmd run qa:local` **12/12 PASS** (`322 pass / 0 fail / 9 skip`, Chromium **8/8**, `qa-reports/run-Is5OYx/report.json`) geçti. Bağımsız QA ve Ürün Sahibi kabulü açıktır; `main`/`release/*` merge yapılmadı.
