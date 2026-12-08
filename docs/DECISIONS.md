@@ -48,3 +48,9 @@ MO-02 uygulama notu (2026-12-03): v2 gerçek `office_id` ve bileşik FK, merkezi
 MO-03 uygulama notu (2026-12-03): D-MO-03 prototip sürümü SQLite'ta değişmez, bağlı mevcut ajan sürüm 1 üzerinde sabittir; yeni sürüm etkin ajan profilini değiştirmez. Açık instance sürüm uygulaması MO-04'e aittir. D-MO-06 doğrulanmış yedek/ayrı hedef migration politikası v2→v3 için sürer.
 
 MO-04 uygulama notu (2026-12-03): D-MO-02 instance tek ofis, oda/masa/şirket aynı ofis olarak doğrulanır; iki ofisli servis davranışı yalnız izole fixture'da kanıtlandı ve genel ikinci ofis erişimi açılmadı. D-MO-03 yeni sürüm etkin profili otomatik değiştirmez; explicit ADMIN apply, beklenen revizyon/sürüm, meşgul iş engeli ve audit kullanılır. Yeni görev etkin profil snapshot'ı kaydeder; tarihsel görevlerde bulunmayan bilgi tahmin edilmez. D-MO-06 v3→v4 ayrı yedek/hedef migration ile sürer.
+
+
+## ADR-017: React 18 + TypeScript + Vite Frontend (`/app`)
+- **Durum:** Kabul edildi (`feature/frontend-react-ts`)
+- **Karar:** Mevcut `public/v2/` arayüzü ve `src/v2/*` sunucu iş mantığı korunarak paralel `/app` SPA kabuğu React 18, TypeScript, Vite, Tailwind CSS ve `lucide-react` ile geliştirildi (`public/app/` derleme çıktısı).
+- **Kısıtlar:** `ADR-010` gereği sıfır ücretli bağımlılık/harici CDN; CSP/XSS uyumlu (`dangerouslySetInnerHTML`/`innerHTML`/`eval`/`new Function` yok, tüm mutasyonlarda `X-Syntagma-Request: 1`); `Three.js` sahnesi (`/v2/scene.js`) ofis değişimi ve unmount'ta `destroy()`/`dispose()` ile izole edilir.
