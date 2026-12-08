@@ -54,3 +54,10 @@ MO-04 uygulama notu (2026-12-03): D-MO-02 instance tek ofis, oda/masa/şirket ay
 - **Durum:** Kabul edildi (`feature/frontend-react-ts`)
 - **Karar:** Mevcut `public/v2/` arayüzü ve `src/v2/*` sunucu iş mantığı korunarak paralel `/app` SPA kabuğu React 18, TypeScript, Vite, Tailwind CSS ve `lucide-react` ile geliştirildi (`public/app/` derleme çıktısı).
 - **Kısıtlar:** `ADR-010` gereği sıfır ücretli bağımlılık/harici CDN; CSP/XSS uyumlu (`dangerouslySetInnerHTML`/`innerHTML`/`eval`/`new Function` yok, tüm mutasyonlarda `X-Syntagma-Request: 1`); `Three.js` sahnesi (`/v2/scene.js`) ofis değişimi ve unmount'ta `destroy()`/`dispose()` ile izole edilir.
+
+## ADR-018: Model A Organizasyon Hiyerarşisi ve Hibrit Proje Teslimi (2026-12-08)
+- **Durum:** Ürün Sahibi onayladı (yalnız karar kaydı; geliştirme `UX-ORG-01` ve `UX-PROJ-01` fazlarında uygulanacak)
+- **Hiyerarşi (Model A — Şirket = Ana Çalışma Alanı):** En üst çalışma alanı birimi **Şirket**tir (mevcut backend `offices` izolasyonunu kullanır). Her şirketin kendi 3D **Ofisi**, kendi **Odaları** (departman/çalışma alanları), kendi **Ajanları** ve kendi **Projeleri** vardır. **Operasyon** menüsünde Aktif Şirket seçici bulunur; şirket değiştiğinde tüm görünümler o şirkete geçer. Şirket Kurulumu yeni izole şirket + hazır 3D ofis + ilk ekip kurulumunu hedefler.
+- **Hibrit Proje Teslimi:** Bir proje veya proje görevi üç hedefe atanabilir: (1) **Şirket / CEO (Otonom)** — CEO planlar, uzmanlara dağıtır, Reviewer onaylar; (2) **Oda / Departman** — seçili odadaki ekip yürütür; (3) **Tek Ajan** — doğrudan seçilen ajan yürütür.
+- **Proje Takip Merkezi:** `Projeler` altında her projenin **durumu**, **ilerleyişi** (alt görevler, aşama/yüzde, çalışan ajanlar) ve **ilgili dokümanları** (üretilen çıktılar/artifact'lar ve bağlı workspace dosyaları) tek ekrandan izlenir.
+- **Kısıtlar:** Mevcut `ADR-010` (sıfır ek ücret), `ADR-015` (ofis veri izolasyonu / `D-MO-01..06`) ve `ADR-017` (CSP/XSS güvenli `/app` + legacy `/` korunumu) kuralları aynen sürer.

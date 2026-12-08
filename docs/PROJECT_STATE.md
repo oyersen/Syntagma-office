@@ -76,4 +76,8 @@ PR #23 dalında Project Workspace görev başlatma artık Task Contract, açık 
 
 ## FE-01..04 durumu (2026-12-08)
 
-`feature/frontend-react-ts` dalında React 18 + TypeScript + Vite Dark Command `/app` arayüzü (`20/20` görünüm, `public/app/`) ve `ADR-017` tamamlandı; mevcut `/` (`public/v2/`) korundu. Exact-head `4051145da92a3a3a183d32bf673a4bf749d31fa4` üzerinde `tsc/build` **0 hata** ve `npm.cmd run qa:local` **12/12 PASS** (`322 pass / 0 fail / 9 skip`, Chromium **8/8**, `qa-reports/run-J9D3Ma/report.json`) geçti. Bağımsız QA ve Ürün Sahibi kabulü açıktır; `main`/`release/*` merge yapılmadı.
+`feature/frontend-react-ts` dalında React 18 + TypeScript + Vite Dark Command `/app` arayüzü (`20/20` görünüm, `public/app/`) ve `ADR-017` tamamlandı; mevcut `/` (`public/v2/`) korundu. Exact-head `4051145da92a3a3a183d32bf673a4bf749d31fa4` üzerinde `tsc/build` **0 hata** ve `npm.cmd run qa:local` **12/12 PASS** (`322 pass / 0 fail / 9 skip`, Chromium **8/8**, `qa-reports/run-J9D3Ma/report.json`) geçti. `release/v1-beta-local-only` dalına fast-forward birleştirildi (`7ff6862`); bağımsız QA ve Ürün Sahibi nihai yayın kabulü açıktır.
+
+## ADR-018 kararı (2026-12-08)
+
+Ürün Sahibi **Model A** (*Şirket = Ana Çalışma Alanı / Ofis*, Operasyon altında Aktif Şirket seçici) ve **Hibrit Proje Teslimi** (*CEO / Oda-Departman / Tek Ajan* + Proje Takip Merkezi: durum, ilerleyiş, ilgili dokümanlar) kararını onayladı (`docs/DECISIONS.md` `ADR-018`). Yalnız dokümantasyon kaydıdır; ürün kodu değişmedi. Sıradaki fazlar: `UX-ORG-01` ve `UX-PROJ-01`.

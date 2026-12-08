@@ -89,4 +89,8 @@ PR #23 kaynak `4624d5a`: proje `prepare` `contract` yanında `memory`/`exportFil
 
 ## FE-01..04 devri (2026-12-08)
 
-`feature/frontend-react-ts` dalında `FE-01..04` (`33abda7`, `14740b4`, `7a350e8`, `4051145`) ile React 18 + TS `/app` kabuğu, 20/20 gerçek sayfa, `ADR-017` ve `public/app/` derlemesi tamamlandı. Exact-head `4051145da92a3a3a183d32bf673a4bf749d31fa4` `npm.cmd run qa:local` **12/12 PASS** (`syntax 192/0`, `Node 322 pass / 0 fail / 9 skip`, Chromium **8/8**, `qa-reports/run-J9D3Ma/report.json`). Sıradaki adım bağımsız QA incelemesi ve Ürün Sahibi kabulüdür; `main`/`release/*` merge yapılmadı.
+`feature/frontend-react-ts` dalında `FE-01..04` (`33abda7`, `14740b4`, `7a350e8`, `4051145`) ile React 18 + TS `/app` kabuğu, 20/20 gerçek sayfa, `ADR-017` ve `public/app/` derlemesi tamamlandı. Exact-head `4051145da92a3a3a183d32bf673a4bf749d31fa4` `npm.cmd run qa:local` **12/12 PASS** (`syntax 192/0`, `Node 322 pass / 0 fail / 9 skip`, Chromium **8/8**, `qa-reports/run-J9D3Ma/report.json`). `release/v1-beta-local-only` dalına `7ff6862` ile fast-forward alındı.
+
+## ADR-018 devri (2026-12-08)
+
+Ürün Sahibi `ADR-018` kararını onayladı: **Model A** (*Şirket = Ana Çalışma Alanı / Ofis*, Operasyon altında Aktif Şirket seçici) ve **Hibrit Proje Teslimi** (*Şirket CEO / Oda-Departman / Tek Ajan* + Proje Takip Merkezi: durum, ilerleyiş, ilgili dokümanlar). Yalnız dokümantasyon kaydıdır; ürün kodu ve `4051145` QA kanıtı değişmedi. Sıradaki somut fazlar: `UX-ORG-01` (Faz 1) ve `UX-PROJ-01` (Faz 2).

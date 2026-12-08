@@ -57,3 +57,9 @@ MO-02 (2026-12-03): v2 `office_id`/bileşik FK, merkezi resolver ve ofis metadat
 MO-03 (2026-12-03): ADR-015 D-MO-03 uyarınca v3 immutable prototype registry, legacy ajan başına v1 eşleme, ADMIN yönetim API/audit ve doğrulanmış ayrı hedefli migration geliştirildi. Mevcut ajan etkin profili ve geçmişi değişmez; MO-04 instance oluşturma/uygulama, ikinci ofis ürün yolları, bağımsız QA ve gerçek veri cutover açıktır.
 
 MO-04 (2026-12-03): v4 agent instance altyapısı, ADMIN oluştur/listele/profil düzenle/açık sürüm uygula, görev snapshot'ı ve ayrı hedefli migration geliştirildi. İzole iki-ofis ilişkileri doğrulandı; genel ikinci ofis API/DB kilidi sürer. MO-05 UI/şirket-3D, MO-06 hafıza/entegrasyon ve MO-07 tam workforce kapsamlandırması ile bağımsız/gerçek kabul açık.
+
+### ADR-018 Ürün Mimarisi Fazları (2026-12-08)
+
+Ürün Sahibi `ADR-018` kararını onayladı:
+- **Faz 1 (`UX-ORG-01`):** Model A (*Şirket = Ana Çalışma Alanı / Ofis*) navigasyon ve kavram uyumu — Operasyon altında Aktif Şirket seçici, Şirket/Ofis/Oda dil birliği ve Şirket Kurulumu'nun yeni izole şirket oluşturması.
+- **Faz 2 (`UX-PROJ-01`):** Hibrit Proje Teslimi (Şirket CEO / Oda-Departman / Tek Ajan hedef seçimi) ve Proje Takip Merkezi (durum, ilerleyiş, ilgili dokümanlar).
