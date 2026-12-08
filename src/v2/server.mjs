@@ -1,6 +1,6 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
-import {resolve} from 'node:path';
+import {resolve,sep,extname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {openDb,snapshot,audit} from './db.mjs';
 import {resolveOffice,officeCatalog,officeSchema,createOffice,setOfficeStatus,assertScopedDataReady} from './office-scope.mjs';
@@ -24,6 +24,8 @@ import {createWorkforce} from './workforce.mjs';
 import {createProviders} from '../providers.mjs';
 import {createProviderHealth} from '../provider-health.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
+const appRoot=resolve(root,'public/app');
+const appMime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.json':'application/json; charset=utf-8','.png':'image/png','.ico':'image/x-icon'};
 const staticFiles={
  '/':['public/v2/index.html','text/html'], '/login':['public/v2/index.html','text/html'], '/office':['public/v2/index.html','text/html'], '/admin':['public/v2/index.html','text/html'],
  '/v2/provider-panel.js':['public/v2/provider-panel.js','text/javascript'],
@@ -69,6 +71,17 @@ export function buildV2({file=resolve(root,'data/v2.sqlite'),env=process.env,pro
    const path=new URL(req.url,'http://localhost').pathname,method=req.method;
    if(method==='GET'&&path==='/health')return send(200,{ok:true});
    if(method==='GET'&&Object.hasOwn(staticFiles,path)){const [f,type]=staticFiles[path];const bytes=await readFile(resolve(root,f));res.writeHead(200,{'Content-Type':type+'; charset=utf-8'});return res.end(bytes);}
+   if(method==='GET'&&(path==='/app'||path.startsWith('/app/'))){
+    let rel=path.slice(4);
+    try{rel=decodeURIComponent(rel);}catch{throw fail(400,'Geçersiz yol.');}
+    const cleanRel=rel.replace(/^\/+/,'');
+    const candidate=cleanRel?resolve(appRoot,cleanRel):resolve(appRoot,'index.html');
+    if(candidate!==appRoot&&!candidate.startsWith(appRoot+sep))throw fail(403,'Geçersiz yol.');
+    const ext=extname(candidate).toLowerCase();
+    const target=ext?candidate:resolve(appRoot,'index.html');
+    try{const bytes=await readFile(target);res.writeHead(200,{'Content-Type':appMime[extname(target).toLowerCase()]||'application/octet-stream'});return res.end(bytes);}
+    catch{throw fail(404,'Bulunamadı.');}
+   }
    if(!path.startsWith('/api/'))throw fail(404,'Bulunamadı.');
    let body={};if(['POST','PUT','DELETE'].includes(method)){
     validateJsonRequest(req.headers);
