@@ -13,7 +13,7 @@ export const OrganizationsPage: React.FC = () => {
   const { data: offices = [] } = useOfficesCatalog();
   const { data: projects = [] } = useProjectsList(activeOfficeId);
 
-  const activeOffice = offices.find((o) => o.id === activeOfficeId);
+  const activeCompany = offices.find((o) => o.id === activeOfficeId);
   const schemaLabel = typeof state?.schema === 'string' ? state.schema : 'v2-scoped';
 
   const handleOpenOffice = async (officeId: string) => {
@@ -23,7 +23,7 @@ export const OrganizationsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Active Office Context Bar */}
+      {/* Active Company Context Bar */}
       <Card padding="md" className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-elevated text-accent">
@@ -32,14 +32,14 @@ export const OrganizationsPage: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-lg font-semibold text-text">
-                {activeOffice?.name ?? 'Varsayılan Ofis'}
+                {activeCompany?.name ?? 'Varsayılan Ofis'}
               </h1>
               <Badge variant="primary" size="sm">
                 Şema: {schemaLabel}
               </Badge>
             </div>
             <p className="text-xs text-muted">
-              Aktif çalışma alanı kimliği: <code>{activeOfficeId}</code>
+              Şirketlerim · Aktif şirket kimliği: <code>{activeOfficeId}</code>
             </p>
           </div>
         </div>
@@ -47,7 +47,7 @@ export const OrganizationsPage: React.FC = () => {
         {user?.role === 'ADMIN' && (
           <Button onClick={() => navigate('/company')}>
             <Plus className="mr-1.5 h-4 w-4" />
-            Şirket Oluştur
+            Yeni Şirket Oluştur
           </Button>
         )}
       </Card>
@@ -56,56 +56,58 @@ export const OrganizationsPage: React.FC = () => {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card padding="sm">
           <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
-            Toplam Ofis
+            Toplam Şirket
           </span>
           <p className="mt-1 text-2xl font-semibold text-text">{offices.length}</p>
         </Card>
         <Card padding="sm">
           <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
-            Aktif Ofis Ajanları
+            Aktif Şirket Ajanları
           </span>
           <p className="mt-1 text-2xl font-semibold text-accent">{state?.agents?.length ?? 0}</p>
         </Card>
         <Card padding="sm">
           <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
-            Aktif Ofis Projeleri
+            Aktif Şirket Projeleri
           </span>
           <p className="mt-1 text-2xl font-semibold text-text">{projects.length}</p>
         </Card>
       </div>
 
-      {/* Office Card Grid */}
+      {/* Company Card Grid */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {offices.map((office) => {
           const isCurrent = office.id === activeOfficeId;
+          const isArchived = office.status !== 'active';
           return (
             <Card key={office.id} padding="md" className="flex flex-col justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <h2 className="text-sm font-semibold text-text">{office.name}</h2>
-                  <Badge variant={office.status === 'active' ? 'success' : 'default'} size="sm">
-                    {office.status === 'active' ? 'Aktif' : office.status}
+                  <Badge variant={isArchived ? 'default' : 'success'} size="sm">
+                    {isArchived ? 'Arşivli' : 'Aktif'}
                   </Badge>
                 </div>
                 <p className="text-xs text-muted">
-                  Ofis ID: <code>{office.id}</code>
+                  Şirket ID: <code>{office.id}</code>
                 </p>
               </div>
 
               <div className="flex items-center justify-between border-t border-border pt-3">
                 {isCurrent ? (
                   <Badge variant="primary" size="sm">
-                    Seçili Ofis
+                    Aktif Şirket
                   </Badge>
                 ) : (
-                  <span className="text-xs text-muted">İzole çalışma alanı</span>
+                  <span className="text-xs text-muted">İzole şirket alanı</span>
                 )}
                 <Button
                   variant={isCurrent ? 'secondary' : 'primary'}
                   size="sm"
+                  disabled={isArchived}
                   onClick={() => void handleOpenOffice(office.id)}
                 >
-                  Çalışma Alanını Aç
+                  3D Ofisi Aç
                   <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
                 </Button>
               </div>

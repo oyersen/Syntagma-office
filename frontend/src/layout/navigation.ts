@@ -42,7 +42,7 @@ export const NAV_GROUPS: NavGroup[] = [
     title: 'Operasyon',
     items: [
       { id: 'office', path: '/office', label: 'Canlı ofis', heading: 'Canlı ofis', icon: Building2 },
-      { id: 'organizations', path: '/organizations', label: 'Organizasyonlarım', heading: 'Organizasyonlarım', icon: Network },
+      { id: 'organizations', path: '/organizations', label: 'Şirketlerim', heading: 'Şirketlerim', icon: Network },
       { id: 'tasks', path: '/tasks', label: 'Görevler', heading: 'Görevler', icon: ClipboardList },
       { id: 'projects', path: '/projects', label: 'Proje Çalışma Alanı', heading: 'Proje Çalışma Alanı', icon: FolderKanban },
       { id: 'workspace', path: '/workspace', label: 'Dosya çalışma alanı', heading: 'Dosya çalışma alanı', icon: HardDrive },
@@ -55,7 +55,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'company', path: '/company', label: 'Şirket Kurulumu', heading: 'Şirket Kurulumu', icon: Boxes, adminOnly: true },
       { id: 'agents', path: '/agents', label: 'Ajan yönetimi', heading: 'Ajan yönetimi', icon: Bot, adminOnly: true },
       { id: 'layout', path: '/layout', label: 'Ofis tasarımı', heading: 'Ofis tasarımı', icon: LayoutGrid, adminOnly: true },
-      { id: 'rooms', path: '/rooms', label: 'Oda tasarımı', heading: 'Oda tasarımı', icon: DoorOpen, adminOnly: true },
+      { id: 'rooms', path: '/rooms', label: 'Odalar & Departmanlar', heading: 'Odalar & Departmanlar', icon: DoorOpen, adminOnly: true },
     ],
   },
   {

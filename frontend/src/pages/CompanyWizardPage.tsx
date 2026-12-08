@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   type CompanyPreviewPlan,
+  createIsolatedOffice,
+  createOfficeObject,
+  installCompanyForOffice,
+  previewCompanyForOffice,
   useCompanyTemplates,
   useInstallCompany,
   usePreviewCompany,
@@ -23,18 +28,23 @@ const ROLE_LABELS: Record<string, string> = {
   reviewer: 'Kalite / Denetim',
 };
 
+type WizardMode = 'new-company' | 'add-department';
+
 export const CompanyWizardPage: React.FC = () => {
-  const { activeOfficeId, user } = useOfficeStore();
+  const queryClient = useQueryClient();
+  const { activeOfficeId, setActiveOffice, user } = useOfficeStore();
   const { data: templates = [], isLoading } = useCompanyTemplates(user?.role === 'ADMIN');
   const previewMutation = usePreviewCompany(activeOfficeId);
   const installMutation = useInstallCompany(activeOfficeId);
   const toast = useToast();
 
+  const [wizardMode, setWizardMode] = useState<WizardMode>('new-company');
   const [step, setStep] = useState(0);
   const [templateId, setTemplateId] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [plan, setPlan] = useState<CompanyPreviewPlan | null>(null);
   const [confirmInstall, setConfirmInstall] = useState(false);
+  const [installingNew, setInstallingNew] = useState(false);
 
   const selectedTemplate = templates.find((t) => t.id === templateId) ?? null;
 
@@ -58,25 +68,66 @@ export const CompanyWizardPage: React.FC = () => {
     }
   };
 
+  const resetWizard = () => {
+    setStep(0);
+    setTemplateId('');
+    setCompanyName('');
+    setPlan(null);
+    setConfirmInstall(false);
+  };
+
   const handleInstall = async () => {
     if (!plan || !confirmInstall) return;
+
+    if (wizardMode === 'add-department') {
+      try {
+        const res = await installMutation.mutateAsync({
+          name: plan.name,
+          templateId: plan.templateId,
+          fingerprint: plan.fingerprint,
+          confirm: true,
+        });
+        toast.success(
+          `"${res.name || plan.name}" departmanı/ekibi eklendi (${res.agentCount} ajan, ${res.roomCount} oda).`
+        );
+        resetWizard();
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Kurulum başarısız.');
+      }
+      return;
+    }
+
+    // Model A: Yeni İzole Şirket Kur
+    setInstallingNew(true);
     try {
-      const res = await installMutation.mutateAsync({
-        name: plan.name,
+      const { id: newOfficeId } = await createIsolatedOffice(plan.name);
+      await createOfficeObject(newOfficeId, {
+        name: 'Toplantı Masası',
+        type: 'meeting',
+        x: 0,
+        z: -4,
+        rotation: 0,
+      });
+      const freshPlan = await previewCompanyForOffice(newOfficeId, {
         templateId: plan.templateId,
-        fingerprint: plan.fingerprint,
+        name: plan.name,
+      });
+      const res = await installCompanyForOffice(newOfficeId, {
+        name: freshPlan.name,
+        templateId: freshPlan.templateId,
+        fingerprint: freshPlan.fingerprint,
         confirm: true,
       });
+      await queryClient.invalidateQueries({ queryKey: ['offices-catalog'] });
+      await setActiveOffice(newOfficeId);
       toast.success(
-        `"${res.name || plan.name}" şirketi kuruldu (${res.agentCount} ajan, ${res.roomCount} oda).`
+        `"${res.name || freshPlan.name}" izole şirketi kuruldu ve aktif edildi (${res.agentCount} ajan, ${res.roomCount} oda).`
       );
-      setStep(0);
-      setTemplateId('');
-      setCompanyName('');
-      setPlan(null);
-      setConfirmInstall(false);
+      resetWizard();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Şirket kurulumu başarısız.');
+      toast.error(err instanceof Error ? err.message : 'Yeni izole şirket kurulumu başarısız.');
+    } finally {
+      setInstallingNew(false);
     }
   };
 
@@ -85,7 +136,7 @@ export const CompanyWizardPage: React.FC = () => {
       <div>
         <h1 className="text-xl font-semibold text-text">Şirket Kurulumu (4 Adımlı Sihirbaz)</h1>
         <p className="text-xs text-muted">
-          Hazır bir yapay zekâ şirketini mevcut ofise demo modunda atomik olarak ekleyin.
+          Model A kapsamında yeni izole şirket oluşturun veya mevcut şirkete departman/ekip ekleyin.
         </p>
       </div>
 
@@ -110,50 +161,105 @@ export const CompanyWizardPage: React.FC = () => {
 
       <Card padding="lg" className="space-y-6">
         {step === 0 && (
-          <div className="space-y-4">
-            <h2 className="text-sm font-semibold text-text">Sektör Şablonu Seçin</h2>
-            {isLoading ? (
-              <p className="text-xs text-muted">Şablonlar yükleniyor...</p>
-            ) : (
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                {templates.map((tpl) => {
-                  const chosen = tpl.id === templateId;
-                  return (
-                    <button
-                      key={tpl.id}
-                      type="button"
-                      onClick={() => {
-                        setTemplateId(tpl.id);
-                        setPlan(null);
-                      }}
-                      className={cn(
-                        'flex flex-col justify-between rounded-lg border p-4 text-left transition-colors',
-                        chosen
-                          ? 'border-accent bg-accent/10'
-                          : 'border-border bg-elevated/40 hover:border-accent/50'
-                      )}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <strong className="text-sm text-text">{tpl.name}</strong>
-                        {chosen && (
-                          <Badge variant="primary" size="sm">
-                            <Check className="mr-1 h-3 w-3" />
-                            Seçili
-                          </Badge>
-                        )}
-                      </div>
-                      <p className="mt-1.5 text-xs text-muted">{tpl.description}</p>
-                      <span className="mt-3 text-[11px] text-accent">
-                        {tpl.team.length} ajan · 1 oda
-                      </span>
-                    </button>
-                  );
-                })}
+          <div className="space-y-5">
+            {/* Kurulum Modu Seçici */}
+            <div className="space-y-2">
+              <h2 className="text-sm font-semibold text-text">Kurulum Modu</h2>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWizardMode('new-company');
+                    setPlan(null);
+                  }}
+                  className={cn(
+                    'rounded-lg border p-3.5 text-left transition-colors',
+                    wizardMode === 'new-company'
+                      ? 'border-accent bg-accent/10'
+                      : 'border-border bg-elevated/40 hover:border-accent/40'
+                  )}
+                >
+                  <div className="flex items-center justify-between">
+                    <strong className="text-xs font-semibold text-text">Yeni İzole Şirket Kur</strong>
+                    {wizardMode === 'new-company' && (
+                      <Badge variant="primary" size="sm">
+                        Varsayılan
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[11px] text-muted">
+                    Ayrı izole şirket/ofis alanı, toplantı masası, oda ve ekip kurar; kurulum sonrası otomatik geçer.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWizardMode('add-department');
+                    setPlan(null);
+                  }}
+                  className={cn(
+                    'rounded-lg border p-3.5 text-left transition-colors',
+                    wizardMode === 'add-department'
+                      ? 'border-accent bg-accent/10'
+                      : 'border-border bg-elevated/40 hover:border-accent/40'
+                  )}
+                >
+                  <strong className="text-xs font-semibold text-text">
+                    Mevcut Şirkete Departman/Ekip Ekle
+                  </strong>
+                  <p className="mt-1 text-[11px] text-muted">
+                    Seçili aktif şirkete mevcut kayıtları silmeden yeni oda ve ekip ekler.
+                  </p>
+                </button>
               </div>
-            )}
+            </div>
+
+            <div className="space-y-3">
+              <h2 className="text-sm font-semibold text-text">Sektör Şablonu Seçin</h2>
+              {isLoading ? (
+                <p className="text-xs text-muted">Şablonlar yükleniyor...</p>
+              ) : (
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {templates.map((tpl) => {
+                    const chosen = tpl.id === templateId;
+                    return (
+                      <button
+                        key={tpl.id}
+                        type="button"
+                        onClick={() => {
+                          setTemplateId(tpl.id);
+                          setPlan(null);
+                        }}
+                        className={cn(
+                          'flex flex-col justify-between rounded-lg border p-4 text-left transition-colors',
+                          chosen
+                            ? 'border-accent bg-accent/10'
+                            : 'border-border bg-elevated/40 hover:border-accent/50'
+                        )}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <strong className="text-sm text-text">{tpl.name}</strong>
+                          {chosen && (
+                            <Badge variant="primary" size="sm">
+                              <Check className="mr-1 h-3 w-3" />
+                              Seçili
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="mt-1.5 text-xs text-muted">{tpl.description}</p>
+                        <span className="mt-3 text-[11px] text-accent">
+                          {tpl.team.length} ajan · 1 oda
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
 
             <Input
-              label="Şirket Adı"
+              label={wizardMode === 'new-company' ? 'Yeni Şirket Adı' : 'Departman / Ekip Adı'}
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
               placeholder="Örn: Acme Studio"
@@ -177,6 +283,9 @@ export const CompanyWizardPage: React.FC = () => {
               </div>
               <div className="rounded-md border border-border bg-elevated/40 p-3 text-xs space-y-1">
                 <p className="font-semibold text-accent">Mobilya & Masalar</p>
+                {wizardMode === 'new-company' && (
+                  <p className="text-text">Varsayılan Toplantı Masası: (0, -4) · 0°</p>
+                )}
                 {plan.desks.map((d, i) => (
                   <p key={i} className="text-muted">
                     {d.name}: ({d.x}, {d.z}) · {d.rotation}°
@@ -217,6 +326,14 @@ export const CompanyWizardPage: React.FC = () => {
             <h2 className="text-sm font-semibold text-text">Özet & Onaylı Kurulum</h2>
             <div className="rounded-md border border-border bg-elevated/40 p-4 text-xs space-y-1.5">
               <p>
+                <span className="text-muted">Mod:</span>{' '}
+                <strong className="text-accent">
+                  {wizardMode === 'new-company'
+                    ? 'Yeni İzole Şirket Kur'
+                    : 'Mevcut Şirkete Departman/Ekip Ekle'}
+                </strong>
+              </p>
+              <p>
                 <span className="text-muted">Şirket:</span>{' '}
                 <strong className="text-text">{plan.name}</strong> ({selectedTemplate?.name})
               </p>
@@ -238,7 +355,9 @@ export const CompanyWizardPage: React.FC = () => {
                 checked={confirmInstall}
                 onChange={(e) => setConfirmInstall(e.target.checked)}
               />
-              Önizlemedeki eklemeleri onaylıyorum. Mevcut kayıtlar korunacaktır.
+              {wizardMode === 'new-company'
+                ? 'Yeni izole şirket alanı oluşturulmasını ve kurulum sonrası geçiş yapılmasını onaylıyorum.'
+                : 'Önizlemedeki eklemeleri onaylıyorum. Mevcut kayıtlar korunacaktır.'}
             </label>
           </div>
         )}
@@ -281,11 +400,11 @@ export const CompanyWizardPage: React.FC = () => {
             <Button
               size="sm"
               disabled={!confirmInstall}
-              isLoading={installMutation.isPending}
+              isLoading={installMutation.isPending || installingNew}
               onClick={() => void handleInstall()}
             >
               <Check className="mr-1.5 h-4 w-4" />
-              Şirketi Kur
+              {wizardMode === 'new-company' ? 'İzole Şirketi Kur' : 'Şirketi Kur'}
             </Button>
           )}
         </div>

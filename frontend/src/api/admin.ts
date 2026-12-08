@@ -288,3 +288,41 @@ export function useInstallCompany(officeId: string) {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['office-state', officeId] }),
   });
 }
+
+
+export function createIsolatedOffice(name: string) {
+  return apiRequest<{ id: string }>('/api/admin/offices', 'POST', { name });
+}
+
+export function createOfficeObject(
+  officeId: string,
+  payload: { name: string; type: string; x: number; z: number; rotation: number }
+) {
+  return apiRequest<{ id: string }>(
+    `/api/admin/objects?officeId=${encodeURIComponent(officeId)}`,
+    'POST',
+    payload as unknown as Record<string, unknown>
+  );
+}
+
+export function previewCompanyForOffice(
+  officeId: string,
+  payload: { templateId: string; name: string }
+) {
+  return apiRequest<CompanyPreviewPlan>(
+    `/api/admin/company/preview?officeId=${encodeURIComponent(officeId)}`,
+    'POST',
+    payload as unknown as Record<string, unknown>
+  );
+}
+
+export function installCompanyForOffice(
+  officeId: string,
+  payload: { name: string; templateId: string; fingerprint: string; confirm: true }
+) {
+  return apiRequest<{ name: string; agentCount: number; roomCount: number }>(
+    `/api/admin/company/install?officeId=${encodeURIComponent(officeId)}`,
+    'POST',
+    payload as unknown as Record<string, unknown>
+  );
+}

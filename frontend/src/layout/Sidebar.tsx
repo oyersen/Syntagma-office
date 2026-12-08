@@ -1,12 +1,14 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Building2, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useOfficeStore } from '@/store/officeStore';
 import { canAccessNavItem, NAV_GROUPS } from './navigation';
 
 export const Sidebar: React.FC = () => {
-  const { user, sidebarCollapsed, toggleSidebar } = useOfficeStore();
+  const { user, offices, activeOfficeId, setActiveOffice, sidebarCollapsed, toggleSidebar } =
+    useOfficeStore();
+  const activeOffice = offices.find((o) => o.id === activeOfficeId) ?? offices[0];
 
   return (
     <aside
@@ -47,6 +49,39 @@ export const Sidebar: React.FC = () => {
                   {group.title}
                 </h2>
               )}
+
+              {group.title === 'Operasyon' &&
+                (sidebarCollapsed ? (
+                  <div
+                    className="mx-auto flex h-8 w-8 items-center justify-center rounded-md border border-border bg-elevated text-accent"
+                    title={`Aktif Şirket: ${activeOffice?.name ?? 'Varsayılan Ofis'}`}
+                    aria-label={`Aktif Şirket: ${activeOffice?.name ?? 'Varsayılan Ofis'}`}
+                  >
+                    <Building2 className="h-4 w-4" />
+                  </div>
+                ) : (
+                  <div className="px-1 pb-1.5">
+                    <label
+                      htmlFor="sidebar-company-selector"
+                      className="mb-1 block px-1.5 text-[10px] font-medium uppercase tracking-wider text-muted"
+                    >
+                      Aktif Şirket
+                    </label>
+                    <select
+                      id="sidebar-company-selector"
+                      value={activeOfficeId}
+                      onChange={(e) => void setActiveOffice(e.target.value)}
+                      className="h-8 w-full rounded-md border border-border bg-elevated px-2 text-xs font-medium text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+                    >
+                      {offices.map((office) => (
+                        <option key={office.id} value={office.id} className="bg-surface text-text">
+                          {office.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+
               {visibleItems.map((item) => {
                 const Icon = item.icon;
                 return (
