@@ -85,3 +85,8 @@ PR #23 kaynak `4624d5a`: proje `prepare` `contract` yanında `memory`/`exportFil
 ## F-021 & UI-DESIGN-V2-01 devri (2026-12-04)
 
 `feature/ui-design-v2` dalında `F-021` (`feature/f021-dag` @ `81d905a`), `UI-DESIGN-V2-01` Faz 1–4 (`513c0b1`) ve `FIX-F021-AUDIT-01` (`QA-F021-01..05` @ `1a50415`) tamamlandı. Exact-head `npm.cmd run qa:local` **12/12 PASS** (`322 pass / 0 fail / 9 skip`, Chromium **8/8**, `qa-reports/run-NEugRK/report.json`). Sıradaki adım bağımsız QA final doğrulaması ve Ürün Sahibi kabulüdür; `main`/`release/*` merge yapılmadı.
+
+
+## FE-01..04 devri (2026-12-08)
+
+`feature/frontend-react-ts` dalında `FE-01..04` (`33abda7`, `14740b4`, `7a350e8`, `4051145`) ile React 18 + TS `/app` kabuğu, 20/20 gerçek sayfa, `ADR-017` ve `public/app/` derlemesi tamamlandı. Exact-head `4051145da92a3a3a183d32bf673a4bf749d31fa4` `npm.cmd run qa:local` **12/12 PASS** (`syntax 192/0`, `Node 322 pass / 0 fail / 9 skip`, Chromium **8/8**, `qa-reports/run-J9D3Ma/report.json`). Sıradaki adım bağımsız QA incelemesi ve Ürün Sahibi kabulüdür; `main`/`release/*` merge yapılmadı.

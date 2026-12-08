@@ -91,3 +91,8 @@ Merge sonrası çalışma ağacı ilk çalıştırmasında 3 Node testi (`workfo
 ## F-021 & UI-DESIGN-V2-01 + FIX-F021-AUDIT-01 (2026-12-04)
 
 `feature/f021-dag` (`81d905a`) ve `feature/ui-design-v2` (`191ace4`, `513c0b1`, `1a50415`) üzerinde `F-021` DAG/hafıza izolasyonu, `UI-DESIGN-V2-01` (Faz 1–4) ve `QA-F021-01..05` bulguları kapatıldı. Exact-head `1a50415` (`Node v24.23.0`) `npm.cmd run qa:local` tam modu **PASS (12/12, `passed: true`)**: syntax **191/0**, Node **322 pass / 0 fail / 9 skip** (331 toplam), setup, beta smoke ve Chromium **8/8** (`qa-reports/run-NEugRK/report.json`).
+
+
+## FE-01..04 — React + TS `/app` Frontend (2026-12-08)
+
+`feature/frontend-react-ts` dalında `FE-01` (`33abda7`), `FE-02` (`14740b4`), `FE-03` (`7a350e8`) ve `FE-04` (`4051145`, `ADR-017`) ile 20/20 görünüm React 18 + TypeScript + Vite (`/app`, `public/app/`) altında tamamlandı; mevcut `/` (`public/v2/`) ve `src/v2/*` iş mantığı korundu. Exact-head `4051145da92a3a3a183d32bf673a4bf749d31fa4` (`win32`, `Node v24.23.0`) üzerinde `npx tsc --noEmit && npm run build` **0 hata** ve tam `npm.cmd run qa:local` **12/12 PASS (`passed: true`)** geçti: syntax **192/0**, Node **322 pass / 0 fail / 9 skip** (331 toplam), `setup`, `beta-smoke` ve Chromium **8/8** (`qa-reports/run-J9D3Ma/report.json`).

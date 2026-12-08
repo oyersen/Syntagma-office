@@ -72,3 +72,8 @@ PR #23 dalında Project Workspace görev başlatma artık Task Contract, açık 
 - **UI-DESIGN-P12 (`feature/ui-design-v2` @ `191ace4`, 2026-12-04):** Faz 1–2 (`:root` koyu tema tokenları, utility sınıfları, `ui-kit.js` `createIcon`, daraltılabilir SVG sol menü) tamamlandı; `qa:local` **12/12 PASS** (`qa-reports/run-Kej0vi/report.json`).
 - **UI-DESIGN-P34 (`feature/ui-design-v2` @ `513c0b1`, 2026-12-04):** Faz 3–4 (Canlı Ofis Drawer, Görevler Split-Screen + hızlı durum sekmeleri, `createStatusCard`, şablon seçili `✓` rozeti) tamamlandı; `qa:local` **12/12 PASS** (`qa-reports/run-IO2uCv/report.json`).
 - **FIX-F021-AUDIT-01 (`feature/ui-design-v2` @ `1a50415`, 2026-12-04):** `QA-F021-01..05` (`audit` `office.id`, DAG ön-doğrulama/`429`/`jobs` kapanışı, `workflows`/`job_memories` FK + HTTP `404` testi, `localOllamaFetch` `http:`/loopback, `STATUS.md`/`archive/reports` temizliği) kapatıldı; `qa:local` **12/12 PASS** (`qa-reports/run-NEugRK/report.json`).
+
+
+## FE-01..04 durumu (2026-12-08)
+
+`feature/frontend-react-ts` dalında React 18 + TypeScript + Vite Dark Command `/app` arayüzü (`20/20` görünüm, `public/app/`) ve `ADR-017` tamamlandı; mevcut `/` (`public/v2/`) korundu. Exact-head `4051145da92a3a3a183d32bf673a4bf749d31fa4` üzerinde `tsc/build` **0 hata** ve `npm.cmd run qa:local` **12/12 PASS** (`322 pass / 0 fail / 9 skip`, Chromium **8/8**, `qa-reports/run-J9D3Ma/report.json`) geçti. Bağımsız QA ve Ürün Sahibi kabulü açıktır; `main`/`release/*` merge yapılmadı.

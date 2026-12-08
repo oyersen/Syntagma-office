@@ -30,3 +30,10 @@ I-009 belge eşlemesi (PR #23, kaynak `0acc0c1`): [REQUIREMENTS.md](REQUIREMENTS
 | F-024 | Model Hub (MH-01/02/04/05/07) | P | T | Bekliyor | MODEL_HUB.md, ADR-016; `feature/model-hub` @ `a66d8ba` (`12/12`, `qa-reports/run-sPXG9b/report.json`) + `feature/model-hub-router` (`MH-03/06`, `FIX-MH-QA-01` @ `2081fa7`, `qa:local --core` **4/4**, `qa-reports/run-fRdEdi/report.json`; Independent QA `run-fociDW` **12/12**, Ollama `completed`) |
 ## İzleme
 Yeni gereksinime yeni ID ver; mevcut ID'yi yeniden kullanma. K/P/H ve T yalnız envanter; TEST_MATRIX.md kesin kanıtları, KNOWN_ISSUES.md açık boşlukları taşır. Birleşik kabul olmadan hiçbir satır nihai kabul olarak işaretlenmez.
+
+
+## FE-01..04 (React 18 + TypeScript + Vite `/app`, `feature/frontend-react-ts`)
+- **FE-01:** React 18 + TS + Vite + Tailwind Dark Command kabuk, yerel auth (`X-Syntagma-Request: 1`), 4 grup / 20 görünüm navigasyon ve `server.mjs` `/app` SPA sunumu (`33abda7`).
+- **FE-02:** Canlı Ofis (4 KPI, izole `/v2/scene.js` 3D sahne + `destroy()`, daraltılabilir Ajan Denetçisi çekmecesi, canlı olay şeridi) ve Görevler (split-screen, Kanban ↔ Tablo, AQE `JobDetailModal`) (`14740b4`).
+- **FE-03:** CSP-güvenli `import(/* @vite-ignore */ '/v2/scene.js')`, İş Akışı Stüdyosu (paralel DAG), Ajan Yönetimi, Model Hub (kanıtlı skor + bulut onay kapısı) ve Organizasyonlarım + 4 adımlı Şirket Kurulumu (`7a350e8`).
+- **FE-04:** Kalan yönetim panelleri (`Entegrasyon Merkezi`, `Proje/Dosya Çalışma Alanı`, `Ofis/Oda Tasarımı`, `Yönetici Paneli`, `Kullanım & Limitler`, `Kullanıcılar`, `Denetim Kayıtları`, `Model Sağlayıcıları`), `20/20` tam yönlendirme ve `ADR-017` (`4051145`).
