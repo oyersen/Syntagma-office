@@ -157,7 +157,20 @@ export interface ProjectTaskRecord {
   milestone?: string;
   status: string;
   unmet: string[];
+  accepted_job?: string | null;
   run?: { id: string; status: string; demo?: boolean } | null;
+}
+
+export interface ProjectDocumentSummary {
+  id: string;
+  path: string;
+  version: number;
+  updated: number;
+}
+
+export interface ProjectDocumentDetail extends ProjectDocumentSummary {
+  project_id: string;
+  content: string;
 }
 
 export interface ProjectRecord {
@@ -167,10 +180,12 @@ export interface ProjectRecord {
   repo?: string;
   agents: string[];
   tasks: ProjectTaskRecord[];
+  documents?: ProjectDocumentSummary[];
 }
 
 export interface ArtifactRecord {
   id: string;
+  job?: string | null;
   title: string;
   filename: string;
   bytes: number;
@@ -396,5 +411,40 @@ export function useProbeProvider() {
         { provider, confirm: true }
       ),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin-provider-health'] }),
+  });
+}
+
+
+export function useProjectDocument(docId: string | null, officeId: string) {
+  return useQuery({
+    queryKey: ['project-document', officeId, docId],
+    queryFn: () =>
+      apiRequest<ProjectDocumentDetail>(
+        `/api/project-documents/${encodeURIComponent(docId as string)}?officeId=${encodeURIComponent(officeId)}`,
+        'GET'
+      ),
+    enabled: Boolean(docId),
+  });
+}
+
+export function useSaveProjectDocument(officeId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      projectId,
+      data,
+    }: {
+      projectId: string;
+      data: { path: string; content: string; version: number | null };
+    }) =>
+      apiRequest<{ id: string }>(
+        `/api/projects/${encodeURIComponent(projectId)}/documents?officeId=${encodeURIComponent(officeId)}`,
+        'POST',
+        data as unknown as Record<string, unknown>
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['projects', officeId] });
+      void qc.invalidateQueries({ queryKey: ['project-document', officeId] });
+    },
   });
 }
