@@ -14,6 +14,9 @@ export default defineConfig({
   build: {
     outDir: '../public/app',
     emptyOutDir: true,
+    rollupOptions: {
+      external: ['/v2/scene.js'],
+    },
   },
   server: {
     port: 3000,

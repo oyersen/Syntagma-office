@@ -31,14 +31,15 @@ export interface OfficeCanvasProps {
 }
 
 const loadSceneModule = () =>
-  (new Function("return import('/v2/scene.js')")() as Promise<{
+  // @ts-expect-error Runtime-served ES module from /v2/scene.js
+  import(/* @vite-ignore */ '/v2/scene.js') as Promise<{
     createScene: (
       container: HTMLElement,
       labels: HTMLElement,
       onSelect: (id: string) => void,
       onCameraMode?: (mode: CameraMode) => void
     ) => SceneController;
-  }>);
+  }>;
 
 export const OfficeCanvas = React.forwardRef<OfficeCanvasHandle, OfficeCanvasProps>(
   ({ officeId, officeState, selectedAgentId, onSelectAgent }, ref) => {
