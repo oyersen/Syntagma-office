@@ -19,12 +19,17 @@ interface OfficeStoreState {
   isLoadingState: boolean;
   error: string | null;
   sidebarCollapsed: boolean;
+  selectedAgentId: string | null;
+  taskDraftAgentIds: string[];
   bootstrap: () => Promise<void>;
   login: (name: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   setActiveOffice: (officeId: string) => Promise<void>;
   refreshState: () => Promise<void>;
   toggleSidebar: () => void;
+  setSelectedAgentId: (agentId: string | null) => void;
+  addTaskDraftAgent: (agentId: string) => void;
+  setTaskDraftAgents: (agentIds: string[]) => void;
 }
 
 export const useOfficeStore = create<OfficeStoreState>((set, get) => ({
@@ -36,6 +41,8 @@ export const useOfficeStore = create<OfficeStoreState>((set, get) => ({
   isLoadingState: false,
   error: null,
   sidebarCollapsed: false,
+  selectedAgentId: null,
+  taskDraftAgentIds: [],
 
   bootstrap: async () => {
     set({ authStatus: 'loading', error: null });
@@ -51,6 +58,8 @@ export const useOfficeStore = create<OfficeStoreState>((set, get) => ({
           offices: [DEFAULT_OFFICE],
           activeOfficeId: 'default',
           officeState: null,
+          selectedAgentId: null,
+          taskDraftAgentIds: [],
         });
         return;
       }
@@ -65,7 +74,13 @@ export const useOfficeStore = create<OfficeStoreState>((set, get) => ({
   login: async (name: string, password: string) => {
     set({ error: null });
     const user = await apiClient.login(name, password);
-    set({ user, authStatus: 'authenticated', activeOfficeId: 'default' });
+    set({
+      user,
+      authStatus: 'authenticated',
+      activeOfficeId: 'default',
+      selectedAgentId: null,
+      taskDraftAgentIds: [],
+    });
     await get().refreshState();
   },
 
@@ -80,13 +95,20 @@ export const useOfficeStore = create<OfficeStoreState>((set, get) => ({
         activeOfficeId: 'default',
         officeState: null,
         error: null,
+        selectedAgentId: null,
+        taskDraftAgentIds: [],
       });
     }
   },
 
   setActiveOffice: async (officeId: string) => {
     if (!officeId || officeId === get().activeOfficeId) return;
-    set({ activeOfficeId: officeId, officeState: null });
+    set({
+      activeOfficeId: officeId,
+      officeState: null,
+      selectedAgentId: null,
+      taskDraftAgentIds: [],
+    });
     await get().refreshState();
   },
 
@@ -128,4 +150,15 @@ export const useOfficeStore = create<OfficeStoreState>((set, get) => ({
   },
 
   toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
+
+  setSelectedAgentId: (agentId) => set({ selectedAgentId: agentId }),
+
+  addTaskDraftAgent: (agentId) =>
+    set((state) => ({
+      taskDraftAgentIds: state.taskDraftAgentIds.includes(agentId)
+        ? state.taskDraftAgentIds
+        : [...state.taskDraftAgentIds, agentId],
+    })),
+
+  setTaskDraftAgents: (agentIds) => set({ taskDraftAgentIds: agentIds }),
 }));
