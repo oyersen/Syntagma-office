@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
-import {closeSync,copyFileSync,lstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,readSync,readdirSync,realpathSync,rmSync,writeFileSync} from 'node:fs';
+import {closeSync,copyFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,readSync,readdirSync,realpathSync,rmSync,writeFileSync} from 'node:fs';
 import {dirname,join,relative,resolve,isAbsolute} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
@@ -28,7 +28,7 @@ export function assemblePortable({snapshot,three,nodeExe,nodeLicense,output,head
  const pkg=JSON.parse(readFileSync(join(snapshot,'package.json'),'utf8'));verifyThree(snapshot,three);
  mkdirSync(output,{mode:0o700}); // Exclusive; never overwrite a prior distribution.
  try{
-  copyCode(join(snapshot,'src'),join(output,'src'));copyCode(join(snapshot,'public','v2'),join(output,'public','v2'));
+  copyCode(join(snapshot,'src'),join(output,'src'));copyCode(join(snapshot,'public','v2'),join(output,'public','v2'));if(existsSync(join(snapshot,'public','app')))copyCode(join(snapshot,'public','app'),join(output,'public','app'));
   for(const name of tools)copy(join(snapshot,'tools',name),join(output,'tools',name));
   for(const name of ['package.json','LICENSE','build/three.module.js','build/three.core.js'])copy(join(three,name),join(output,'node_modules','three',name));
   copy(nodeExe,join(output,'node.exe'));copy(nodeLicense,join(output,'NODE-LICENSE.txt'));
