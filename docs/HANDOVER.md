@@ -103,3 +103,7 @@ PR #23 kaynak `4624d5a`: proje `prepare` `contract` yanında `memory`/`exportFil
 ## UX-LIVE-POLISH & Portable devri (2026-12-09)
 
 `release/v1-beta-local-only` üzerinde `e74705b` (canlı Ollama `/app` UAT düzeltmeleri, `qa:local` **12/12 PASS** `run-gLuhgq`, gerçek yerel Ollama `qwen2.5:3b` UAT **PASS**) ve `96e0171` (`tools/portable.mjs` `public/app/` paketlemesi, Windows temiz dizin **95 dosya** `verifyPortable` **PASS** `run-671NXN`) doğrulandı. Sıradaki adım yalnızca Ürün Sahibi lisans (`I-014`) ve `main` merge / `v1.0.0-beta.1` Release onayıdır.
+
+## v1.0.0-beta.1 Mühürleme devri (2026-12-09)
+
+Ürün Sahibi onayı ile `I-014` (`LICENSE` — Proprietary / All Rights Reserved) kapatıldı, `main` fast-forward birleştirildi, `v1.0.0-beta.1` etiketi atıldı ve hazır Windows Portable paketi üretildi.

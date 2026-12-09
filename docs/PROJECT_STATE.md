@@ -90,3 +90,7 @@ PR #23 dalında Project Workspace görev başlatma artık Task Contract, açık 
 ## UX-LIVE-POLISH & Portable Doğrulama (2026-12-09)
 
 `release/v1-beta-local-only` üzerinde canlı yerel **Ollama (`qwen2.5:3b`) + Playwright `/app`** UAT ile yakalanan 4 pürüz giderildi (`e74705b`: `ProjectsPage` `confirmLive`, `CompanyWizard` `ollama` sağlayıcı + dolu ofis önizleme, `officeStore` `sessionStorage` kalıcılığı; `qa:local` **12/12 PASS** `qa-reports/run-gLuhgq/report.json`, canlı Ollama UAT **PASS**) ve `tools/portable.mjs` içine `public/app/` eklenerek (`96e0171`) temiz Windows dizininde **95 dosyalı** portable paket + `verifyPortable` doğrulandı (`qa-reports/run-671NXN/report.json`). Mühürleme için yalnız Ürün Sahibi lisans (`I-014`) ve `main` merge/Release onayı açıktır.
+
+## v1.0.0-beta.1 Mühürleme (2026-12-09)
+
+Ürün Sahibi açık onayı ile `I-014` kök `LICENSE` (*Proprietary / All Rights Reserved — kapalı yerel kullanım*) eklendi, `release/v1-beta-local-only` dalı `main` dalına fast-forward birleştirildi, `v1.0.0-beta.1` etiketi oluşturuldu ve resmi Windows Portable paketi derlenip doğrulandı.

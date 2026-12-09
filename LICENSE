@@ -1,0 +1,14 @@
+SYNTAGMA — Proprietary / All Rights Reserved
+
+Copyright (c) 2026 Okan Yersen. All Rights Reserved.
+
+This software and its associated documentation files (the "Software") are
+proprietary and confidential, intended solely for private local use by the
+copyright holder unless explicit written permission is granted.
+
+Unauthorized copying, modification, distribution, publication, sublicensing,
+or commercial use of this Software, in whole or in part, is strictly prohibited.
+
+Third-Party Components:
+- Three.js (MIT License) — see node_modules/three/LICENSE
+- Node.js Runtime (MIT/BSD/etc. Licenses) — see NODE-LICENSE.txt in portable builds
