@@ -99,3 +99,7 @@ PR #23 kaynak `4624d5a`: proje `prepare` `contract` yanında `memory`/`exportFil
 ## UX-ORG-01 & UX-PROJ-01 devri (2026-12-08)
 
 `feature/ux-model-a` dalında `ADR-018` Faz 1 (`UX-ORG-01` @ `acda363`) ve Faz 2 (`UX-PROJ-01` @ `f374994`) tamamlandı. `/app` arayüzünde Model A şirket hiyerarşisi (`Şirketlerim`, `Odalar & Departmanlar`, sol menü/header Aktif Şirket seçici, izole şirket kurulum sihirbazı) ile Hibrit Proje Teslimi ve Proje Takip Merkezi (`Görevler & İlerleyiş` + `İlgili Dokümanlar` + `JobDetailModal`) çalışır durumdadır. Exact-head `f374994da9bbf7b5c099e6a4bbdf0caa0c6c308c` `npm.cmd run qa:local` **12/12 PASS** (`syntax 192/0`, `Node 322 pass / 0 fail / 9 skip`, Chromium **8/8**, `qa-reports/run-Is5OYx/report.json`). Sıradaki adım bağımsız QA incelemesi ve Ürün Sahibi kabulüdür.
+
+## UX-LIVE-POLISH & Portable devri (2026-12-09)
+
+`release/v1-beta-local-only` üzerinde `e74705b` (canlı Ollama `/app` UAT düzeltmeleri, `qa:local` **12/12 PASS** `run-gLuhgq`, gerçek yerel Ollama `qwen2.5:3b` UAT **PASS**) ve `96e0171` (`tools/portable.mjs` `public/app/` paketlemesi, Windows temiz dizin **95 dosya** `verifyPortable` **PASS** `run-671NXN`) doğrulandı. Sıradaki adım yalnızca Ürün Sahibi lisans (`I-014`) ve `main` merge / `v1.0.0-beta.1` Release onayıdır.
