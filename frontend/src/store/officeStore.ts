@@ -2,6 +2,25 @@ import { create } from 'zustand';
 import { apiClient, ApiError } from '@/api/client';
 import type { AuthUser, OfficeState, OfficeSummary } from '@/types/common';
 
+const ACTIVE_OFFICE_KEY = 'syntagma.activeOfficeId';
+
+function readStoredOfficeId(): string {
+  try {
+    return window.sessionStorage.getItem(ACTIVE_OFFICE_KEY) || 'default';
+  } catch {
+    return 'default';
+  }
+}
+
+function writeStoredOfficeId(officeId: string): void {
+  try {
+    if (officeId === 'default') window.sessionStorage.removeItem(ACTIVE_OFFICE_KEY);
+    else window.sessionStorage.setItem(ACTIVE_OFFICE_KEY, officeId);
+  } catch {
+    // Ignore storage restriction errors
+  }
+}
+
 const DEFAULT_OFFICE: OfficeSummary = {
   id: 'default',
   name: 'Varsayılan Ofis',
@@ -36,7 +55,7 @@ export const useOfficeStore = create<OfficeStoreState>((set, get) => ({
   user: null,
   authStatus: 'idle',
   offices: [DEFAULT_OFFICE],
-  activeOfficeId: 'default',
+  activeOfficeId: readStoredOfficeId(),
   officeState: null,
   isLoadingState: false,
   error: null,
@@ -56,7 +75,7 @@ export const useOfficeStore = create<OfficeStoreState>((set, get) => ({
           user: null,
           authStatus: 'unauthenticated',
           offices: [DEFAULT_OFFICE],
-          activeOfficeId: 'default',
+          activeOfficeId: readStoredOfficeId(),
           officeState: null,
           selectedAgentId: null,
           taskDraftAgentIds: [],
@@ -77,7 +96,7 @@ export const useOfficeStore = create<OfficeStoreState>((set, get) => ({
     set({
       user,
       authStatus: 'authenticated',
-      activeOfficeId: 'default',
+      activeOfficeId: readStoredOfficeId(),
       selectedAgentId: null,
       taskDraftAgentIds: [],
     });
@@ -87,12 +106,13 @@ export const useOfficeStore = create<OfficeStoreState>((set, get) => ({
   logout: async () => {
     try {
       await apiClient.logout();
+      writeStoredOfficeId('default');
     } finally {
       set({
         user: null,
         authStatus: 'unauthenticated',
         offices: [DEFAULT_OFFICE],
-        activeOfficeId: 'default',
+        activeOfficeId: readStoredOfficeId(),
         officeState: null,
         error: null,
         selectedAgentId: null,
@@ -103,6 +123,7 @@ export const useOfficeStore = create<OfficeStoreState>((set, get) => ({
 
   setActiveOffice: async (officeId: string) => {
     if (!officeId || officeId === get().activeOfficeId) return;
+    writeStoredOfficeId(officeId);
     set({
       activeOfficeId: officeId,
       officeState: null,
@@ -126,9 +147,11 @@ export const useOfficeStore = create<OfficeStoreState>((set, get) => ({
         : [];
       const offices = activeOffices.length > 0 ? activeOffices : [DEFAULT_OFFICE];
       const validOffice = offices.some((o) => o.id === targetOfficeId);
+      const nextActiveId = validOffice ? targetOfficeId : 'default';
+      if (!validOffice) writeStoredOfficeId('default');
       set({
         offices,
-        activeOfficeId: validOffice ? targetOfficeId : 'default',
+        activeOfficeId: nextActiveId,
         officeState: nextState,
         isLoadingState: false,
       });

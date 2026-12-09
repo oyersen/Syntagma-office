@@ -11,7 +11,7 @@ import {
   useInstallCompany,
   usePreviewCompany,
 } from '@/api/admin';
-import { Badge, Button, Card, Input, useToast } from '@/components/ui';
+import { Badge, Button, Card, Input, Select, useToast } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { useOfficeStore } from '@/store/officeStore';
 
@@ -39,6 +39,7 @@ export const CompanyWizardPage: React.FC = () => {
   const toast = useToast();
 
   const [wizardMode, setWizardMode] = useState<WizardMode>('new-company');
+  const [provider, setProvider] = useState<'demo' | 'ollama'>('demo');
   const [step, setStep] = useState(0);
   const [templateId, setTemplateId] = useState('');
   const [companyName, setCompanyName] = useState('');
@@ -59,7 +60,33 @@ export const CompanyWizardPage: React.FC = () => {
       return;
     }
     try {
-      const nextPlan = await previewMutation.mutateAsync({ templateId, name: clean });
+      const nextPlan =
+        wizardMode === 'new-company' && selectedTemplate
+          ? {
+              name: clean,
+              templateId: selectedTemplate.id,
+              room: {
+                name: `${clean} · ${selectedTemplate.name}`,
+                x: 6,
+                z: 4,
+                width: 4,
+                depth: 4,
+                doorSide: 'north',
+                doorOffset: 0,
+              },
+              decor: { name: `${clean} · Bitki`, type: 'plant', x: 5, z: 3, rotation: 0 },
+              desks: selectedTemplate.team.map((m, idx) => ({
+                name: `${clean} · ${m.title}`,
+                type: 'desk',
+                x: -6 + idx * 3,
+                z: 4,
+                rotation: 0,
+              })),
+              team: selectedTemplate.team,
+              example: selectedTemplate.example,
+              fingerprint: '',
+            }
+          : await previewMutation.mutateAsync({ templateId, name: clean });
       setPlan(nextPlan);
       setConfirmInstall(false);
       setStep(1);
@@ -85,6 +112,7 @@ export const CompanyWizardPage: React.FC = () => {
           name: plan.name,
           templateId: plan.templateId,
           fingerprint: plan.fingerprint,
+          provider,
           confirm: true,
         });
         toast.success(
@@ -116,6 +144,7 @@ export const CompanyWizardPage: React.FC = () => {
         name: freshPlan.name,
         templateId: freshPlan.templateId,
         fingerprint: freshPlan.fingerprint,
+        provider,
         confirm: true,
       });
       await queryClient.invalidateQueries({ queryKey: ['offices-catalog'] });
@@ -257,6 +286,16 @@ export const CompanyWizardPage: React.FC = () => {
                 </div>
               )}
             </div>
+
+            <Select
+              label="Varsayılan Ajan Sağlayıcısı"
+              value={provider}
+              onChange={(e) => setProvider(e.target.value === 'ollama' ? 'ollama' : 'demo')}
+              options={[
+                { value: 'demo', label: 'Demo (Ücretsiz Yerel Simülasyon)' },
+                { value: 'ollama', label: 'Ollama (Yerel Canlı Model)' },
+              ]}
+            />
 
             <Input
               label={wizardMode === 'new-company' ? 'Yeni Şirket Adı' : 'Departman / Ekip Adı'}

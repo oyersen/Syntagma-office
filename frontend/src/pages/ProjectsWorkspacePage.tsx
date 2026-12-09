@@ -57,6 +57,7 @@ export const ProjectsPage: React.FC = () => {
   const [docPath, setDocPath] = useState('');
   const [docContent, setDocContent] = useState('');
   const [docVersion, setDocVersion] = useState<number | null>(null);
+  const [confirmLive, setConfirmLive] = useState(false);
 
   const departmentChoices = useMemo(() => {
     const items: Array<{ value: string; label: string; agentIds: string[] }> = [];
@@ -484,6 +485,16 @@ export const ProjectsPage: React.FC = () => {
                 </Card>
               )}
 
+              <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-surface/60 px-3 py-2 text-xs">
+                <label className="flex items-center gap-2 text-text">
+                  <input
+                    type="checkbox"
+                    checked={confirmLive}
+                    onChange={(e) => setConfirmLive(e.target.checked)}
+                  />
+                  Canlı model çağrısını onaylıyorum (Ollama / canlı sağlayıcılar için gerekli)
+                </label>
+              </div>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {activeProject.tasks.map((task) => (
                   <Card key={task.id} padding="md" className="flex flex-col justify-between gap-3">
@@ -522,7 +533,7 @@ export const ProjectsPage: React.FC = () => {
                               data: {
                                 expectedJob: task.run?.id ?? null,
                                 mode: defaultRunMode,
-                                confirmLive: false,
+                                confirmLive,
                                 retryCompleted: task.run?.status === 'completed',
                               },
                             })

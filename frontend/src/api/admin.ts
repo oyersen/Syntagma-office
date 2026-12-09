@@ -279,6 +279,7 @@ export function useInstallCompany(officeId: string) {
       templateId: string;
       fingerprint: string;
       confirm: true;
+      provider?: 'demo' | 'ollama';
     }) =>
       apiRequest<{ name: string; agentCount: number; roomCount: number }>(
         `/api/admin/company/install?officeId=${encodeURIComponent(officeId)}`,
@@ -318,7 +319,7 @@ export function previewCompanyForOffice(
 
 export function installCompanyForOffice(
   officeId: string,
-  payload: { name: string; templateId: string; fingerprint: string; confirm: true }
+  payload: { name: string; templateId: string; fingerprint: string; confirm: true; provider?: 'demo' | 'ollama' }
 ) {
   return apiRequest<{ name: string; agentCount: number; roomCount: number }>(
     `/api/admin/company/install?officeId=${encodeURIComponent(officeId)}`,
